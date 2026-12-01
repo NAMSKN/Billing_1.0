@@ -8,7 +8,7 @@ import {
   LineItemType,
   TaxTreatment,
 } from '@shared/domain/enums';
-import type { Company } from '@shared/domain/models';
+import type { Company, Invoice } from '@shared/domain/models';
 import {
   OrderType,
   OrderLineItemType,
@@ -131,6 +131,15 @@ function confirmedOrder(lines: OrderLine[], orderType: OrderType): Order {
   return app.orderService.confirm(draft.id, { orderDate: new Date(2026, 5, 1) });
 }
 
+/** Enter the supplier's bill details on a purchase draft, as the user would. */
+function enterSupplierBill(draft: Invoice): void {
+  app.invoiceService.saveDraft({
+    ...app.invoiceService.get(draft.id)!,
+    supplier_bill_number: 'TS/2026/481',
+    supplier_bill_date: '2026-06-01',
+  });
+}
+
 beforeEach(() => {
   const db = connectMemory();
   app = buildApplicationFromDb(db);
@@ -201,9 +210,18 @@ describe('Purchase Order -> Purchase Invoice', () => {
     // A purchase invoice bills a vendor: party_id set, customer_id null.
     expect(draft.party_id).toBe(partyId);
     expect(draft.customer_id).toBeNull();
+    // A converted purchase has no supplier bill yet, so it cannot be finalized.
+    expect(draft.supplier_bill_number).toBe('');
+    expect(() =>
+      app.invoiceService.finalize(draft.id, { invoiceDate: new Date(2026, 5, 2) }),
+    ).toThrow();
 
+    enterSupplierBill(draft);
     const inv = app.invoiceService.finalize(draft.id, { invoiceDate: new Date(2026, 5, 2) });
     expect(inv.invoice_number).toBe('PB/26-27/001');
+    expect(inv.supplier_bill_number).toBe('TS/2026/481');
+    expect(inv.snapshot!.supplier_bill_number).toBe('TS/2026/481');
+    expect(inv.snapshot!.supplier_bill_date).toBe('2026-06-01');
     expect(inv.totals!.grand_total.toFixed(2)).toBe('14490.00');
     // Vendor resolved into the snapshot's party.
     expect(inv.snapshot!.customer.name).toBe('DI-TECH MOULDS');
@@ -222,6 +240,7 @@ describe('per-kind numbering is independent', () => {
     const po = app.orderService.convertToInvoice(
       confirmedOrder([line('100')], OrderType.PURCHASE_ORDER).id,
     );
+    enterSupplierBill(po);
     const seInv = app.invoiceService.finalize(so.id, { invoiceDate: new Date(2026, 5, 2) });
     const jwInv = app.invoiceService.finalize(sr.id, { invoiceDate: new Date(2026, 5, 2) });
     const pbInv = app.invoiceService.finalize(po.id, { invoiceDate: new Date(2026, 5, 2) });

@@ -7,10 +7,13 @@ import {
   CostCentreReportResult,
   costCentreReport,
 } from '../../shared/domain/costCentres';
+import { costCentreSources } from '@shared/domain/invoiceReports';
+import type { CostCentreRecord } from '@shared/domain/costCentres';
+import type { InvoiceDto } from '@shared/dto';
 
 export const CostCentresScreen: React.FC = () => {
   const [costCentres, setCostCentres] = useState<CostCentre[]>([]);
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   // New cost centre modal
@@ -28,17 +31,17 @@ export const CostCentresScreen: React.FC = () => {
       ]);
 
       if (ccRes.ok) {
-        const centres: CostCentre[] = (ccRes.data || []).map((r: any) => ({
+        const centres: CostCentre[] = (ccRes.data as CostCentreRecord[]).map((r) => ({
           id: r.id,
           name: r.name,
           code: r.code,
-          isArchived: !r.active,
+          isArchived: r.is_archived === 1,
           createdAt: r.created_at,
         }));
         setCostCentres(centres);
       }
       if (invRes.ok) {
-        setInvoices(invRes.data as any[]);
+        setInvoices(invRes.data as InvoiceDto[]);
       }
     } finally {
       setLoading(false);
@@ -65,8 +68,6 @@ export const CostCentresScreen: React.FC = () => {
         id,
         name: formName.trim(),
         code,
-        description: '',
-        active: 1,
         created_at: new Date().toISOString(),
       });
       if (res.ok) {
@@ -92,43 +93,12 @@ export const CostCentresScreen: React.FC = () => {
     }
   };
 
-  // Convert invoices to bills and purchases for costCentreReport
-  const reportData: CostCentreReportResult = useMemo(() => {
-    const saleBills: Array<{
-      costCentreId?: string | null;
-      taxable: number;
-      tax: number;
-      total: number;
-      date: string;
-    }> = [];
-
-    const purchaseBills: Array<{
-      costCentreId?: string | null;
-      taxable: number;
-      date: string;
-    }> = [];
-
-    for (const inv of invoices) {
-      const isPurchase = (inv.kind || inv.type || '').toUpperCase() === 'PURCHASE';
-      const taxable = Number(inv.taxable_paise ?? 0) / 100;
-      const tax = Number(inv.tax_paise ?? 0) / 100;
-      const total = Number(inv.total_paise ?? 0) / 100;
-      const date = inv.issue_date || inv.date || '';
-      const costCentreId = inv.cost_centre_id || inv.costCentreId;
-
-      if (isPurchase) {
-        purchaseBills.push({ costCentreId, taxable, date });
-      } else {
-        saleBills.push({ costCentreId, taxable, tax, total, date });
-      }
-    }
-
-    return costCentreReport({
-      centres: costCentres,
-      bills: saleBills,
-      purchases: purchaseBills,
-    });
-  }, [costCentres, invoices]);
+  // Finalized invoices only, grouped by their cost centre tag; untagged ones
+  // appear under "Untagged / General". Tag invoices in the invoice editor.
+  const reportData: CostCentreReportResult = useMemo(
+    () => costCentreReport({ centres: costCentres, ...costCentreSources(invoices) }),
+    [costCentres, invoices],
+  );
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">

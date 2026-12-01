@@ -7,7 +7,8 @@ import {
   PAYMENT_MODE_LABEL,
 } from '@shared/domain/payment';
 import { InvoiceStatus } from '@shared/domain/enums';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -42,7 +43,16 @@ export function PaymentHistory({
 
   const noun = VOUCHER_DIRECTION_LABEL[direction]; // "Receipt" / "Payment"
 
-  const load = async () => setRows(await unwrap(window.api.payments.listSummaries()));
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setRows(await unwrap(window.api.payments.listSummaries()));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Vouchers could not be loaded.'));
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -138,7 +148,9 @@ export function PaymentHistory({
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Wallet className="h-8 w-8" />}
           title={`No ${noun.toLowerCase()}s found`}

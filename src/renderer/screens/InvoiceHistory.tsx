@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileText, Search, Copy, Ban, Eye, Trash2, Plus, Share2 } from 'lucide-react';
 import type { InvoiceDto } from '@shared/dto';
 import { InvoiceStatus, InvoiceKind } from '@shared/domain/enums';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
-import { openWhatsAppShare, composeInvoiceWhatsAppMessage } from '../lib/whatsapp';
+import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
+import { useOnlineMode } from '../lib/onlineMode';
 import { Button, Card, Input, Select, EmptyState } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { StatusBadge, PaymentBadge } from '../components/badges';
@@ -20,12 +22,22 @@ export function InvoiceHistory({
   onNew: (kind: InvoiceKind) => void;
 }) {
   const toast = useToast();
+  const online = useOnlineMode();
   const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<InvoiceDto | null>(null);
 
-  const load = async () => setInvoices(await unwrap(window.api.invoices.listSummaries()));
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setInvoices(await unwrap(window.api.invoices.listSummaries()));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Invoices could not be loaded.'));
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -104,7 +116,9 @@ export function InvoiceHistory({
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={<FileText className="h-8 w-8" />}
           title="No invoices found"
@@ -153,20 +167,22 @@ export function InvoiceHistory({
                       <Button variant="ghost" size="sm" onClick={() => onOpen(inv.id)}>
                         <Eye className="h-3.5 w-3.5" /> Open
                       </Button>
-                      {inv.invoice_number && (
+                      {inv.invoice_number && online.enabled && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          title="Share via WhatsApp"
+                          aria-label="Share via WhatsApp"
+                          title={online.internet ? 'Share via WhatsApp' : 'No internet connection'}
+                          disabled={!online.internet}
                           onClick={() => {
-                            const msg = composeInvoiceWhatsAppMessage({
-                              invoiceNumber: inv.invoice_number || 'Draft',
-                              invoiceDate: formatDate(inv.invoice_date),
-                              customerName: inv.party_name || 'Customer',
-                              totalFormatted: rupees(inv.totals?.grand_total || '0'),
-                              companyName: 'Precision Moulds & Dies',
-                            });
-                            openWhatsAppShare('', msg);
+                            void shareInvoiceOnWhatsApp({
+                              invoice_number: inv.invoice_number,
+                              invoice_date: inv.invoice_date,
+                              party_name: inv.party_name ?? '',
+                              grand_total: inv.totals?.grand_total,
+                            }).catch((err: unknown) =>
+                              toast.error(errorMessage(err, 'Could not share on WhatsApp')),
+                            );
                           }}
                         >
                           <Share2 className="h-3.5 w-3.5 text-emerald-600" />

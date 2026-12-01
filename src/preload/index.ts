@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IpcChannel, type IpcResult } from '@shared/ipc';
+import { IpcChannel, IpcEvent, type IpcResult } from '@shared/ipc';
 
 /**
  * Preload script. Runs in an isolated context (contextIsolation: true) with no
@@ -54,6 +54,9 @@ const api = {
     cancel: (payload: unknown) => invoke(IpcChannel.InvoiceCancel, payload),
     duplicate: (id: string) => invoke(IpcChannel.InvoiceDuplicate, id),
     setPaymentStatus: (payload: unknown) => invoke(IpcChannel.InvoiceSetPaymentStatus, payload),
+    /** null untags. Works on drafts and finalized invoices. */
+    setCostCentre: (id: string, costCentreId: string | null) =>
+      invoke(IpcChannel.InvoiceSetCostCentre, { id, costCentreId }),
     deleteDraft: (id: string) => invoke(IpcChannel.InvoiceDeleteDraft, id),
   },
   pdf: {
@@ -103,7 +106,8 @@ const api = {
   },
   backup: {
     create: () => invoke(IpcChannel.BackupCreate),
-    restore: (payload: unknown) => invoke(IpcChannel.BackupRestore, payload),
+    // The folder is always picked in a main-process dialog.
+    restore: () => invoke(IpcChannel.BackupRestore),
   },
   shell: {
     reveal: (path: string) => invoke(IpcChannel.RevealPath, { path }),
@@ -146,6 +150,11 @@ const api = {
     bulkImportCommit: (token: string) => invoke(IpcChannel.StockBulkImportCommit, token),
     logExport: (payload: unknown) => invoke(IpcChannel.StockLogExport, payload),
   },
+  onlineMode: {
+    get: () => invoke<{ enabled: boolean; internet: boolean }>(IpcChannel.OnlineModeGet),
+    set: (enabled: boolean) =>
+      invoke<{ enabled: boolean; internet: boolean }>(IpcChannel.OnlineModeSet, enabled),
+  },
   inventory: {
     get: () => invoke(IpcChannel.InventoryGet),
     set: (enabled: boolean) => invoke(IpcChannel.InventorySet, enabled),
@@ -168,10 +177,34 @@ const api = {
     archive: (id: string) => invoke<boolean>(IpcChannel.CostCentreArchive, id),
   },
   appLock: {
-    getStatus: () => invoke<{ enabled: boolean; length: number }>(IpcChannel.AppLockGetStatus),
-    setPin: (pin: string) => invoke<boolean>(IpcChannel.AppLockSetPin, { pin }),
-    disable: () => invoke<boolean>(IpcChannel.AppLockDisable),
+    getStatus: () =>
+      invoke<{
+        enabled: boolean;
+        length: number;
+        autoLockMinutes: number;
+        unlocked: boolean;
+        retryAfterSeconds: number;
+      }>(
+        IpcChannel.AppLockGetStatus,
+      ),
+    /** currentPin is required when a PIN is already set. */
+    setPin: (pin: string, currentPin?: string) =>
+      invoke<boolean>(IpcChannel.AppLockSetPin, { pin, currentPin }),
+    disable: (currentPin: string) => invoke<boolean>(IpcChannel.AppLockDisable, { currentPin }),
     verifyPin: (pin: string) => invoke<boolean>(IpcChannel.AppLockVerifyPin, { pin }),
+    lock: () => invoke<boolean>(IpcChannel.AppLockLock),
+    setAutoLock: (minutes: number) => invoke<boolean>(IpcChannel.AppLockSetAutoLock, { minutes }),
+    /**
+     * Called when main locks the app by itself. The callback gets no arguments
+     * (the IPC event object is never exposed). Returns an unsubscribe function.
+     */
+    onLocked: (callback: () => void): (() => void) => {
+      const listener = () => callback();
+      ipcRenderer.on(IpcEvent.AppLocked, listener);
+      return () => {
+        ipcRenderer.removeListener(IpcEvent.AppLocked, listener);
+      };
+    },
   },
 };
 

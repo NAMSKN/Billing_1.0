@@ -14,16 +14,18 @@ import {
   FolderOpen,
   Lock,
   ShieldCheck,
+  Wifi,
 } from 'lucide-react';
 import type { CompanyDto, TaxRateConfigDto } from '@shared/dto';
 import type { NumberingConfig } from '@shared/domain/numbering';
 import type { SettingsDefaults } from '@shared/domain/repositories';
 import { isValidGstin, isValidIfsc } from '@shared/domain/validation';
 import { unwrap, ApiError } from '../lib/api';
-import { Button, Card, CardBody, CardHeader, CardTitle, Field, Input, Textarea } from '../components/ui';
+import { Button, Card, CardBody, CardHeader, CardTitle, Field, Input, Select, Textarea } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { StateSelect } from '../components/StateSelect';
 import { useToast } from '../components/Toast';
+import { useAppLock } from '../components/AppLockGate';
 
 interface SettingsBundle {
   tax: TaxRateConfigDto;
@@ -331,6 +333,8 @@ export function Settings() {
 
             <InventoryCard />
 
+            <OnlineModeCard />
+
             <BackupCard />
 
             <AppLockCard />
@@ -399,6 +403,68 @@ function InventoryCard() {
   );
 }
 
+function OnlineModeCard() {
+  const toast = useToast();
+  const [state, setState] = useState<{ enabled: boolean; internet: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        setState(await unwrap<{ enabled: boolean; internet: boolean }>(window.api.onlineMode.get()));
+      } catch {
+        setState({ enabled: false, internet: navigator.onLine });
+      }
+    })();
+  }, []);
+
+  const toggle = async () => {
+    if (!state || busy) return;
+    setBusy(true);
+    try {
+      const next = await unwrap<{ enabled: boolean; internet: boolean }>(
+        window.api.onlineMode.set(!state.enabled),
+      );
+      setState(next);
+      toast.success(next.enabled ? 'Online mode turned on' : 'Online mode turned off');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not update setting');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-2">
+            <Wifi className="h-4 w-4 text-accent" aria-hidden="true" /> Online Mode
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardBody className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          The app works fully offline. Turn on online mode to use features that need the internet:
+          today, sharing invoices on WhatsApp. Sharing opens WhatsApp in your browser with the
+          customer name, invoice number and amount, so that information leaves this computer when
+          you click Share. Billing, GST, PDFs and backups never use the internet.
+        </p>
+        <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
+          <span className="text-sm font-medium">
+            {state === null
+              ? 'Loading…'
+              : `${state.enabled ? 'On' : 'Off'} · ${state.internet ? 'Internet connected' : 'No internet'}`}
+          </span>
+          <Button variant="outline" onClick={() => void toggle()} disabled={state === null || busy}>
+            {state?.enabled ? 'Turn Off' : 'Turn On'}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
 function BackupCard() {
   const toast = useToast();
   const [busy, setBusy] = useState<'backup' | 'restore' | null>(null);
@@ -439,7 +505,7 @@ function BackupCard() {
   const restore = async () => {
     setBusy('restore');
     try {
-      await unwrap(window.api.backup.restore({}));
+      await unwrap(window.api.backup.restore());
       // On success the app relaunches; this rarely returns.
     } catch (err) {
       if (err instanceof ApiError && err.message.includes('cancelled')) {
@@ -501,16 +567,21 @@ function BackupCard() {
 
 function AppLockCard() {
   const toast = useToast();
+  const appLock = useAppLock();
   const [enabled, setEnabled] = useState(false);
   const [pinLength, setPinLength] = useState(4);
+  const [autoLockMinutes, setAutoLockMinutes] = useState(5);
   const [newPin, setNewPin] = useState('');
+  const [currentPin, setCurrentPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 8);
 
   const loadStatus = async () => {
     const res = await window.api.appLock.getStatus();
     if (res.ok) {
       setEnabled(res.data.enabled);
       setPinLength(res.data.length || 4);
+      setAutoLockMinutes(res.data.autoLockMinutes);
     }
   };
 
@@ -518,19 +589,35 @@ function AppLockCard() {
     void loadStatus();
   }, []);
 
+  const handleAutoLock = async (minutes: number) => {
+    const res = await window.api.appLock.setAutoLock(minutes);
+    if (res.ok) {
+      setAutoLockMinutes(minutes);
+      toast.success(minutes === 0 ? 'Auto-lock turned off' : `The app will lock after ${minutes} min idle`);
+    } else {
+      toast.error(res.error.message);
+    }
+  };
+
   const handleSetPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{4,8}$/.test(newPin)) {
       toast.error('PIN must be 4 to 8 digits');
       return;
     }
+    if (enabled && currentPin.length < 4) {
+      toast.error('Enter the current PIN to change it');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await window.api.appLock.setPin(newPin);
+      const res = await window.api.appLock.setPin(newPin, enabled ? currentPin : undefined);
       if (res.ok) {
         toast.success('Security PIN lock updated');
         setNewPin('');
+        setCurrentPin('');
         void loadStatus();
+        void appLock.refresh();
       } else {
         toast.error(res.error.message);
       }
@@ -540,13 +627,21 @@ function AppLockCard() {
   };
 
   const handleDisable = async () => {
-    if (!window.confirm('Disable PIN screen lock for this application?')) return;
+    if (currentPin.length < 4) {
+      toast.error('Enter the current PIN to disable the lock');
+      return;
+    }
+    if (!window.confirm('Disable PIN lock for this application?')) return;
     setBusy(true);
     try {
-      const res = await window.api.appLock.disable();
+      const res = await window.api.appLock.disable(currentPin);
       if (res.ok) {
-        toast.info('PIN screen lock disabled');
+        toast.info('PIN lock disabled');
+        setCurrentPin('');
         void loadStatus();
+        void appLock.refresh();
+      } else {
+        toast.error(res.error.message);
       }
     } finally {
       setBusy(false);
@@ -564,8 +659,10 @@ function AppLockCard() {
       </CardHeader>
       <CardBody className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Protect sensitive customer rate cards, bills and cash statements with a quick offline PIN lock.
-          When enabled, the app asks for this PIN upon launch or reload.
+          When enabled, the app asks for this PIN each time it starts, and no data can be opened
+          until it is entered. After 5 wrong PINs, attempts are paused for 30 seconds, doubling up
+          to 15 minutes. The PIN protects the app, not the database file: anyone who can open your
+          Windows account folder can still copy it, so keep the Windows login locked too.
         </p>
 
         <div className="flex items-center justify-between rounded-md border border-border p-3 bg-muted/20">
@@ -581,23 +678,75 @@ function AppLockCard() {
             </div>
           </div>
           {enabled && (
-            <Button variant="danger" size="sm" onClick={() => void handleDisable()} disabled={busy}>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => void handleDisable()}
+              disabled={busy || currentPin.length < 4}
+            >
               Disable PIN Lock
             </Button>
           )}
         </div>
 
-        <form onSubmit={(e) => void handleSetPin(e)} className="space-y-3 pt-2">
-          <div className="text-xs font-semibold uppercase text-muted-foreground">
-            {enabled ? 'Change Security PIN' : 'Set New Security PIN'}
+        {enabled && (
+          <div className="space-y-1.5">
+            <label htmlFor="app-lock-auto" className="block text-xs font-semibold uppercase text-muted-foreground">
+              Lock automatically
+            </label>
+            <Select
+              id="app-lock-auto"
+              className="w-56"
+              value={autoLockMinutes}
+              onChange={(e) => void handleAutoLock(Number(e.target.value))}
+            >
+              <option value={0}>Off (Lock now button only)</option>
+              <option value={1}>After 1 minute idle</option>
+              <option value={5}>After 5 minutes idle</option>
+              <option value={10}>After 10 minutes idle</option>
+              <option value={15}>After 15 minutes idle</option>
+              <option value={30}>After 30 minutes idle</option>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Idle means no keyboard or mouse use anywhere on the computer. The app also locks when
+              Windows is locked or the computer goes to sleep, and stays locked until the PIN is
+              entered.
+            </p>
           </div>
-          <div className="flex items-center gap-3">
+        )}
+
+        {enabled && (
+          <div className="space-y-1.5">
+            <label htmlFor="app-lock-current-pin" className="text-xs font-semibold uppercase text-muted-foreground">
+              Current PIN (needed to change or disable)
+            </label>
             <Input
+              id="app-lock-current-pin"
               type="password"
               inputMode="numeric"
+              autoComplete="off"
+              placeholder="Current PIN"
+              value={currentPin}
+              onChange={(e) => setCurrentPin(digits(e.target.value))}
+              className="w-56 font-mono text-center tracking-widest text-lg"
+              maxLength={8}
+            />
+          </div>
+        )}
+
+        <form onSubmit={(e) => void handleSetPin(e)} className="space-y-3 pt-2">
+          <label htmlFor="app-lock-new-pin" className="block text-xs font-semibold uppercase text-muted-foreground">
+            {enabled ? 'New Security PIN' : 'Set New Security PIN'}
+          </label>
+          <div className="flex items-center gap-3">
+            <Input
+              id="app-lock-new-pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
               placeholder="Enter 4 to 8 digit PIN"
               value={newPin}
-              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              onChange={(e) => setNewPin(digits(e.target.value))}
               className="w-56 font-mono text-center tracking-widest text-lg"
               maxLength={8}
             />

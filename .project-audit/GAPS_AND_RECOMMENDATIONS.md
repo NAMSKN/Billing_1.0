@@ -2,9 +2,9 @@
 
 Severity: High = wrong output or exploitable weakness; Medium = reliability/maintainability risk; Low = polish. Every item cites code. Items not reproduced or measured say so. Recommendations are advice only; nothing was changed.
 
-## 0. Decision needed before any work
+## 0. Stale documentation (stack decided)
 
-The documented stack (Python 3.11, PySide6, ReportLab; `docs/ARCHITECTURE.md`, workspace rules) does not match the code (Electron, React, TypeScript, PDFKit). Decide which is the product. If Electron/TS is now the target, the architecture, coding-standard and testing rules need to be rewritten for it; if Python is the target, this codebase is a prototype. Either way, rules such as "UI must not run business calculations" currently get checked against the wrong stack.
+The product is Electron/React/TypeScript. All Python application code has been removed; only `scripts/make_icon.py` (icon generation) remains. Several documents still describe Python 3.11, PySide6 and ReportLab: `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/MANUAL_SMOKE_TEST.md`, `docs/OPEN_QUESTIONS.md`, `docs/README.md`, `.kiro/steering/architecture.md` and `.kiro/steering/coding-standards.md`. Rewrite them for the Electron stack so the rules can be checked against the real code.
 
 ## 1. Incorrect implementations (High)
 

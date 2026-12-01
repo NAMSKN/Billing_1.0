@@ -56,6 +56,88 @@ export function validateCashEntry(e: Partial<CashEntry>): string {
   return '';
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const CASH_TEXT_MAX = 200;
+/** Rs 1 crore. Larger single cash entries are almost certainly typing errors. */
+export const CASH_AMOUNT_MAX_PAISE = 1_000_000_000;
+
+/** Cash book save request as stored (amount in integer paise). */
+export interface CashEntryInput {
+  id: string;
+  type: 'in' | 'out';
+  amount_paise: number;
+  entry_date: string;
+  name: string;
+  note: string;
+  category: CashCategory;
+  created_at: string;
+}
+
+function isRealIsoDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return (
+    d.getUTCFullYear() === Number(m[1]) &&
+    d.getUTCMonth() === Number(m[2]) - 1 &&
+    d.getUTCDate() === Number(m[3])
+  );
+}
+
+/**
+ * Validates a cash book save request from the renderer before it reaches SQL.
+ * The renderer's validateCashEntry is a convenience; this is the enforced check.
+ */
+export function parseCashEntryInput(
+  payload: unknown,
+): { ok: true; value: CashEntryInput } | { ok: false; error: string } {
+  const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+  const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+  const id = str(p.id);
+  if (!UUID_RE.test(id)) return { ok: false, error: 'Cash entry id is invalid.' };
+  if (p.type !== 'in' && p.type !== 'out') return { ok: false, error: 'Select Money In or Money Out.' };
+
+  const amount = p.amount_paise;
+  if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
+    return { ok: false, error: 'Enter an amount greater than 0.' };
+  }
+  if (amount > CASH_AMOUNT_MAX_PAISE) {
+    return { ok: false, error: 'Amount is too large for a single cash entry.' };
+  }
+
+  const entryDate = str(p.entry_date);
+  if (!isRealIsoDate(entryDate)) return { ok: false, error: 'Enter a valid date.' };
+
+  const category = str(p.category);
+  if (!(CASH_CATEGORIES as readonly string[]).includes(category)) {
+    return { ok: false, error: 'Select a category from the list.' };
+  }
+
+  const name = str(p.name);
+  const note = str(p.note);
+  if (name.length > CASH_TEXT_MAX || note.length > CASH_TEXT_MAX) {
+    return { ok: false, error: `Name and note must be at most ${CASH_TEXT_MAX} characters.` };
+  }
+
+  const createdAt = str(p.created_at);
+  if (Number.isNaN(Date.parse(createdAt))) return { ok: false, error: 'Created date is invalid.' };
+
+  return {
+    ok: true,
+    value: {
+      id: id.toLowerCase(),
+      type: p.type,
+      amount_paise: amount,
+      entry_date: entryDate,
+      name,
+      note,
+      category: category as CashCategory,
+      created_at: createdAt,
+    },
+  };
+}
+
 export function cashTotals(lines: CashLine[]): { in: number; out: number; net: number } {
   let tIn = 0;
   let tOut = 0;

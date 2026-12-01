@@ -44,6 +44,54 @@ export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const COST_CENTRE_NAME_MAX = 60;
+export const COST_CENTRE_CODE_MAX = 12;
+
+/** Row shape returned by costCentres.list (the cost_centres table). */
+export interface CostCentreRecord {
+  id: string;
+  name: string;
+  code: string;
+  is_archived: number;
+  created_at: string;
+}
+
+export interface CostCentreInput {
+  id: string;
+  name: string;
+  code: string;
+  created_at: string;
+}
+
+/**
+ * Validates a cost centre save request from the renderer. Name is required;
+ * code defaults to the first 4 letters of the name, upper-cased.
+ */
+export function parseCostCentreInput(
+  payload: unknown,
+): { ok: true; value: CostCentreInput } | { ok: false; error: string } {
+  const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+  const id = typeof p.id === 'string' ? p.id.trim() : '';
+  const name = typeof p.name === 'string' ? p.name.trim() : '';
+  const rawCode = typeof p.code === 'string' ? p.code.trim().toUpperCase() : '';
+  const createdAt = typeof p.created_at === 'string' ? p.created_at : '';
+
+  if (!UUID_RE.test(id)) return { ok: false, error: 'Cost centre id is invalid.' };
+  if (!name) return { ok: false, error: 'Name is required.' };
+  if (name.length > COST_CENTRE_NAME_MAX) {
+    return { ok: false, error: `Name must be at most ${COST_CENTRE_NAME_MAX} characters.` };
+  }
+  const code = rawCode || name.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
+  if (code.length > COST_CENTRE_CODE_MAX) {
+    return { ok: false, error: `Code must be at most ${COST_CENTRE_CODE_MAX} characters.` };
+  }
+  if (Number.isNaN(Date.parse(createdAt))) {
+    return { ok: false, error: 'Created date is invalid.' };
+  }
+  return { ok: true, value: { id: id.toLowerCase(), name, code, created_at: createdAt } };
+}
+
 export function costCentreReport(params: {
   centres: CostCentre[];
   bills: Array<{

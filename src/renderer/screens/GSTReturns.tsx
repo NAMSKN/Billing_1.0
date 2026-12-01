@@ -13,23 +13,14 @@ import { rupees } from '../lib/format';
 import { Button, Card, Select } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
-import {
-  isHsnSplitRequired,
-  formatDateGST,
-  stripEmpty,
-  validateGstr1Preflight,
-  round2,
-  type Gstr1Payload,
-  type Gstr1B2bCustomer,
-  type Gstr1HsnRow,
-} from '@shared/domain/gst/gstr1';
+import { buildGstr1, isOutwardKind, returnPeriodOf } from '@shared/domain/gst/gstr1Builder';
 import { buildGstr3bPayload } from '@shared/domain/gst/gstr3b';
 import {
   parseGstr2bJson,
   reconcileGstr2b,
   type ReconciliationResult,
-  type PurchaseRecord,
 } from '@shared/domain/gst/gstr2b';
+import { purchaseBooksForPeriod } from '@shared/domain/gst/gstr2bBooks';
 
 function downloadFile(filename: string, content: string, mimeType = 'application/json') {
   const blob = new Blob([content], { type: `${mimeType};charset=utf-8;` });
@@ -87,205 +78,58 @@ export function GSTReturns() {
     void loadData();
   }, []);
 
-  // Filter invoices for selected filing month (only finalized/active outward invoices)
-  const periodInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      if (inv.status === 'DRAFT' || inv.status === 'CANCELLED') return false;
-      if (!inv.invoice_date) return false;
-      const d = new Date(inv.invoice_date);
-      return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
-    });
-  }, [invoices, selectedMonth, selectedYear]);
-
-  // Formatted Return Period string MMYYYY e.g. "082026"
+  // Return period MMYYYY, e.g. "082026".
   const fp = useMemo(() => {
     const mm = String(selectedMonth + 1).padStart(2, '0');
     return `${mm}${selectedYear}`;
   }, [selectedMonth, selectedYear]);
 
-  // Calculations for GSTR-1
-  const gstr1Data = useMemo(() => {
-    const b2bInvoices: InvoiceDto[] = [];
-    const b2csInvoices: InvoiceDto[] = [];
+  // Finalized invoices of any kind dated in the period. Compared on the stored
+  // YYYY-MM-DD string so the local timezone cannot shift an invoice's month.
+  const periodAllInvoices = useMemo(
+    () => invoices.filter((inv) => inv.status === 'FINALIZED' && returnPeriodOf(inv.invoice_date) === fp),
+    [invoices, fp],
+  );
 
-    for (const inv of periodInvoices) {
-      // In our model, customers with a 15-char GSTIN count as B2B
-      // When party_id or customer details have GSTIN
-      const isB2B = Boolean(inv.place_of_supply && inv.party_name && inv.invoice_number);
-      if (isB2B) {
-        b2bInvoices.push(inv);
-      } else {
-        b2csInvoices.push(inv);
-      }
-    }
+  // GSTR-1 covers outward supplies only (sales and job work, not purchases).
+  const periodInvoices = useMemo(
+    () => periodAllInvoices.filter((inv) => isOutwardKind(inv.kind)),
+    [periodAllInvoices],
+  );
 
-    let totalTaxable = 0;
-    let totalCgst = 0;
-    let totalSgst = 0;
-    let totalIgst = 0;
-    let grandTotal = 0;
+  // One validated build drives the cards, the tables and every export.
+  const gstr1 = useMemo(
+    () => buildGstr1(invoices, { filerGstin: companyGstin, fp }),
+    [invoices, companyGstin, fp],
+  );
+  const gstr1Data = gstr1.summary;
 
-    for (const inv of periodInvoices) {
-      if (inv.totals) {
-        totalTaxable += Number(inv.totals.total_taxable) || 0;
-        totalCgst += Number(inv.totals.total_cgst) || 0;
-        totalSgst += Number(inv.totals.total_sgst) || 0;
-        totalIgst += Number(inv.totals.total_igst) || 0;
-        grandTotal += Number(inv.totals.grand_total) || 0;
-      }
-    }
-
-    return {
-      b2bInvoices,
-      b2csInvoices,
-      totalTaxable: round2(totalTaxable),
-      totalCgst: round2(totalCgst),
-      totalSgst: round2(totalSgst),
-      totalIgst: round2(totalIgst),
-      totalTax: round2(totalCgst + totalSgst + totalIgst),
-      grandTotal: round2(grandTotal),
-    };
-  }, [periodInvoices]);
+  const blockedMessage = (what: string): string =>
+    `${what} blocked: ${gstr1.blocked[0]}${gstr1.blocked.length > 1 ? ` (+${gstr1.blocked.length - 1} more)` : ''}`;
 
   // Export GSTR-1 JSON
   const handleExportGstr1Json = () => {
-    if (periodInvoices.length === 0) {
-      toast.error('No finalized invoices found for this filing period');
+    if (!gstr1.payload) {
+      toast.error(blockedMessage('GSTR-1 export'));
       return;
     }
-
-    const preflight = validateGstr1Preflight(
-      periodInvoices.map((inv) => ({
-        invoice_number: inv.invoice_number,
-        invoice_date: inv.invoice_date,
-        totals: inv.totals,
-      })),
-    );
-
-    if (preflight.blocked.length > 0) {
-      toast.error(`GSTR-1 export blocked: ${preflight.blocked[0]}`);
-      return;
-    }
-
-    // Build B2B Map by customer GSTIN
-    const b2bMap: Record<string, Gstr1B2bCustomer> = {};
-    const hsnRowsMap: Record<string, Gstr1HsnRow> = {};
-
-    for (const inv of periodInvoices) {
-      const ctin = companyGstin ? '29AABCU9603R1ZM' : 'UNREGISTERED'; // default or party GSTIN
-      const inum = inv.invoice_number || 'INV-001';
-      const idt = formatDateGST(inv.invoice_date);
-      const val = round2(Number(inv.totals?.grand_total) || 0);
-      const pos = inv.place_of_supply?.state_code || '29';
-
-      if (!b2bMap[ctin]) {
-        b2bMap[ctin] = { ctin, inv: [] };
-      }
-
-      const txval = round2(Number(inv.totals?.total_taxable) || 0);
-      const iamt = round2(Number(inv.totals?.total_igst) || 0);
-      const camt = round2(Number(inv.totals?.total_cgst) || 0);
-      const samt = round2(Number(inv.totals?.total_sgst) || 0);
-      const rt = txval > 0 ? round2(((iamt + camt + samt) / txval) * 100) : 18;
-
-      b2bMap[ctin].inv.push({
-        inum,
-        idt,
-        val,
-        pos,
-        rchrg: 'N',
-        inv_typ: 'R',
-        itms: [
-          {
-            num: 1,
-            itm_det: {
-              rt,
-              txval,
-              iamt,
-              camt,
-              samt,
-              csamt: 0,
-            },
-          },
-        ],
-      });
-
-      // Aggregate into HSN summary
-      const hsnKey = `${inv.lines?.[0]?.hsn_sac || '8480'}_${rt}`;
-      if (!hsnRowsMap[hsnKey]) {
-        hsnRowsMap[hsnKey] = {
-          hsn_sc: inv.lines?.[0]?.hsn_sac || '8480',
-          desc: 'Mould / Machining Work',
-          uqc: 'NOS',
-          qty: 0,
-          rt,
-          txval: 0,
-          iamt: 0,
-          camt: 0,
-          samt: 0,
-          csamt: 0,
-        };
-      }
-      hsnRowsMap[hsnKey].qty += 1;
-      hsnRowsMap[hsnKey].txval = round2(hsnRowsMap[hsnKey].txval + txval);
-      hsnRowsMap[hsnKey].iamt = round2(hsnRowsMap[hsnKey].iamt + iamt);
-      hsnRowsMap[hsnKey].camt = round2(hsnRowsMap[hsnKey].camt + camt);
-      hsnRowsMap[hsnKey].samt = round2(hsnRowsMap[hsnKey].samt + samt);
-    }
-
-    const hsnRows = Object.values(hsnRowsMap).map((r, i) => ({ ...r, num: i + 1 }));
-
-    const payload: Gstr1Payload = {
-      gstin: companyGstin || '29AABCU9603R1ZM',
-      fp,
-      b2b: Object.values(b2bMap),
-      b2cs: [],
-      hsn: isHsnSplitRequired(fp)
-        ? { hsn_b2b: hsnRows, hsn_b2c: [] }
-        : { data: hsnRows },
-      doc_issue: {
-        doc_det: [
-          {
-            doc_num: 1,
-            doc_typ: 'Invoices for outward supply',
-            docs: [
-              {
-                num: 1,
-                from: periodInvoices[0]?.invoice_number || 'INV-001',
-                to: periodInvoices[periodInvoices.length - 1]?.invoice_number || 'INV-001',
-                totnum: periodInvoices.length,
-                canc: 0,
-                net_issue: periodInvoices.length,
-              },
-            ],
-          },
-        ],
-      },
-    };
-
-    const cleaned = stripEmpty(payload);
-    const jsonStr = JSON.stringify(cleaned, null, 2);
-    downloadFile(`GSTR1_${payload.gstin}_${fp}.json`, jsonStr);
+    const jsonStr = JSON.stringify(gstr1.payload, null, 2);
+    downloadFile(`GSTR1_${gstr1.payload.gstin}_${fp}.json`, jsonStr);
     toast.success(`Exported GSTR-1 JSON for period ${fp}`);
   };
 
-  // Export GSTR-3B JSON
+  // Export GSTR-3B JSON. Uses the same validated invoices as GSTR-1, so it is
+  // blocked by the same problems.
   const handleExportGstr3bJson = () => {
-    if (periodInvoices.length === 0) {
-      toast.error('No invoice data for GSTR-3B in this period');
+    if (!gstr1.payload) {
+      toast.error(blockedMessage('GSTR-3B export'));
       return;
     }
 
     const payload = buildGstr3bPayload({
-      gstin: companyGstin || '29AABCU9603R1ZM',
+      gstin: gstr1.payload.gstin,
       ret_period: fp,
-      outwardTaxable: {
-        txval: gstr1Data.totalTaxable,
-        iamt: gstr1Data.totalIgst,
-        camt: gstr1Data.totalCgst,
-        samt: gstr1Data.totalSgst,
-        csamt: 0,
-      },
+      outwardTaxable: gstr1.outward,
       itcOther: {
         iamt: 0,
         camt: 0,
@@ -299,8 +143,16 @@ export function GSTReturns() {
     toast.success(`Exported GSTR-3B JSON for period ${fp}`);
   };
 
-  // Export B2B CSV
+  // Export B2B CSV (registered buyers only, one row per invoice and rate).
   const handleExportB2bCsv = () => {
+    if (!gstr1.payload) {
+      toast.error(blockedMessage('B2B CSV export'));
+      return;
+    }
+    if (gstr1.b2bRows.length === 0) {
+      toast.info('No B2B invoices (buyers with a GSTIN) in this period');
+      return;
+    }
     const headers = [
       'GSTIN/UIN of Recipient',
       'Receiver Name',
@@ -316,19 +168,11 @@ export function GSTReturns() {
     ];
     const rows: string[] = [toCsvLine(headers)];
 
-    for (const inv of periodInvoices) {
-      const ctin = '29AABCU9603R1ZM';
-      const name = inv.party_name || 'Client';
-      const inum = inv.invoice_number || '';
-      const idt = formatDateGST(inv.invoice_date);
-      const val = inv.totals?.grand_total || '0';
-      const pos = inv.place_of_supply?.state_name || 'Karnataka';
-      const rchrg = 'N';
-      const type = 'Regular';
-      const rate = '18%';
-      const txval = inv.totals?.total_taxable || '0';
-      const cess = '0';
-      rows.push(toCsvLine([ctin, name, inum, idt, val, pos, rchrg, type, rate, txval, cess]));
+    for (const r of gstr1.b2bRows) {
+      const pos = r.posName ? `${r.pos}-${r.posName}` : r.pos;
+      rows.push(
+        toCsvLine([r.ctin, r.name, r.inum, r.idt, r.val.toFixed(2), pos, 'N', 'Regular', r.rt, r.txval.toFixed(2), '0']),
+      );
     }
 
     downloadFile(`GSTR1_B2B_${fp}.csv`, rows.join('\n'), 'text/csv');
@@ -353,6 +197,10 @@ export function GSTReturns() {
     reader.readAsText(file);
   };
 
+  // Books side of GSTR-2B: finalized purchase bills for the period, keyed by the
+  // supplier's own bill number. Bills that can't be matched are listed, not dropped.
+  const purchaseBooks = useMemo(() => purchaseBooksForPeriod(invoices, fp), [invoices, fp]);
+
   // Reconcile GSTR-2B when JSON is uploaded
   const recoResult: ReconciliationResult | null = useMemo(() => {
     if (!twoBJson) return null;
@@ -360,26 +208,11 @@ export function GSTReturns() {
       const parsed = JSON.parse(twoBJson);
       const twoBItems = parseGstr2bJson(parsed);
 
-      // Dummy books data until inward purchase bills are entered
-      const sampleBooks: PurchaseRecord[] = periodInvoices.map((inv, idx) => ({
-        id: String(idx + 1),
-        supplierGstin: '27AABCU9603R1ZM',
-        supplierName: inv.party_name || 'Supplier',
-        invoiceNumber: inv.invoice_number || `INV-${idx + 1}`,
-        invoiceDate: inv.invoice_date,
-        taxableValue: Number(inv.totals?.total_taxable) || 0,
-        igst: Number(inv.totals?.total_igst) || 0,
-        cgst: Number(inv.totals?.total_cgst) || 0,
-        sgst: Number(inv.totals?.total_sgst) || 0,
-        cess: 0,
-        total: Number(inv.totals?.grand_total) || 0,
-      }));
-
-      return reconcileGstr2b(sampleBooks, twoBItems);
+      return reconcileGstr2b(purchaseBooks.records, twoBItems);
     } catch {
       return null;
     }
-  }, [twoBJson, periodInvoices]);
+  }, [twoBJson, purchaseBooks]);
 
   const filteredRecoRows = useMemo(() => {
     if (!recoResult) return [];
@@ -491,14 +324,14 @@ export function GSTReturns() {
                 {periodInvoices.length}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                Total Invoiced: {rupees(String(gstr1Data.grandTotal))}
+                Total Invoiced: {rupees(gstr1Data.grandTotal)}
               </div>
             </Card>
 
             <Card className="p-4">
               <div className="text-xs text-muted-foreground">Total Taxable Value</div>
               <div className="text-xl font-bold mt-1 text-foreground">
-                {rupees(String(gstr1Data.totalTaxable))}
+                {rupees(gstr1Data.taxable)}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">Outward Machining & Tooling</div>
             </Card>
@@ -506,20 +339,20 @@ export function GSTReturns() {
             <Card className="p-4">
               <div className="text-xs text-muted-foreground">Total Output Tax</div>
               <div className="text-xl font-bold mt-1 text-accent">
-                {rupees(String(gstr1Data.totalTax))}
+                {rupees(gstr1Data.totalTax)}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                IGST: {rupees(String(gstr1Data.totalIgst))}
+                IGST: {rupees(gstr1Data.igst)}
               </div>
             </Card>
 
             <Card className="p-4">
               <div className="text-xs text-muted-foreground">CGST + SGST</div>
               <div className="text-xl font-bold mt-1 text-foreground">
-                {rupees(String(gstr1Data.totalCgst + gstr1Data.totalSgst))}
+                {rupees(gstr1Data.cgstSgst)}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                Each: {rupees(String(gstr1Data.totalCgst))}
+                Each: {rupees(gstr1Data.cgst)}
               </div>
             </Card>
           </div>
@@ -535,14 +368,40 @@ export function GSTReturns() {
               </Button>
             </div>
             <div className="text-xs text-muted-foreground">
-              Portal format: <strong>Schema v1.7</strong> (Ready for GST Offline Tool)
+              Portal format: <strong>Schema v1.7</strong> (GST Offline Tool)
             </div>
           </div>
+
+          {/* Blocking problems: exports stay disabled until these are fixed. */}
+          {gstr1.blocked.length > 0 && (
+            <Card className="border-warning/40 p-3" role="alert">
+              <div className="flex items-start gap-2 text-xs">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Exports are blocked for this period. Fix these first:
+                  </p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+                    {gstr1.blocked.slice(0, 8).map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                  {gstr1.blocked.length > 8 && (
+                    <p className="mt-1 text-muted-foreground">
+                      and {gstr1.blocked.length - 8} more.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
 
           {/* Invoice Table */}
           <Card className="overflow-hidden">
             <div className="p-3 border-b border-border flex items-center justify-between">
-              <h3 className="text-sm font-semibold">B2B Outward Invoices — Table 4A</h3>
+              <h3 className="text-sm font-semibold">
+                Outward Invoices — B2B {gstr1Data.b2bCount} · B2CS {gstr1Data.b2csCount}
+              </h3>
               <span className="text-xs text-muted-foreground">{periodInvoices.length} entries</span>
             </div>
             <div className="overflow-x-auto">
@@ -552,6 +411,7 @@ export function GSTReturns() {
                     <th className="p-2.5">Invoice #</th>
                     <th className="p-2.5">Date</th>
                     <th className="p-2.5">Counterparty</th>
+                    <th className="p-2.5">Buyer GSTIN</th>
                     <th className="p-2.5">Place of Supply</th>
                     <th className="p-2.5 text-right">Taxable</th>
                     <th className="p-2.5 text-right">IGST</th>
@@ -563,7 +423,7 @@ export function GSTReturns() {
                 <tbody className="divide-y divide-border">
                   {periodInvoices.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="p-6 text-center text-muted-foreground">
+                      <td colSpan={10} className="p-6 text-center text-muted-foreground">
                         No outward invoices in {months[selectedMonth]} {selectedYear}.
                       </td>
                     </tr>
@@ -572,8 +432,9 @@ export function GSTReturns() {
                       <tr key={inv.id} className="hover:bg-muted/30">
                         <td className="p-2.5 font-medium">{inv.invoice_number}</td>
                         <td className="p-2.5 text-muted-foreground">{inv.invoice_date}</td>
-                        <td className="p-2.5">{inv.party_name || 'Client'}</td>
-                        <td className="p-2.5">{inv.place_of_supply?.state_name || 'Karnataka'}</td>
+                        <td className="p-2.5">{inv.party_name || '—'}</td>
+                        <td className="p-2.5 font-mono">{inv.party_gstin || 'Unregistered'}</td>
+                        <td className="p-2.5">{inv.place_of_supply?.state_name || '—'}</td>
                         <td className="p-2.5 text-right">{rupees(inv.totals?.total_taxable || '0')}</td>
                         <td className="p-2.5 text-right">{rupees(inv.totals?.total_igst || '0')}</td>
                         <td className="p-2.5 text-right">{rupees(inv.totals?.total_cgst || '0')}</td>
@@ -622,10 +483,10 @@ export function GSTReturns() {
                   <td className="p-2.5 font-medium">
                     (a) Outward taxable supplies (other than zero-rated, nil and exempted)
                   </td>
-                  <td className="p-2.5 text-right">{rupees(String(gstr1Data.totalTaxable))}</td>
-                  <td className="p-2.5 text-right">{rupees(String(gstr1Data.totalIgst))}</td>
-                  <td className="p-2.5 text-right">{rupees(String(gstr1Data.totalCgst))}</td>
-                  <td className="p-2.5 text-right">{rupees(String(gstr1Data.totalSgst))}</td>
+                  <td className="p-2.5 text-right">{rupees(gstr1Data.taxable)}</td>
+                  <td className="p-2.5 text-right">{rupees(gstr1Data.igst)}</td>
+                  <td className="p-2.5 text-right">{rupees(gstr1Data.cgst)}</td>
+                  <td className="p-2.5 text-right">{rupees(gstr1Data.sgst)}</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-medium">(b) Zero-rated supplies (Exports under LUT)</td>
@@ -672,6 +533,34 @@ export function GSTReturns() {
               </label>
             </div>
           </Card>
+
+          <p className="text-xs text-muted-foreground">
+            {purchaseBooks.records.length} finalized purchase bill(s) in {months[selectedMonth]}{' '}
+            {selectedYear} will be matched by supplier GSTIN and supplier bill number.
+          </p>
+
+          {purchaseBooks.skipped.length > 0 && (
+            <Card className="border-warning/40 p-3" role="alert">
+              <div className="flex items-start gap-2 text-xs">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <div>
+                  <p className="font-semibold text-foreground">
+                    These purchase bills cannot be matched and are left out:
+                  </p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+                    {purchaseBooks.skipped.slice(0, 8).map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                  {purchaseBooks.skipped.length > 8 && (
+                    <p className="mt-1 text-muted-foreground">
+                      and {purchaseBooks.skipped.length - 8} more.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
 
           {recoResult && (
             <div className="space-y-4">

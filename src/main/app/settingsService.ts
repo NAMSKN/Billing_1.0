@@ -25,6 +25,18 @@ export class SettingsService {
     this.settings.saveDefaults(defaults);
   }
 
+  /**
+   * Online mode: lets the user turn on features that need the internet
+   * (today: sharing on WhatsApp, which opens the browser). Default off, so the
+   * app stays fully offline unless the user opts in.
+   */
+  isOnlineModeEnabled(): boolean {
+    return this.settings.getFlag('online_mode_enabled', false);
+  }
+  setOnlineModeEnabled(enabled: boolean): void {
+    this.settings.setFlag('online_mode_enabled', enabled);
+  }
+
   /** Inventory feature toggle (the "Inventory Option" switch). Default off. */
   isInventoryEnabled(): boolean {
     return this.settings.getFlag('inventory_enabled', false);

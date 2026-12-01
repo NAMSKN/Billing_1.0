@@ -10,10 +10,13 @@ import {
   PartyOutstandingRow,
   OutstandingEntry,
 } from '../../shared/domain/partyOutstanding';
+import { outstandingEntries as buildOutstandingEntries } from '@shared/domain/invoiceReports';
+import type { InvoiceDto } from '@shared/dto';
+import type { PartyDto } from '@shared/partyDto';
 
 export const PartyOutstandingReportScreen: React.FC = () => {
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [parties, setParties] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
+  const [parties, setParties] = useState<PartyDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [filterType, setFilterType] = useState<'receivable' | 'payable'>('receivable');
   const [mode, setMode] = useState<'fy' | 'calendar'>('fy');
@@ -31,10 +34,11 @@ export const PartyOutstandingReportScreen: React.FC = () => {
       ]);
 
       if (invRes.ok) {
-        setInvoices(invRes.data as any[]);
+        setInvoices(invRes.data as InvoiceDto[]);
       }
+      // parties.list returns an array of PartyDto.
       if (partyRes.ok) {
-        setParties((partyRes.data as any).items || []);
+        setParties(partyRes.data as PartyDto[]);
       }
     } finally {
       setLoading(false);
@@ -48,31 +52,20 @@ export const PartyOutstandingReportScreen: React.FC = () => {
   const partyMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const p of parties) {
-      map.set(p.id, p.name);
+      map.set(p.id, p.company_name);
     }
     return map;
   }, [parties]);
 
+  // Open balances come from main (grand total minus confirmed allocations).
+  // A missing name falls back to the party master.
   const outstandingEntries: OutstandingEntry[] = useMemo(() => {
-    const items: OutstandingEntry[] = [];
-    for (const inv of invoices) {
-      const balPaise = Number(inv.balance_paise ?? inv.outstanding_paise ?? 0);
-      if (balPaise <= 0) continue; // fully settled
-
-      const isPurchase = (inv.kind || inv.type || '').toUpperCase() === 'PURCHASE';
-      if (filterType === 'receivable' && isPurchase) continue;
-      if (filterType === 'payable' && !isPurchase) continue;
-
-      const partyId = inv.party_id || inv.customer_id || 'unknown';
-      const partyName = inv.party_name || inv.customer_name || partyMap.get(partyId) || 'Unknown Party';
-
-      items.push({
-        partyName,
-        invoiceDate: inv.issue_date || inv.date || '',
-        dueAmount: balPaise / 100,
-      });
-    }
-    return items;
+    const named = invoices.map((inv) => ({
+      ...inv,
+      party_name:
+        inv.party_name || partyMap.get(inv.party_id ?? inv.customer_id ?? '') || undefined,
+    }));
+    return buildOutstandingEntries(named, filterType);
   }, [invoices, partyMap, filterType]);
 
   const monthColumns: MonthColumn[] = useMemo(() => {

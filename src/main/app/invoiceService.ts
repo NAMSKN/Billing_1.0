@@ -186,6 +186,8 @@ export class InvoiceService {
         declaration: draft.declaration,
         source_document_type: draft.source_document_type,
         source_document_number: draft.source_document_number,
+        supplier_bill_number: draft.supplier_bill_number,
+        supplier_bill_date: draft.supplier_bill_date,
         grand_total_words: amountInWords(totals.grand_total),
         tax_amount_words: amountInWords(
           totals.total_cgst.plus(totals.total_sgst).plus(totals.total_igst),
@@ -264,6 +266,8 @@ export class InvoiceService {
       notes: source.notes,
       terms: source.terms,
       declaration: source.declaration,
+      // Same job, same machine or project: keep the tag on the copy.
+      cost_centre_id: source.cost_centre_id,
       // A duplicate is a fresh document; it does not carry the source link.
     };
     withImmediateTransaction(this.db, () => this.invoices.save(duplicate));
@@ -271,6 +275,32 @@ export class InvoiceService {
   }
 
   /** Change payment status only; never touches financials/number/snapshot. */
+  /**
+   * Tags (or untags, with null) a draft or finalized invoice with a cost centre.
+   * Reporting-only: the tag is not printed and not part of the snapshot, so a
+   * finalized invoice's content is unchanged. Cancelled invoices are not
+   * reported and can't be retagged. A new tag must be an active cost centre.
+   */
+  setCostCentre(invoiceId: string, costCentreId: string | null): Invoice {
+    const invoice = this.invoices.get(invoiceId);
+    if (invoice === null) throw new InvoiceServiceError('invoice not found');
+    if (invoice.status === InvoiceStatus.CANCELLED) {
+      throw new InvoiceServiceError('a cancelled invoice cannot be retagged');
+    }
+    if (costCentreId !== null) {
+      const row = this.db
+        .prepare('SELECT is_archived FROM cost_centres WHERE id = ?')
+        .get(costCentreId.toLowerCase()) as { is_archived: number } | undefined;
+      if (!row) throw new InvoiceServiceError('cost centre not found');
+      if (row.is_archived && invoice.cost_centre_id !== costCentreId.toLowerCase()) {
+        throw new InvoiceServiceError('an archived cost centre cannot be assigned');
+      }
+    }
+    const updated: Invoice = { ...invoice, cost_centre_id: costCentreId };
+    withImmediateTransaction(this.db, () => this.invoices.save(updated));
+    return updated;
+  }
+
   setPaymentStatus(invoiceId: string, status: PaymentStatus): Invoice {
     const invoice = this.invoices.get(invoiceId);
     if (invoice === null) throw new InvoiceServiceError('invoice not found');
@@ -431,6 +461,9 @@ export class InvoiceService {
       source_document_type: '',
       source_document_number: '',
       source_document_id: null,
+      supplier_bill_number: '',
+      supplier_bill_date: '',
+      cost_centre_id: null,
       template_version: null,
       snapshot: null,
       cancelled_at: '',

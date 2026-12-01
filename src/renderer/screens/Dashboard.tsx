@@ -22,7 +22,8 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { DashboardReport } from '@shared/reportDto';
-import { unwrap } from '../lib/api';
+import { unwrap, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees, formatMoneyString } from '../lib/format';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -39,11 +40,15 @@ const MUTED = '#94a3b8';
 export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
   const [report, setReport] = useState<DashboardReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
     try {
       setReport(await unwrap<DashboardReport>(window.api.dashboard.report()));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'The dashboard report could not be built.'));
     } finally {
       setLoading(false);
     }
@@ -52,6 +57,15 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
   useEffect(() => {
     void load();
   }, []);
+
+  if (loadError && !loading) {
+    return (
+      <div>
+        <PageHeader title="Dashboard" description="Your billing at a glance." />
+        <LoadError message={loadError} onRetry={() => void load()} />
+      </div>
+    );
+  }
 
   if (loading || !report) {
     return (

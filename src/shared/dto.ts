@@ -141,6 +141,11 @@ export interface InvoiceDto {
   source_document_type: string;
   source_document_number: string;
   source_document_id: string | null;
+  /** PURCHASE only: the supplier's own bill number and date (YYYY-MM-DD). */
+  supplier_bill_number: string;
+  supplier_bill_date: string;
+  /** Cost centre tag (reporting only); null = untagged. */
+  cost_centre_id: string | null;
   template_version: number | null;
   cancelled_at: string;
   cancel_reason: string;
@@ -150,6 +155,15 @@ export interface InvoiceDto {
   tax_summary?: TaxSummaryRowDto[];
   /** Resolved counterparty (customer or vendor) name for list display. */
   party_name?: string;
+  /**
+   * Finalized invoices only: grand total minus CONFIRMED payment allocations,
+   * as a decimal string. Absent for drafts and cancelled invoices.
+   */
+  outstanding?: string;
+  /** Counterparty GSTIN as frozen in the finalized snapshot (GST return source). */
+  party_gstin?: string;
+  /** Finalized line items as frozen in the snapshot (GST return HSN source). */
+  snapshot_lines?: InvoiceLineDto[];
 }
 
 export interface TaxRateConfigDto {

@@ -6,12 +6,20 @@ import { StatusBadge, PaymentBadge } from '../components/badges';
 import { rupees, formatDate } from '../lib/format';
 import { BillOcrModal } from './BillOcrModal';
 import { ParsedBill, CatalogProduct } from '../../shared/domain/purchaseOcr';
+import { invoiceTax, isPurchase, purchaseSummary } from '@shared/domain/invoiceReports';
+import type { InvoiceDto } from '@shared/dto';
+import type { ProductDto } from '@shared/productDto';
+import type { PartyDto } from '@shared/partyDto';
+import { unwrap, errorMessage } from '../lib/api';
+import { purchaseDraftFromOcr } from '../lib/invoiceDraft';
+import { useToast } from '../components/Toast';
 
 export const PurchaseBillsScreen: React.FC<{
   onOpenPurchase: (id: string) => void;
   onNewPurchase: () => void;
 }> = ({ onOpenPurchase, onNewPurchase }) => {
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const toast = useToast();
+  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [catalog, setCatalog] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -27,19 +35,16 @@ export const PurchaseBillsScreen: React.FC<{
       ]);
 
       if (invRes.ok) {
-        // Filter strictly for PURCHASE bills (kind: PURCHASE)
-        const purchases = (invRes.data as any[]).filter(
-          (i) => (i.kind || i.type || '').toUpperCase() === 'PURCHASE',
-        );
-        setInvoices(purchases);
+        setInvoices((invRes.data as InvoiceDto[]).filter((i) => isPurchase(i)));
       }
 
+      // products.list returns an array of ProductDto.
       if (prodRes.ok) {
-        const prods = ((prodRes.data as any).items || []).map((p: any) => ({
+        const prods = (prodRes.data as ProductDto[]).map((p) => ({
           id: p.id,
           name: p.name,
-          hsn: p.hsn,
-          taxPercent: p.tax_percent ?? p.taxPercent,
+          hsn: p.hsn_sac_code,
+          taxPercent: Number(p.tax_rate),
         }));
         setCatalog(prods);
       }
@@ -57,7 +62,9 @@ export const PurchaseBillsScreen: React.FC<{
       if (statusFilter !== 'ALL' && inv.status !== statusFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
-        const matchesNum = (inv.invoice_number || '').toLowerCase().includes(q);
+        const matchesNum =
+          (inv.invoice_number || '').toLowerCase().includes(q) ||
+          (inv.supplier_bill_number || '').toLowerCase().includes(q);
         const matchesParty = (inv.party_name || '').toLowerCase().includes(q);
         if (!matchesNum && !matchesParty) return false;
       }
@@ -65,63 +72,24 @@ export const PurchaseBillsScreen: React.FC<{
     });
   }, [invoices, statusFilter, search]);
 
-  const summary = useMemo(() => {
-    let totalPurchasesPaise = 0;
-    let totalTaxPaise = 0;
-    let unpaidPaise = 0;
+  // Finalized bills only; drafts and cancelled bills carry no amounts.
+  const summary = useMemo(() => purchaseSummary(invoices), [invoices]);
 
-    for (const inv of invoices) {
-      totalPurchasesPaise += Number(inv.total_paise ?? 0);
-      totalTaxPaise += Number(inv.tax_paise ?? 0);
-      const bal = Number(inv.balance_paise ?? inv.outstanding_paise ?? 0);
-      unpaidPaise += bal;
-    }
-
-    return {
-      count: invoices.length,
-      totalPurchases: totalPurchasesPaise / 100,
-      totalTax: totalTaxPaise / 100,
-      unpaid: unpaidPaise / 100,
-    };
-  }, [invoices]);
-
+  // Build one complete PURCHASE draft from the OCR result, save it, then open it
+  // in the editor for review. Nothing is saved if the save fails.
   const handleApplyOcr = async (parsed: ParsedBill) => {
-    // 1. Create a new purchase bill draft via API
     try {
-      const draftRes = await window.api.invoices.createDraft('PURCHASE');
-      if (!draftRes.ok) {
-        alert(draftRes.error.message);
-        return;
-      }
-
-      const draft = draftRes.data as any;
-
-      // 2. Map OCR lines to invoice line items
-      const lines = parsed.items.map((it) => ({
-        id: crypto.randomUUID(),
-        name: it.name,
-        hsn: it.hsn,
-        quantity: it.quantity,
-        unit: 'PCS',
-        rate_paise: Math.round(it.rate * 100),
-        tax_rate: it.taxPercent,
-        product_id: it.matchedProductId || null,
-      }));
-
-      // 3. Save draft with populated OCR header & items
-      const patch = {
-        id: draft.id,
-        invoice_number: parsed.invoiceNumber || draft.invoice_number,
-        invoice_date: parsed.date || new Date().toISOString().slice(0, 10),
-        party_name: parsed.supplierName,
-        party_gstin: parsed.supplierGstin,
-        lines: lines.length > 0 ? lines : draft.lines,
-      };
-
-      await window.api.invoices.saveDraft(patch);
+      const vendors = await unwrap<PartyDto[]>(
+        window.api.parties.list({ role: 'VENDOR', includeArchived: false }),
+      );
+      const { draft, notes } = purchaseDraftFromOcr(parsed, vendors);
+      await unwrap(window.api.invoices.saveDraft(draft));
+      setIsOcrOpen(false);
+      if (notes.length > 0) toast.info(`Draft created. Please check: ${notes.join(' ')}`);
+      else toast.success('Purchase draft created from the scanned bill');
       onOpenPurchase(draft.id);
-    } catch (err: any) {
-      alert('Error creating purchase draft: ' + err.message);
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not create a purchase draft from the scan.'));
     }
   };
 
@@ -149,9 +117,9 @@ export const PurchaseBillsScreen: React.FC<{
             Total Inward Purchases
           </div>
           <div className="text-2xl font-bold mt-2 text-foreground">
-            {rupees(summary.totalPurchases)}
+            {rupees(summary.total)}
           </div>
-          <div className="text-xs text-muted-foreground mt-1">{summary.count} Bills Recorded</div>
+          <div className="text-xs text-muted-foreground mt-1">{summary.count} finalized bills</div>
         </Card>
 
         <Card className="p-5">
@@ -159,7 +127,7 @@ export const PurchaseBillsScreen: React.FC<{
             ITC Eligible Tax
           </div>
           <div className="text-2xl font-bold mt-2 text-emerald-600">
-            {rupees(summary.totalTax)}
+            {rupees(summary.tax)}
           </div>
           <div className="text-xs text-muted-foreground mt-1">GSTR-3B Table 4(A) ITC</div>
         </Card>
@@ -217,7 +185,7 @@ export const PurchaseBillsScreen: React.FC<{
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 border-b border-border text-muted-foreground font-semibold">
               <tr>
-                <th className="py-3 px-4">Bill No.</th>
+                <th className="py-3 px-4">Supplier Bill No. / Entry No.</th>
                 <th className="py-3 px-4">Supplier</th>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Status</th>
@@ -243,8 +211,13 @@ export const PurchaseBillsScreen: React.FC<{
               ) : (
                 filteredPurchases.map((inv) => (
                   <tr key={inv.id} className="hover:bg-muted/40 transition-colors">
-                    <td className="py-3 px-4 font-mono font-medium text-foreground">
-                      {inv.invoice_number || 'Draft'}
+                    <td className="py-3 px-4">
+                      <div className="font-mono font-medium text-foreground">
+                        {inv.supplier_bill_number || '—'}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {inv.invoice_number || 'Draft'}
+                      </div>
                     </td>
                     <td className="py-3 px-4 font-medium text-foreground">
                       {inv.party_name || 'Unknown Supplier'}
@@ -259,10 +232,10 @@ export const PurchaseBillsScreen: React.FC<{
                       <PaymentBadge status={inv.payment_status} />
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-emerald-600 text-xs">
-                      {rupees((Number(inv.tax_paise ?? 0)) / 100)}
+                      {inv.totals ? rupees(invoiceTax(inv)) : '—'}
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-foreground">
-                      {rupees((Number(inv.total_paise ?? 0)) / 100)}
+                      {inv.totals ? rupees(inv.totals.grand_total) : '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Button

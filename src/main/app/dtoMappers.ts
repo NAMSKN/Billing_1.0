@@ -1,4 +1,5 @@
 import { Money } from '@shared/domain/money';
+import { InvoiceKind } from '@shared/domain/enums';
 import type {
   Company,
   Customer,
@@ -149,6 +150,9 @@ export function invoiceToDto(inv: Invoice): InvoiceDto {
     source_document_type: inv.source_document_type,
     source_document_number: inv.source_document_number,
     source_document_id: inv.source_document_id,
+    supplier_bill_number: inv.supplier_bill_number,
+    supplier_bill_date: inv.supplier_bill_date,
+    cost_centre_id: inv.cost_centre_id,
     template_version: inv.template_version,
     cancelled_at: inv.cancelled_at,
     cancel_reason: inv.cancel_reason,
@@ -158,6 +162,8 @@ export function invoiceToDto(inv: Invoice): InvoiceDto {
     // Finalized invoices carry the counterparty name in their snapshot; drafts
     // are resolved by the list handler against the party/customer master.
     party_name: inv.snapshot?.customer?.name,
+    party_gstin: inv.snapshot?.customer?.gstin,
+    snapshot_lines: inv.snapshot?.lines.map(lineToDto),
   };
 }
 
@@ -186,6 +192,11 @@ export function invoiceFromDto(d: InvoiceDto): Invoice {
     source_document_type: d.source_document_type,
     source_document_number: d.source_document_number,
     source_document_id: d.source_document_id,
+    // Only purchase bills carry a supplier bill; other kinds never store one.
+    supplier_bill_number:
+      d.kind === InvoiceKind.PURCHASE ? (d.supplier_bill_number ?? '').trim() : '',
+    supplier_bill_date: d.kind === InvoiceKind.PURCHASE ? (d.supplier_bill_date ?? '').trim() : '',
+    cost_centre_id: d.cost_centre_id || null,
     template_version: d.template_version,
     snapshot: null,
     cancelled_at: d.cancelled_at,

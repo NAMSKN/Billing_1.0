@@ -18,12 +18,14 @@ import {
   CalendarClock,
   Layers,
   ShoppingBag,
+  Lock,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cn } from './lib/cn';
 import { useTheme } from './lib/theme';
 import { ToastProvider } from './components/Toast';
-import { AppLockGate } from './components/AppLockGate';
+import { AppLockGate, useAppLock } from './components/AppLockGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Dashboard } from './screens/Dashboard';
 import { Parties } from './screens/Parties';
 import { Products } from './screens/Products';
@@ -97,16 +99,24 @@ const STOCK_NAV: NavItem = { name: 'stock', label: 'Manage Stock', icon: Boxes }
 
 export function App() {
   return (
-    <ToastProvider>
-      <AppLockGate>
-        <Shell />
-      </AppLockGate>
-    </ToastProvider>
+    <ErrorBoundary scope="The app">
+      <ToastProvider>
+        <AppLockGate>
+          <Shell />
+        </AppLockGate>
+      </ToastProvider>
+    </ErrorBoundary>
   );
+}
+
+/** Stable key per screen so the boundary resets when the user navigates. */
+function routeKey(route: Route): string {
+  return 'id' in route ? `${route.name}:${route.id}` : route.name;
 }
 
 function Shell() {
   const { dark, toggle } = useTheme();
+  const appLock = useAppLock();
   const [route, setRoute] = useState<Route>({ name: 'dashboard' });
   const [inventoryOn, setInventoryOn] = useState(false);
 
@@ -169,6 +179,16 @@ function Shell() {
         </nav>
 
         <div className="border-t border-border p-3">
+          {appLock.enabled && (
+            <button
+              onClick={() => void appLock.lock()}
+              title="Lock the app now. Unsaved changes stay on screen behind the lock."
+              className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Lock now
+            </button>
+          )}
           <button
             onClick={toggle}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -182,6 +202,7 @@ function Shell() {
       {/* Content */}
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-8 py-8">
+          <ErrorBoundary key={routeKey(route)}>
           {route.name === 'dashboard' && <Dashboard onNavigate={setRoute} />}
           {route.name === 'customers' && <Parties />}
           {route.name === 'products' && <Products />}
@@ -263,6 +284,7 @@ function Shell() {
             />
           )}
           {route.name === 'settings' && <Settings />}
+          </ErrorBoundary>
         </div>
       </main>
     </div>

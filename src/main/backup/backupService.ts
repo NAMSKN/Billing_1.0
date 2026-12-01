@@ -55,6 +55,12 @@ function readNumberingScopes(db: Database.Database): TrustedScope[] {
     .all() as TrustedScope[];
 }
 
+/** YYYY-MM-DD in the machine's local time zone. */
+export function localIsoDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export class BackupService {
   constructor(
     private readonly appVersion: string,
@@ -164,8 +170,14 @@ export class BackupService {
    * Keeps a backup for today (named daily-YYYY-MM-DD), and prunes older daily backups
    * exceeding the retention window (default 30 days).
    */
-  async runDailyRollingBackup(db: Database.Database, maxDays = 30): Promise<string> {
-    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  async runDailyRollingBackup(
+    db: Database.Database,
+    maxDays = 30,
+    now: Date = new Date(),
+  ): Promise<string> {
+    // Local calendar day, so a backup taken at 00:30 IST is filed under that day
+    // (toISOString would give the previous UTC day).
+    const today = localIsoDate(now);
     const targetDir = join(this.backupsDir, `daily-${today}`);
     await mkdir(targetDir, { recursive: true });
 

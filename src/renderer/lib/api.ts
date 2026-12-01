@@ -16,6 +16,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * User-facing text for a caught error. ApiError messages come from the main
+ * process envelope; anything else gets the fallback so raw internals are not shown.
+ */
+export function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError && err.message ? err.message : fallback;
+}
+
 export async function unwrap<T>(promise: Promise<IpcResult<unknown>>): Promise<T> {
   const result = await promise;
   if (result.ok) return result.data as T;

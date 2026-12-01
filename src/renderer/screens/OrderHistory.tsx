@@ -7,7 +7,8 @@ import {
   ORDER_TYPE_LABEL,
   ORDER_STATUS_LABEL,
 } from '@shared/domain/order';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -37,7 +38,16 @@ export function OrderHistory({
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  const load = async () => setOrders(await unwrap(window.api.orders.listSummaries()));
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setOrders(await unwrap(window.api.orders.listSummaries()));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Orders could not be loaded.'));
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -154,7 +164,9 @@ export function OrderHistory({
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="h-8 w-8" />}
           title="No orders found"

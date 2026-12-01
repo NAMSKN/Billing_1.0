@@ -5,7 +5,8 @@ import type {
   StockImportPreviewDto,
   StockImportResultDto,
 } from '@shared/stockDto';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { Button, Card, Input, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
@@ -31,10 +32,18 @@ export function ManageStock() {
   const [importResult, setImportResult] = useState<StockImportPreviewDto | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = async () => {
-    setRows(await unwrap<StockRowDto[]>(window.api.stock.list()));
-    setEdits({});
-    setLoading(false);
+    try {
+      setRows(await unwrap<StockRowDto[]>(window.api.stock.list()));
+      setEdits({});
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Stock could not be loaded.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -136,7 +145,9 @@ export function ManageStock() {
         <Input className="pl-9" placeholder="Search products…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
 
-      {!loading && rows.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : !loading && rows.length === 0 ? (
         <EmptyState
           icon={<Boxes className="h-8 w-8" />}
           title="No stock-tracking products"

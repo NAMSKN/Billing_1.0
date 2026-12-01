@@ -438,6 +438,17 @@ export class PaymentService {
    * vouchers, optionally excluding one voucher (when re-computing during its own
    * allocation). Reads the persisted allocation rows for accuracy.
    */
+  /**
+   * Remaining balance of a finalized invoice: grand total minus CONFIRMED
+   * allocations. Null for drafts, cancelled invoices, or invoices without totals,
+   * which have no outstanding.
+   */
+  outstandingForInvoice(invoice: Invoice): Decimal | null {
+    if (invoice.status !== InvoiceStatus.FINALIZED || !invoice.totals) return null;
+    const left = invoice.totals.grand_total.minus(this.confirmedPaidForInvoice(invoice.id));
+    return left.lessThan(0) ? new Money(0) : left;
+  }
+
   private confirmedPaidForInvoice(invoiceId: string, excludeVoucherId?: string): Decimal {
     const rows = this.payments.confirmedAllocationsForInvoice(invoiceId);
     let sum = new Money(0);

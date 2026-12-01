@@ -1,8 +1,18 @@
-import { app, clipboard, dialog, ipcMain, shell } from 'electron';
+import { app, clipboard, dialog, ipcMain, net, shell } from 'electron';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { IpcChannel, type AppInfo, type IpcResult, type ValidationIssue } from '@shared/ipc';
 import type { AppPaths } from './paths';
+import {
+  isChannelAllowed,
+  isInsideDir,
+  isTrustedSenderUrl,
+  type TrustedOrigin,
+} from './ipcSecurity';
+import { DuplicateCostCentreError } from './db/costCentreRepository';
+import { parseCostCentreInput } from '@shared/domain/costCentres';
+import { parseCashEntryInput } from '@shared/domain/cashBook';
+import { AppLockError, AppLockThrottledError } from './app/appLockService';
 import { PdfService } from './pdf/pdfService';
 import { BackupService, type TrustedScope } from './backup/backupService';
 import { PaymentStatus, type InvoiceCopyType } from '@shared/domain/enums';
@@ -20,7 +30,7 @@ import {
   taxConfigFromDto,
   taxConfigToDto,
 } from './app/dtoMappers';
-import { FinalizationError } from './app/invoiceService';
+import { FinalizationError, InvoiceServiceError } from './app/invoiceService';
 import { ChallanFinalizationError } from './app/challanService';
 import { challanFromDto, challanToDto } from './app/challanDtoMappers';
 import type { ChallanDto } from '@shared/challanDto';
@@ -81,8 +91,9 @@ import { randomUUID } from 'node:crypto';
  * renderer gets a uniform success/typed-error shape and never sees a raw stack
  * trace. Money crosses the boundary as decimal strings (see dto.ts).
  */
-export function registerIpcHandlers(paths: AppPaths): Application {
+export function registerIpcHandlers(paths: AppPaths, origin: TrustedOrigin): Application {
   const application = buildApplication(paths.databaseFile);
+  const handle = makeHandle(origin, () => application.appLockService.isLocked());
   const {
     invoiceService,
     challanService,
@@ -197,6 +208,9 @@ export function registerIpcHandlers(paths: AppPaths): Application {
           dto.party_name = application.partyRepo.get(inv.party_id)?.company_name;
         }
       }
+      // Authoritative balance from confirmed allocations, for aging and payables.
+      const outstanding = paymentService.outstandingForInvoice(inv);
+      if (outstanding) dto.outstanding = outstanding.toFixed(2);
       return dto;
     }),
   );
@@ -249,6 +263,21 @@ export function registerIpcHandlers(paths: AppPaths): Application {
     return invoiceToDto(invoiceService.setPaymentStatus(p.id, p.status));
   });
 
+  handle(IpcChannel.InvoiceSetCostCentre, async (payload) => {
+    const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+    if (typeof p.id !== 'string') throw new IpcThrown('VALIDATION', 'Invoice id is missing');
+    const centre = p.costCentreId;
+    if (centre !== null && typeof centre !== 'string') {
+      throw new IpcThrown('VALIDATION', 'Cost centre is invalid');
+    }
+    try {
+      return invoiceToDto(invoiceService.setCostCentre(p.id, centre || null));
+    } catch (err) {
+      if (err instanceof InvoiceServiceError) throw new IpcThrown('VALIDATION', err.message);
+      throw err;
+    }
+  });
+
   handle(IpcChannel.InvoiceDeleteDraft, async (id) => {
     invoiceService.deleteDraft(id as string);
     return true;
@@ -277,9 +306,9 @@ export function registerIpcHandlers(paths: AppPaths): Application {
 
   // Export supports one copy (a chosen type) or multiple copies in one PDF.
   handle(IpcChannel.PdfExport, async (payload) => {
+    // The save location always comes from the main-process dialog, never the renderer.
     const p = payload as {
       id: string;
-      savePath?: string;
       copyType?: InvoiceCopyType;
       copies?: InvoiceCopyType[];
     };
@@ -287,18 +316,14 @@ export function registerIpcHandlers(paths: AppPaths): Application {
     if (invoice === null) throw new Error('invoice not found');
     if (!invoice.invoice_number) throw new Error('only finalized invoices can be exported');
 
-    let target = p.savePath;
-    if (!target) {
-      const defaultPath = PdfService.defaultExportPath(paths.exportsDir, invoice.invoice_number);
-      const result = await dialog.showSaveDialog({
-        title: 'Export Invoice PDF',
-        defaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      });
-      if (result.canceled || !result.filePath) throw new Error('export cancelled');
-      target = result.filePath;
-    }
-    return pdfService.export(invoice, target, { copyType: p.copyType, copies: p.copies });
+    const defaultPath = PdfService.defaultExportPath(paths.exportsDir, invoice.invoice_number);
+    const result = await dialog.showSaveDialog({
+      title: 'Export Invoice PDF',
+      defaultPath,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) throw new Error('export cancelled');
+    return pdfService.export(invoice, result.filePath, { copyType: p.copyType, copies: p.copies });
   });
 
   // --- Delivery Challans ---
@@ -367,26 +392,23 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   handle(IpcChannel.ChallanPdfExport, async (payload) => {
-    const p = payload as { id: string; savePath?: string };
+    // The save location always comes from the main-process dialog, never the renderer.
+    const p = payload as { id: string };
     const challan = challanService.get(p.id);
     if (challan === null) throw new Error('challan not found');
     if (!challan.challan_number) throw new Error('only finalized challans can be exported');
 
-    let target = p.savePath;
-    if (!target) {
-      const defaultPath = ChallanPdfService.defaultExportPath(
-        paths.exportsDir,
-        challan.challan_number,
-      );
-      const result = await dialog.showSaveDialog({
-        title: 'Export Delivery Challan PDF',
-        defaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      });
-      if (result.canceled || !result.filePath) throw new Error('export cancelled');
-      target = result.filePath;
-    }
-    return challanPdfService.export(challan, target);
+    const defaultPath = ChallanPdfService.defaultExportPath(
+      paths.exportsDir,
+      challan.challan_number,
+    );
+    const result = await dialog.showSaveDialog({
+      title: 'Export Delivery Challan PDF',
+      defaultPath,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) throw new Error('export cancelled');
+    return challanPdfService.export(challan, result.filePath);
   });
 
   // --- Orders (Sales Order / Purchase Order / Service Request) ---
@@ -483,23 +505,20 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   handle(IpcChannel.OrderPdfExport, async (payload) => {
-    const p = payload as { id: string; savePath?: string };
+    // The save location always comes from the main-process dialog, never the renderer.
+    const p = payload as { id: string };
     const order = orderService.get(p.id);
     if (order === null) throw new Error('order not found');
     if (!order.order_number) throw new Error('only confirmed orders can be exported');
 
-    let target = p.savePath;
-    if (!target) {
-      const defaultPath = OrderPdfService.defaultExportPath(paths.exportsDir, order.order_number);
-      const result = await dialog.showSaveDialog({
-        title: 'Export Order PDF',
-        defaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      });
-      if (result.canceled || !result.filePath) throw new Error('export cancelled');
-      target = result.filePath;
-    }
-    return orderPdfService.export(order, target);
+    const defaultPath = OrderPdfService.defaultExportPath(paths.exportsDir, order.order_number);
+    const result = await dialog.showSaveDialog({
+      title: 'Export Order PDF',
+      defaultPath,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) throw new Error('export cancelled');
+    return orderPdfService.export(order, result.filePath);
   });
 
   // --- Receipt / Payment vouchers ---
@@ -601,26 +620,23 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   handle(IpcChannel.PaymentPdfExport, async (payload) => {
-    const p = payload as { id: string; savePath?: string };
+    // The save location always comes from the main-process dialog, never the renderer.
+    const p = payload as { id: string };
     const voucher = paymentService.get(p.id);
     if (voucher === null) throw new Error('voucher not found');
     if (!voucher.payment_number) throw new Error('only finalized vouchers can be exported');
 
-    let target = p.savePath;
-    if (!target) {
-      const defaultPath = PaymentPdfService.defaultExportPath(
-        paths.exportsDir,
-        voucher.payment_number,
-      );
-      const result = await dialog.showSaveDialog({
-        title: 'Export Voucher PDF',
-        defaultPath,
-        filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      });
-      if (result.canceled || !result.filePath) throw new Error('export cancelled');
-      target = result.filePath;
-    }
-    return paymentPdfService.export(voucher, target);
+    const defaultPath = PaymentPdfService.defaultExportPath(
+      paths.exportsDir,
+      voucher.payment_number,
+    );
+    const result = await dialog.showSaveDialog({
+      title: 'Export Voucher PDF',
+      defaultPath,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) throw new Error('export cancelled');
+    return paymentPdfService.export(voucher, result.filePath);
   });
 
   // --- Backup / restore ---
@@ -632,25 +648,28 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   // Reveal a file or folder in the OS file manager (Explorer).
+  // Only folders the app itself writes to (backups, exports) may be revealed.
   handle(IpcChannel.RevealPath, async (payload) => {
-    const target = (payload as { path?: string }).path;
-    if (!target) throw new Error('No path provided');
+    const target = (payload as { path?: unknown } | undefined)?.path;
+    if (typeof target !== 'string' || target === '') throw new Error('No path provided');
+    const caseInsensitive = process.platform === 'win32';
+    const allowed = [paths.backupsDir, paths.exportsDir].some((root) =>
+      isInsideDir(target, root, caseInsensitive),
+    );
+    if (!allowed) throw new IpcThrown('PATH_NOT_ALLOWED', 'This location cannot be opened.');
     shell.showItemInFolder(target);
     return { ok: true };
   });
 
-  handle(IpcChannel.BackupRestore, async (payload) => {
-    const p = payload as { backupDir?: string };
-    let backupDir = p.backupDir;
-    if (!backupDir) {
-      const result = await dialog.showOpenDialog({
-        title: 'Select a backup folder to restore',
-        defaultPath: paths.backupsDir,
-        properties: ['openDirectory'],
-      });
-      if (result.canceled || result.filePaths.length === 0) throw new Error('restore cancelled');
-      backupDir = result.filePaths[0];
-    }
+  // The backup folder always comes from the main-process dialog, never the renderer.
+  handle(IpcChannel.BackupRestore, async () => {
+    const picked = await dialog.showOpenDialog({
+      title: 'Select a backup folder to restore',
+      defaultPath: paths.backupsDir,
+      properties: ['openDirectory'],
+    });
+    if (picked.canceled || picked.filePaths.length === 0) throw new Error('restore cancelled');
+    const backupDir = picked.filePaths[0];
 
     // Validate BEFORE touching the live DB.
     await backupService.validate(backupDir);
@@ -668,6 +687,8 @@ export function registerIpcHandlers(paths: AppPaths): Application {
 
     // The app must relaunch to reopen the restored database; numbering stays
     // blocked (RECONCILIATION_PENDING) until reconciled after relaunch.
+    // Release the single-instance lock first so the relaunched process can take it.
+    app.releaseSingleInstanceLock();
     app.relaunch();
     app.exit(0);
     return { restored: true };
@@ -911,6 +932,18 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   // --- Stock ledger ---
   const { stockService } = application;
 
+  // Online mode: `internet` is the OS's view of connectivity (a network is up),
+  // not a guarantee that a given site is reachable.
+  handle(IpcChannel.OnlineModeGet, async () => ({
+    enabled: settingsService.isOnlineModeEnabled(),
+    internet: net.isOnline(),
+  }));
+  handle(IpcChannel.OnlineModeSet, async (enabled) => {
+    if (typeof enabled !== 'boolean') throw new IpcThrown('VALIDATION', 'Choose on or off');
+    settingsService.setOnlineModeEnabled(enabled);
+    return { enabled: settingsService.isOnlineModeEnabled(), internet: net.isOnline() };
+  });
+
   handle(IpcChannel.InventoryGet, async () => settingsService.isInventoryEnabled());
   handle(IpcChannel.InventorySet, async (enabled) => {
     settingsService.setInventoryEnabled(Boolean(enabled));
@@ -1106,12 +1139,15 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   handle(IpcChannel.CashBookSave, async (payload) => {
-    application.cashBookRepo.save(payload as any);
+    const input = parseCashEntryInput(payload);
+    if (!input.ok) throw new IpcThrown('VALIDATION', input.error);
+    application.cashBookRepo.save(input.value);
     return true;
   });
 
   handle(IpcChannel.CashBookDelete, async (id) => {
-    return application.cashBookRepo.delete(id as string);
+    if (typeof id !== 'string') throw new IpcThrown('VALIDATION', 'Cash entry id is invalid.');
+    return application.cashBookRepo.delete(id);
   });
 
   // Cost Centres
@@ -1120,7 +1156,14 @@ export function registerIpcHandlers(paths: AppPaths): Application {
   });
 
   handle(IpcChannel.CostCentreSave, async (payload) => {
-    application.costCentreRepo.save(payload as any);
+    const input = parseCostCentreInput(payload);
+    if (!input.ok) throw new IpcThrown('VALIDATION', input.error);
+    try {
+      application.costCentreRepo.save(input.value);
+    } catch (err) {
+      if (err instanceof DuplicateCostCentreError) throw new IpcThrown('DUPLICATE', err.message);
+      throw err;
+    }
     return true;
   });
 
@@ -1133,19 +1176,54 @@ export function registerIpcHandlers(paths: AppPaths): Application {
     return application.appLockService.getStatus();
   });
 
-  handle(IpcChannel.AppLockSetPin, async (payload) => {
-    application.appLockService.setPin((payload as { pin: string }).pin);
+  const pinField = (payload: unknown, key: 'pin' | 'currentPin'): string | undefined => {
+    const v = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+    return typeof v[key] === 'string' ? (v[key] as string) : undefined;
+  };
+  const lockCall = async <T>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof AppLockThrottledError) throw new IpcThrown('LOCKED_OUT', err.message);
+      if (err instanceof AppLockError) throw new IpcThrown('VALIDATION', err.message);
+      throw err;
+    }
+  };
+
+  handle(IpcChannel.AppLockSetPin, async (payload) =>
+    lockCall(async () => {
+      await application.appLockService.setPin(
+        pinField(payload, 'pin') ?? '',
+        pinField(payload, 'currentPin'),
+      );
+      return true;
+    }),
+  );
+
+  handle(IpcChannel.AppLockDisable, async (payload) =>
+    lockCall(async () => {
+      await application.appLockService.disable(pinField(payload, 'currentPin'));
+      return true;
+    }),
+  );
+
+  handle(IpcChannel.AppLockLock, async () => {
+    application.appLockService.lock();
     return true;
   });
 
-  handle(IpcChannel.AppLockDisable, async () => {
-    application.appLockService.disable();
-    return true;
-  });
+  handle(IpcChannel.AppLockSetAutoLock, async (payload) =>
+    lockCall(async () => {
+      const minutes = (payload as { minutes?: unknown } | undefined)?.minutes;
+      if (typeof minutes !== 'number') throw new IpcThrown('VALIDATION', 'Choose an auto-lock time');
+      application.appLockService.setAutoLockMinutes(minutes);
+      return true;
+    }),
+  );
 
-  handle(IpcChannel.AppLockVerifyPin, async (payload) => {
-    return application.appLockService.verifyPin((payload as { pin: string }).pin);
-  });
+  handle(IpcChannel.AppLockVerifyPin, async (payload) =>
+    lockCall(() => application.appLockService.verifyPin(pinField(payload, 'pin') ?? '')),
+  );
 
   return application;
 }
@@ -1180,17 +1258,40 @@ class IpcThrown extends Error {
   }
 }
 
-function handle<T>(channel: string, fn: (payload: unknown) => Promise<T>): void {
-  ipcMain.handle(channel, async (_event, payload): Promise<IpcResult<T>> => {
-    try {
-      const data = await fn(payload);
-      return { ok: true, data };
-    } catch (err) {
-      if (err instanceof IpcThrown) {
-        return { ok: false, error: { code: err.code, message: err.message, issues: err.issues } };
+type Handle = <T>(channel: string, fn: (payload: unknown) => Promise<T>) => void;
+
+/**
+ * Builds the handler registrar. Every handler rejects calls that do not come
+ * from the app's own renderer page (see isTrustedSenderUrl), and, while App
+ * Lock is locked, every channel except the lock screen's own. Results are
+ * wrapped in an IpcResult envelope.
+ */
+function makeHandle(origin: TrustedOrigin, isLocked: () => boolean): Handle {
+  return <T>(channel: string, fn: (payload: unknown) => Promise<T>): void => {
+    ipcMain.handle(channel, async (event, payload): Promise<IpcResult<T>> => {
+      if (!isTrustedSenderUrl(event.senderFrame?.url, origin)) {
+        return { ok: false, error: { code: 'FORBIDDEN_SENDER', message: 'request rejected' } };
       }
-      const message = err instanceof Error ? err.message : 'unexpected error';
-      return { ok: false, error: { code: 'HANDLER_ERROR', message } };
+      if (!isChannelAllowed(channel, isLocked())) {
+        return { ok: false, error: { code: 'APP_LOCKED', message: 'The app is locked. Enter your PIN.' } };
+      }
+      return runHandler(fn, payload);
+    });
+  };
+}
+
+async function runHandler<T>(
+  fn: (payload: unknown) => Promise<T>,
+  payload: unknown,
+): Promise<IpcResult<T>> {
+  try {
+    const data = await fn(payload);
+    return { ok: true, data };
+  } catch (err) {
+    if (err instanceof IpcThrown) {
+      return { ok: false, error: { code: err.code, message: err.message, issues: err.issues } };
     }
-  });
+    const message = err instanceof Error ? err.message : 'unexpected error';
+    return { ok: false, error: { code: 'HANDLER_ERROR', message } };
+  }
 }

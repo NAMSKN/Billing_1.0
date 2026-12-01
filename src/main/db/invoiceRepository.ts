@@ -42,6 +42,9 @@ interface InvoiceRow {
   source_document_type: string;
   source_document_number: string;
   source_document_id: string | null;
+  supplier_bill_number: string;
+  supplier_bill_date: string;
+  cost_centre_id: string | null;
   references_json: string;
   total_taxable_paise: number;
   total_cgst_paise: number;
@@ -148,6 +151,9 @@ function rowToInvoice(row: InvoiceRow, lines: InvoiceLine[]): Invoice {
     source_document_type: row.source_document_type,
     source_document_number: row.source_document_number,
     source_document_id: parseUuid(row.source_document_id),
+    supplier_bill_number: row.supplier_bill_number ?? '',
+    supplier_bill_date: row.supplier_bill_date ?? '',
+    cost_centre_id: parseUuid(row.cost_centre_id ?? null),
     template_version: row.template_version,
     snapshot: row.snapshot_json ? deserializeSnapshot(row.snapshot_json) : null,
     cancelled_at: row.cancelled_at,
@@ -196,6 +202,7 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
            logo_asset_id, signature_asset_id, payment_terms, payment_mode, payment_type,
            due_date, notes, terms, declaration,
            source_document_type, source_document_number, source_document_id, references_json,
+           supplier_bill_number, supplier_bill_date, cost_centre_id,
            total_taxable_paise, total_cgst_paise, total_sgst_paise, total_igst_paise,
            raw_total_paise, round_off_paise, grand_total_paise, snapshot_json,
            cancelled_at, cancel_reason, replacement_invoice_id, created_at, updated_at
@@ -205,6 +212,7 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
            @logo_asset_id, @signature_asset_id, @payment_terms, @payment_mode, @payment_type,
            @due_date, @notes, @terms, @declaration,
            @source_document_type, @source_document_number, @source_document_id, @references_json,
+           @supplier_bill_number, @supplier_bill_date, @cost_centre_id,
            @total_taxable_paise, @total_cgst_paise, @total_sgst_paise, @total_igst_paise,
            @raw_total_paise, @round_off_paise, @grand_total_paise, @snapshot_json,
            @cancelled_at, @cancel_reason, @replacement_invoice_id, @created_at, @updated_at
@@ -221,6 +229,8 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
            source_document_type=@source_document_type,
            source_document_number=@source_document_number,
            source_document_id=@source_document_id, references_json=@references_json,
+           supplier_bill_number=@supplier_bill_number, supplier_bill_date=@supplier_bill_date,
+           cost_centre_id=@cost_centre_id,
            total_taxable_paise=@total_taxable_paise, total_cgst_paise=@total_cgst_paise,
            total_sgst_paise=@total_sgst_paise, total_igst_paise=@total_igst_paise,
            raw_total_paise=@raw_total_paise, round_off_paise=@round_off_paise,
@@ -260,6 +270,9 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
           ? toCanonicalUuid(invoice.source_document_id)
           : null,
         references_json: serializeReferences(invoice.references),
+        supplier_bill_number: invoice.supplier_bill_number ?? '',
+        supplier_bill_date: invoice.supplier_bill_date ?? '',
+        cost_centre_id: invoice.cost_centre_id ? toCanonicalUuid(invoice.cost_centre_id) : null,
         total_taxable_paise: t ? money.toPaise(t.total_taxable) : 0,
         total_cgst_paise: t ? money.toPaise(t.total_cgst) : 0,
         total_sgst_paise: t ? money.toPaise(t.total_sgst) : 0,

@@ -9,7 +9,8 @@ import type {
   ProductImportAsDto,
 } from '@shared/productDto';
 import { ItemType, ITEM_TYPE_LABEL, STOCK_TYPE_LABEL, tracksStock } from '@shared/domain/product';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -122,9 +123,17 @@ export function Products() {
   const [manageGroups, setManageGroups] = useState(false);
   const [importResult, setImportResult] = useState<ProductImportPreviewDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const columns = useColumnPrefs('products', PRODUCT_COLUMNS);
 
-  const loadGroups = async () => setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+  // A failed group list only affects the group filter, so it is reported, not blocking.
+  const loadGroups = async () => {
+    try {
+      setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+    } catch (err) {
+      toast.error(errorMessage(err, 'Product groups could not be loaded.'));
+    }
+  };
 
   const load = async () => {
     const req: ProductListRequest = {
@@ -133,8 +142,14 @@ export function Products() {
       groupId: groupFilter === 'ALL' ? null : groupFilter,
       search: query.trim() || undefined,
     };
-    setRows(await unwrap<ProductDto[]>(window.api.products.list(req)));
-    setLoading(false);
+    try {
+      setRows(await unwrap<ProductDto[]>(window.api.products.list(req)));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Products could not be loaded.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -229,7 +244,9 @@ export function Products() {
         </label>
       </div>
 
-      {!loading && rows.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : !loading && rows.length === 0 ? (
         <EmptyState
           icon={<Package className="h-8 w-8" />}
           title={query ? 'No matches' : 'No products or services yet'}
@@ -359,7 +376,13 @@ function ManageGroupsModal({ onClose }: { onClose: () => void }) {
   const [groups, setGroups] = useState<ProductGroupDto[]>([]);
   const [newName, setNewName] = useState('');
 
-  const load = async () => setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+  const load = async () => {
+    try {
+      setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+    } catch (err) {
+      toast.error(errorMessage(err, 'Product groups could not be loaded.'));
+    }
+  };
   useEffect(() => {
     void load();
   }, []);

@@ -1,7 +1,10 @@
-import { app, BrowserWindow, session, shell } from 'electron';
+import { app, BrowserWindow, powerMonitor, session, shell } from 'electron';
+import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
 import { registerIpcHandlers } from './ipc-handlers';
+import type { TrustedOrigin } from './ipcSecurity';
+import { BackupService } from './backup/backupService';
 
 /**
  * Main process entry point.
@@ -17,6 +20,26 @@ import { registerIpcHandlers } from './ipc-handlers';
 
 const isDev = !app.isPackaged;
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
+/** The packaged renderer entry. Also the only file:// page allowed to call IPC. */
+const INDEX_HTML = join(__dirname, '../../dist/index.html');
+
+let mainWindow: BrowserWindow | null = null;
+/** How often the idle time is checked; the lock can come up to this late. */
+const AUTO_LOCK_CHECK_MS = 15_000;
+
+// One running instance only: two instances would write the same SQLite file and
+// invoice sequence, and each would run its own startup backup. A second launch
+// focuses the existing window and exits.
+const hasInstanceLock = app.requestSingleInstanceLock();
+if (!hasInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+}
 
 // A locked-down CSP. In dev we must allow the Vite HMR websocket + inline
 // styles injected by the dev server; production is stricter.
@@ -53,7 +76,7 @@ function appIconPath(): string {
     : join(process.resourcesPath, 'icons/app-icon.png');
 }
 
-function createWindow(): BrowserWindow {
+function createWindow(onlineModeEnabled: () => boolean): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -71,6 +94,9 @@ function createWindow(): BrowserWindow {
       webSecurity: true,
       allowRunningInsecureContent: false,
       spellcheck: false,
+      // No DevTools in the packaged app: they would let anyone at the computer
+      // call window.api directly and get around App Lock and the UI's checks.
+      devTools: isDev,
     },
   });
 
@@ -84,9 +110,11 @@ function createWindow(): BrowserWindow {
     }
   });
 
-  // Route window.open / target=_blank to the OS browser, never a new Electron window.
+  // Route window.open / target=_blank to the OS browser, never a new Electron
+  // window. External links are opened only when the user has turned on online
+  // mode; otherwise the app stays fully offline.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) {
+    if (url.startsWith('https://') && onlineModeEnabled()) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };
@@ -95,13 +123,19 @@ function createWindow(): BrowserWindow {
   if (DEV_SERVER_URL) {
     void win.loadURL(DEV_SERVER_URL);
   } else {
-    void win.loadFile(join(__dirname, '../../dist/index.html'));
+    void win.loadFile(INDEX_HTML);
   }
 
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
+  mainWindow = win;
   return win;
 }
 
 app.whenReady().then(() => {
+  // The losing instance is already quitting; never open the database from it.
+  if (!hasInstanceLock) return;
   const paths = getAppPaths();
 
   // Apply the CSP to every response served to the renderer.
@@ -118,7 +152,12 @@ app.whenReady().then(() => {
   // app needs none of them.
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
-  const application = registerIpcHandlers(paths);
+  const trustedOrigin: TrustedOrigin = {
+    devServerUrl: DEV_SERVER_URL,
+    indexHtmlPath: INDEX_HTML,
+    caseInsensitive: process.platform === 'win32',
+  };
+  const application = registerIpcHandlers(paths, trustedOrigin);
   // After a restore, numbering issuance is blocked until reconciliation runs.
   // The trusted pre-restore high-water was captured at restore time (D-029);
   // reconcile it now so the next number never reuses one issued in the real world.
@@ -126,21 +165,40 @@ app.whenReady().then(() => {
     application.reconciliationService.reconcileAll();
   }
 
-  // Automated Rolling 30-Day Backup (Phase 6):
-  // Run a safe online snapshot on startup, preserving a rolling 30-day window
-  try {
-    const { BackupService } = require('./backup/backupService');
-    const backupService = new BackupService(app.getVersion(), paths.backupsDir);
-    void backupService.runDailyRollingBackup(application.db, 30);
-  } catch (err) {
-    console.error('Failed to run daily rolling backup:', err);
-  }
+  // Rolling 30-day backup: one safe online snapshot per day on startup.
+  // Runs in the background; a failure must not stop the app from opening.
+  // There is no file logger yet (roadmap P1-8), so the error goes to stderr.
+  new BackupService(app.getVersion(), paths.backupsDir)
+    .runDailyRollingBackup(application.db, 30)
+    .catch((err: unknown) => {
+      console.error('Daily rolling backup failed:', err instanceof Error ? err.message : err);
+    });
 
-  app.on('will-quit', () => application.close());
-  createWindow();
+  // App Lock auto-lock. Uses the system-wide idle time (no keyboard/mouse input
+  // anywhere), plus Windows lock and sleep. Locked stays locked until the PIN.
+  const lockService = application.appLockService;
+  const notifyLocked = () => mainWindow?.webContents.send(IpcEvent.AppLocked);
+  const lockOnSystemEvent = () => {
+    if (lockService.getStatus().enabled && !lockService.isLocked()) {
+      lockService.lock();
+      notifyLocked();
+    }
+  };
+  const idleTimer = setInterval(() => {
+    if (lockService.lockIfIdle(powerMonitor.getSystemIdleTime())) notifyLocked();
+  }, AUTO_LOCK_CHECK_MS);
+  powerMonitor.on('lock-screen', lockOnSystemEvent);
+  powerMonitor.on('suspend', lockOnSystemEvent);
+
+  app.on('will-quit', () => {
+    clearInterval(idleTimer);
+    application.close();
+  });
+  const onlineModeEnabled = () => application.settingsService.isOnlineModeEnabled();
+  createWindow(onlineModeEnabled);
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(onlineModeEnabled);
   });
 });
 
@@ -148,7 +206,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-// Harden against a second instance and web-content abuse.
+// Deny new windows from any web contents (second-instance handling is above).
 app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
 });

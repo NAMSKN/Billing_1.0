@@ -12,7 +12,8 @@ import {
   Search,
   Share2,
 } from 'lucide-react';
-import { openWhatsAppShare, composeInvoiceWhatsAppMessage } from '../lib/whatsapp';
+import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
+import { useOnlineMode } from '../lib/onlineMode';
 import { ThermalReceiptModal, ThermalReceiptData } from '../components/ThermalReceiptModal';
 import type {
   InvoiceDto,
@@ -29,7 +30,6 @@ import {
   InvoiceStatus,
   LineItemType,
   PaymentStatus,
-  TaxTreatment,
   INVOICE_KIND_LABEL,
   InvoiceCopyType,
   INVOICE_COPY_LABEL,
@@ -57,6 +57,8 @@ import { DEFAULT_UNIT } from '@shared/domain/units';
 import { StatusBadge, PaymentBadge } from '../components/badges';
 import { StateSelect } from '../components/StateSelect';
 import { useToast } from '../components/Toast';
+import { emptyInvoiceDto, newLine } from '../lib/invoiceDraft';
+import type { CostCentreRecord } from '@shared/domain/costCentres';
 
 /**
  * Create/Edit Invoice — the primary workflow. A read-only view for finalized /
@@ -64,78 +66,6 @@ import { useToast } from '../components/Toast';
  * engine (calc preview over IPC); the UI never does money math.
  */
 
-function newLine(): InvoiceLineDto {
-  return {
-    id: crypto.randomUUID(),
-    sequence: 0,
-    item_type: LineItemType.PRODUCT,
-    product_id: null,
-    job_or_mould_reference: '',
-    component_or_part: '',
-    operation: '',
-    description: '',
-    specification: '',
-    hsn_sac: '998898',
-    quantity: '1',
-    unit: DEFAULT_UNIT,
-    rate: '0',
-    discount_percent: '0',
-    tax_treatment: TaxTreatment.TAXABLE,
-    tax_rate: '18',
-    taxable_amount: null,
-    cgst_amount: null,
-    sgst_amount: null,
-    igst_amount: null,
-  };
-}
-
-/** A fresh, unsaved draft built entirely client-side (persisted on Save). */
-function emptyInvoiceDto(kind: InvoiceKind = InvoiceKind.SALES): InvoiceDto {
-  return {
-    id: crypto.randomUUID(),
-    kind,
-    invoice_number: null,
-    status: InvoiceStatus.DRAFT,
-    payment_status: PaymentStatus.UNPAID,
-    invoice_date: todayIso(),
-    company_id: null,
-    customer_id: null,
-    party_id: null,
-    place_of_supply: { state_name: '', state_code: '' },
-    references: {
-      delivery_note: '',
-      delivery_note_date: '',
-      reference_number: '',
-      reference_date: '',
-      buyer_order_number: '',
-      buyer_order_date: '',
-      dispatch_doc_number: '',
-      dispatch_date: '',
-      lr_rr_number: '',
-      vehicle_number: '',
-      dispatched_through: '',
-      destination: '',
-      terms_of_delivery: '',
-      other_references: '',
-    },
-    lines: [newLine()],
-    totals: null,
-    payment_terms: '',
-    payment_mode: '',
-    payment_type: '',
-    due_date: '',
-    notes: '',
-    terms: '',
-    declaration: '',
-    source_document_type: '',
-    source_document_number: '',
-    source_document_id: null,
-    template_version: null,
-    cancelled_at: '',
-    cancel_reason: '',
-    replacement_invoice_id: null,
-  };
-}
 
 export function InvoiceEditor({
   invoiceId,
@@ -150,6 +80,7 @@ export function InvoiceEditor({
   const [invoice, setInvoice] = useState<InvoiceDto | null>(null);
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [vendors, setVendors] = useState<PartyDto[]>([]);
+  const [costCentres, setCostCentres] = useState<CostCentreRecord[]>([]);
   const [challans, setChallans] = useState<ChallanDto[]>([]);
   const [companyStateCode, setCompanyStateCode] = useState('');
   const [taxConfig, setTaxConfig] = useState<TaxRateConfigDto | null>(null);
@@ -161,18 +92,40 @@ export function InvoiceEditor({
 
   const readOnly = invoice?.status !== InvoiceStatus.DRAFT;
 
+  // Cost centre tag: on a draft it is saved with the draft; on a finalized
+  // invoice it is saved straight away (reporting-only, not printed).
+  const changeCostCentre = async (id: string) => {
+    if (!invoice) return;
+    const costCentreId = id || null;
+    if (invoice.status === InvoiceStatus.DRAFT) {
+      setInvoice({ ...invoice, cost_centre_id: costCentreId });
+      return;
+    }
+    try {
+      const updated = await unwrap<InvoiceDto>(
+        window.api.invoices.setCostCentre(invoice.id, costCentreId),
+      );
+      setInvoice({ ...invoice, cost_centre_id: updated.cost_centre_id });
+      toast.success('Cost centre updated');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not update the cost centre');
+    }
+  };
+
   // Load invoice (existing or new draft) plus masters.
   useEffect(() => {
     void (async () => {
       setLoading(true);
       try {
-        const [custs, vends, chlns, company, settings] = await Promise.all([
+        const [custs, vends, chlns, company, settings, centres] = await Promise.all([
           unwrap<CustomerDto[]>(window.api.customers.list()),
           unwrap<PartyDto[]>(window.api.parties.list({ role: 'VENDOR', includeArchived: false })),
           unwrap<ChallanDto[]>(window.api.challans.listSummaries()),
           unwrap<{ address: { state_code: string } } | null>(window.api.company.get()),
           unwrap<{ tax: TaxRateConfigDto }>(window.api.settings.get()),
+          unwrap<CostCentreRecord[]>(window.api.costCentres.list()),
         ]);
+        setCostCentres(centres);
         setCustomers(custs);
         setVendors(vends);
         setChallans(chlns);
@@ -455,7 +408,30 @@ export function InvoiceEditor({
                   </Select>
                 </Field>
               )}
-              <Field label="Invoice date">
+              {isPurchase && (
+                <>
+                  {/* The supplier's own number and date, as printed on their bill.
+                      Used for GSTR-2B matching; distinct from this app's PB number. */}
+                  <Field label="Supplier bill no.">
+                    <Input
+                      value={invoice.supplier_bill_number}
+                      onChange={(e) => setInv({ supplier_bill_number: e.target.value })}
+                      placeholder="As printed on the supplier's bill"
+                      maxLength={30}
+                      disabled={readOnly}
+                    />
+                  </Field>
+                  <Field label="Supplier bill date">
+                    <Input
+                      type="date"
+                      value={invoice.supplier_bill_date}
+                      onChange={(e) => setInv({ supplier_bill_date: e.target.value })}
+                      disabled={readOnly}
+                    />
+                  </Field>
+                </>
+              )}
+              <Field label={isPurchase ? 'Entry date' : 'Invoice date'}>
                 <Input
                   type="date"
                   value={invoiceDate}
@@ -479,6 +455,24 @@ export function InvoiceEditor({
                   onChange={(e) => setInv({ due_date: e.target.value })}
                   disabled={readOnly}
                 />
+              </Field>
+              <Field label="Cost centre (for profitability report; not printed)">
+                <Select
+                  value={invoice.cost_centre_id ?? ''}
+                  onChange={(e) => void changeCostCentre(e.target.value)}
+                  disabled={invoice.status === InvoiceStatus.CANCELLED}
+                >
+                  <option value="">Untagged</option>
+                  {costCentres
+                    // Archived centres can't be newly chosen, but an existing tag still shows.
+                    .filter((c) => c.is_archived === 0 || c.id === invoice.cost_centre_id)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code ? `${c.code} — ${c.name}` : c.name}
+                        {c.is_archived ? ' (archived)' : ''}
+                      </option>
+                    ))}
+                </Select>
               </Field>
               {invoice.source_document_number && (
                 <div className="col-span-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
@@ -1025,15 +1019,18 @@ function FinalizedActions({
     terms: 'Goods once sold will not be taken back.',
   }), [invoice, partyName]);
 
-  const shareWhatsApp = () => {
-    const msg = composeInvoiceWhatsAppMessage({
-      invoiceNumber: invoice.invoice_number || 'Draft',
-      invoiceDate: invoice.invoice_date,
-      customerName: partyName,
-      totalFormatted: rupees(invoice.totals?.grand_total || '0'),
-      companyName: 'Precision Moulds & Dies',
-    });
-    openWhatsAppShare('', msg);
+  const online = useOnlineMode();
+  const shareWhatsApp = async () => {
+    try {
+      await shareInvoiceOnWhatsApp({
+        invoice_number: invoice.invoice_number,
+        invoice_date: invoice.invoice_date,
+        party_name: partyName,
+        grand_total: invoice.totals?.grand_total,
+      });
+    } catch (err) {
+      toastError(err instanceof ApiError ? err.message : 'Could not share on WhatsApp');
+    }
   };
 
   // Preview renders the single chosen copy.
@@ -1082,9 +1079,18 @@ function FinalizedActions({
         <Button className="w-full" variant="outline" onClick={() => setThermalOpen(true)}>
           <Printer className="h-4 w-4 text-accent" /> Print Thermal (POS)
         </Button>
-        <Button className="w-full" variant="outline" onClick={shareWhatsApp}>
-          <Share2 className="h-4 w-4 text-emerald-600" /> Share on WhatsApp
-        </Button>
+        {online.enabled && (
+          <Button
+            className="w-full"
+            variant="outline"
+            onClick={() => void shareWhatsApp()}
+            disabled={!online.internet}
+            title={online.internet ? undefined : 'No internet connection'}
+          >
+            <Share2 className="h-4 w-4 text-emerald-600" />
+            {online.internet ? 'Share on WhatsApp' : 'Share on WhatsApp (no internet)'}
+          </Button>
+        )}
         <Button className="w-full" onClick={() => setExportOpen(true)} disabled={exporting}>
           <Download className="h-4 w-4" /> {exporting ? 'Exporting…' : 'Export PDF'}
         </Button>

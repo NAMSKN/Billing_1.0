@@ -206,7 +206,7 @@ export function buildApplicationFromDb(
 
   const cashBookRepo = new CashBookRepository(db);
   const costCentreRepo = new CostCentreRepository(db);
-  const appLockService = new AppLockService(db);
+  const appLockService = new AppLockService(db, clock);
 
   // Dashboard reporting derives everything from persisted invoices + products.
   // Low-stock uses LIVE stock (movement-derived) via the stock service so it

@@ -3,7 +3,8 @@ import { Truck, Search, Copy, Ban, Eye, Trash2, Plus } from 'lucide-react';
 import type { ChallanDto } from '@shared/challanDto';
 import { InvoiceStatus } from '@shared/domain/enums';
 import { CHALLAN_DIRECTION_LABEL } from '@shared/domain/challan';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -25,7 +26,16 @@ export function ChallanHistory({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<ChallanDto | null>(null);
 
-  const load = async () => setChallans(await unwrap(window.api.challans.listSummaries()));
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setChallans(await unwrap(window.api.challans.listSummaries()));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Delivery challans could not be loaded.'));
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -95,7 +105,9 @@ export function ChallanHistory({
         </Select>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Truck className="h-8 w-8" />}
           title="No delivery challans found"

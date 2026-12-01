@@ -805,6 +805,69 @@ VALUES (1, '', '', 0, 4, '');
 `,
 };
 
+/**
+ * Migration 0015: supplier bill number and date on purchase invoices.
+ *
+ * A PURCHASE invoice's invoice_number is this app's own PB number. GSTR-2B
+ * matching needs the supplier's number and date as printed on their bill.
+ * Existing rows default to '' and are flagged at finalization or in GSTR-2B.
+ */
+const MIGRATION_0015: Migration = {
+  version: 15,
+  name: 'purchase_supplier_bill',
+  sql: `
+ALTER TABLE invoices ADD COLUMN supplier_bill_number TEXT NOT NULL DEFAULT '';
+ALTER TABLE invoices ADD COLUMN supplier_bill_date TEXT NOT NULL DEFAULT '';
+`,
+};
+
+/**
+ * Migration 0016: App Lock hardening.
+ *
+ * pin_iterations records the PBKDF2 work factor each stored hash was made with
+ * (existing hashes used 10000) so they can be upgraded on the next correct PIN.
+ * failed_attempts / locked_until persist the wrong-PIN throttle across restarts.
+ */
+const MIGRATION_0016: Migration = {
+  version: 16,
+  name: 'app_lock_hardening',
+  sql: `
+ALTER TABLE app_security ADD COLUMN pin_iterations INTEGER NOT NULL DEFAULT 10000;
+ALTER TABLE app_security ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE app_security ADD COLUMN locked_until TEXT NOT NULL DEFAULT '';
+`,
+};
+
+/**
+ * Migration 0017: App Lock idle timeout.
+ *
+ * Minutes of no keyboard/mouse input (system-wide) before the app locks itself;
+ * 0 turns auto-lock off. Only applies while a PIN is set.
+ */
+const MIGRATION_0017: Migration = {
+  version: 17,
+  name: 'app_lock_auto_lock',
+  sql: `
+ALTER TABLE app_security ADD COLUMN auto_lock_minutes INTEGER NOT NULL DEFAULT 5;
+`,
+};
+
+/**
+ * Migration 0018: cost centre tag on invoices.
+ *
+ * Reporting-only: the tag is not printed and is not part of the finalized
+ * snapshot, so it can be set on finalized invoices without changing the
+ * invoice record (like payment status). NULL = untagged.
+ */
+const MIGRATION_0018: Migration = {
+  version: 18,
+  name: 'invoice_cost_centre',
+  sql: `
+ALTER TABLE invoices ADD COLUMN cost_centre_id TEXT REFERENCES cost_centres(id);
+CREATE INDEX ix_invoices_cost_centre ON invoices (cost_centre_id);
+`,
+};
+
 const MIGRATIONS: Migration[] = [
   MIGRATION_0001,
   MIGRATION_0003,
@@ -819,6 +882,10 @@ const MIGRATIONS: Migration[] = [
   MIGRATION_0012,
   MIGRATION_0013,
   MIGRATION_0014,
+  MIGRATION_0015,
+  MIGRATION_0016,
+  MIGRATION_0017,
+  MIGRATION_0018,
 ];
 
 export function applyPending(db: Database.Database): void {

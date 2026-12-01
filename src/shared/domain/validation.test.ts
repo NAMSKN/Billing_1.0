@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Money } from './money';
-import { InvoiceStatus, LineItemType, PaymentStatus, TaxTreatment } from './enums';
+import { InvoiceKind, InvoiceStatus, LineItemType, PaymentStatus, TaxTreatment } from './enums';
 import {
   isValidGstin,
   isValidIfsc,
@@ -169,5 +169,68 @@ describe('validateForFinalization (strict)', () => {
       dueDate: new Date(2026, 5, 1),
     });
     expect(blockingIssues(result).some((i) => i.field === 'due_date')).toBe(true);
+  });
+});
+
+describe('supplier bill on purchase invoices', () => {
+  const finalizeArgs = () => ({
+    company: company(),
+    customer: customer(),
+    invoiceDate: new Date(2026, 7, 12),
+  });
+  const purchase = (bill: Partial<Invoice>): Invoice =>
+    ({ ...invoice([line()]), kind: InvoiceKind.PURCHASE, ...bill }) as Invoice;
+  const fields = (issues: { field: string }[]) => issues.map((i) => i.field);
+
+  it('finalizes when the supplier bill number and date are present', () => {
+    const result = validateForFinalization(
+      purchase({ supplier_bill_number: 'TS/2026/481', supplier_bill_date: '2026-08-10' }),
+      finalizeArgs(),
+    );
+    expect(isOk(result)).toBe(true);
+  });
+
+  it('blocks finalization when the number or date is missing', () => {
+    const result = validateForFinalization(
+      purchase({ supplier_bill_number: '', supplier_bill_date: '' }),
+      finalizeArgs(),
+    );
+    expect(fields(blockingIssues(result))).toEqual(
+      expect.arrayContaining(['supplier_bill_number', 'supplier_bill_date']),
+    );
+  });
+
+  it('only warns on a draft with no supplier bill yet', () => {
+    const result = validateDraft(purchase({ supplier_bill_number: '', supplier_bill_date: '' }));
+    expect(isOk(result)).toBe(true);
+    expect(fields(result.issues)).toEqual(
+      expect.arrayContaining(['supplier_bill_number', 'supplier_bill_date']),
+    );
+  });
+
+  it('blocks an invalid date even on a draft', () => {
+    const result = validateDraft(
+      purchase({ supplier_bill_number: 'A1', supplier_bill_date: '2026-02-30' }),
+    );
+    expect(fields(blockingIssues(result))).toContain('supplier_bill_date');
+  });
+
+  it('warns, but does not block, on a non-GST-format number or a bill dated after entry', () => {
+    const result = validateForFinalization(
+      purchase({ supplier_bill_number: 'BILL #2026 / 00481 X', supplier_bill_date: '2026-08-20' }),
+      finalizeArgs(),
+    );
+    expect(isOk(result)).toBe(true);
+    expect(result.issues.filter((i) => i.severity === 'WARNING').map((i) => i.field)).toEqual(
+      expect.arrayContaining(['supplier_bill_number', 'supplier_bill_date']),
+    );
+  });
+
+  it('ignores supplier bill fields on sales invoices', () => {
+    const result = validateForFinalization(
+      { ...invoice([line()]), kind: InvoiceKind.SALES } as Invoice,
+      finalizeArgs(),
+    );
+    expect(isOk(result)).toBe(true);
   });
 });

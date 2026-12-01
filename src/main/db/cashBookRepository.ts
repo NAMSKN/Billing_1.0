@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { toCanonicalUuid } from './mappers';
 
 export interface CashEntryRow {
   id: string;
@@ -27,7 +28,7 @@ export class CashBookRepository {
          category = excluded.category`,
     );
     stmt.run(
-      entry.id,
+      toCanonicalUuid(entry.id),
       entry.type,
       entry.amount_paise,
       entry.entry_date,
@@ -45,6 +46,6 @@ export class CashBookRepository {
 
   delete(id: string): boolean {
     const stmt = this.db.prepare('DELETE FROM cash_entries WHERE id = ?');
-    return stmt.run(id).changes > 0;
+    return stmt.run(toCanonicalUuid(id)).changes > 0;
   }
 }

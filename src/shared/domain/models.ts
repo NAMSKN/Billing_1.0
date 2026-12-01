@@ -170,6 +170,9 @@ export interface InvoiceSnapshot {
   declaration: string;
   source_document_type: string;
   source_document_number: string;
+  /** Optional: snapshots taken before migration 15 do not have these. */
+  supplier_bill_number?: string;
+  supplier_bill_date?: string;
   grand_total_words: string;
   tax_amount_words: string;
   logo_asset_id: string | null;
@@ -206,6 +209,18 @@ export interface Invoice {
   source_document_type: string;
   source_document_number: string;
   source_document_id: string | null;
+  /**
+   * PURCHASE only: the supplier's own bill number and date (YYYY-MM-DD), as
+   * printed on their bill. Distinct from invoice_number, which is this app's
+   * PB number. Used to match purchases against GSTR-2B. Empty for other kinds.
+   */
+  supplier_bill_number: string;
+  supplier_bill_date: string;
+  /**
+   * Cost centre tag for profitability reporting; null = untagged. Not printed
+   * and not in the snapshot, so it may change after finalization.
+   */
+  cost_centre_id: string | null;
   template_version: number | null;
   snapshot: InvoiceSnapshot | null;
   cancelled_at: string;

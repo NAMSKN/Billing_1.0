@@ -9,7 +9,8 @@ import type {
   ImportAsDto,
 } from '@shared/partyDto';
 import { PartyType, PARTY_TYPE_LABEL } from '@shared/domain/party';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { LoadError } from '../components/LoadError';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
@@ -85,6 +86,7 @@ export function Parties() {
   const [editing, setEditing] = useState<PartyDto | null>(null);
   const [importResult, setImportResult] = useState<{ preview: ImportPreviewDto; importAs: ImportAsDto } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const columns = useColumnPrefs('parties', PARTY_COLUMNS);
 
   const load = async () => {
@@ -93,8 +95,14 @@ export function Parties() {
       includeArchived: showArchived,
       search: query.trim() || undefined,
     };
-    setRows(await unwrap<PartyDto[]>(window.api.parties.list(req)));
-    setLoading(false);
+    try {
+      setRows(await unwrap<PartyDto[]>(window.api.parties.list(req)));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorMessage(err, 'Customers and vendors could not be loaded.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -179,7 +187,9 @@ export function Parties() {
         </label>
       </div>
 
-      {!loading && rows.length === 0 ? (
+      {loadError ? (
+        <LoadError message={loadError} onRetry={() => void load()} />
+      ) : !loading && rows.length === 0 ? (
         <EmptyState
           icon={<Users className="h-8 w-8" />}
           title={query ? 'No matches' : 'No customers or vendors yet'}

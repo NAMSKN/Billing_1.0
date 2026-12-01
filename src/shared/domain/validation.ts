@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import { TaxTreatment } from './enums';
+import { InvoiceKind, TaxTreatment } from './enums';
 import type { Company, Customer, Invoice, InvoiceLine } from './models';
 
 /**
@@ -141,9 +141,59 @@ export interface DraftValidationArgs {
   today?: Date | null;
 }
 
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isIsoDate(value: string): boolean {
+  const m = ISO_DATE.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
+/**
+ * Supplier bill checks for PURCHASE invoices. Missing number or date blocks
+ * finalization (strict) and warns on drafts. A number outside the GST invoice
+ * format (max 16 chars, A-Z 0-9 / -) is only a warning: the supplier issued it,
+ * so the app records it as printed.
+ */
+function checkSupplierBill(
+  invoice: Invoice,
+  invoiceDate: Date | null,
+  out: IssueCollector,
+  strict: boolean,
+): void {
+  if (invoice.kind !== InvoiceKind.PURCHASE) return;
+  const flag = (field: string, message: string) =>
+    strict ? out.block(field, message) : out.warn(field, message);
+
+  const num = (invoice.supplier_bill_number ?? '').trim();
+  if (!num) {
+    flag('supplier_bill_number', "supplier's bill number is required for a purchase bill");
+  } else if (num.length > 16 || !/^[A-Za-z0-9/-]+$/.test(num)) {
+    out.warn(
+      'supplier_bill_number',
+      'supplier bill number is not in GST format (up to 16 characters: A-Z, 0-9, / and -); check it matches the bill',
+    );
+  }
+
+  const date = (invoice.supplier_bill_date ?? '').trim();
+  if (!date) {
+    flag('supplier_bill_date', "supplier's bill date is required for a purchase bill");
+  } else if (!isIsoDate(date)) {
+    // Present but malformed data blocks even on drafts (module convention).
+    out.block('supplier_bill_date', 'supplier bill date is not a valid date');
+  } else if (invoiceDate) {
+    const recorded = `${invoiceDate.getFullYear()}-${String(invoiceDate.getMonth() + 1).padStart(2, '0')}-${String(invoiceDate.getDate()).padStart(2, '0')}`;
+    if (date > recorded) {
+      out.warn('supplier_bill_date', 'supplier bill date is after the purchase entry date');
+    }
+  }
+}
+
 /** Permissive validation for saving a draft. */
 export function validateDraft(invoice: Invoice, args: DraftValidationArgs = {}): ValidationResult {
   const out = new IssueCollector();
+  checkSupplierBill(invoice, args.invoiceDate ?? null, out, false);
   if (args.company) checkCompanyFormats(args.company, out);
   if (args.customer) checkCustomerFormats(args.customer, out);
   checkDates(args.invoiceDate ?? null, args.dueDate ?? null, args.today ?? null, out, false);
@@ -189,7 +239,10 @@ export function validateForFinalization(
   if (!invoice.place_of_supply.state_code.trim())
     out.block('place_of_supply.state_code', 'place of supply is required');
 
-  // 5. Line items
+  // 5. Supplier bill (purchase invoices only)
+  checkSupplierBill(invoice, args.invoiceDate, out, true);
+
+  // 6. Line items
   if (invoice.lines.length === 0) out.block('lines', 'at least one line item is required');
   invoice.lines.forEach((line, i) => {
     for (const issue of validateLine(line, i, true)) out.add(issue);

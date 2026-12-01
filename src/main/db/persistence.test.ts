@@ -118,6 +118,9 @@ function makeDraft(customerId: string): Invoice {
     source_document_type: '',
     source_document_number: '',
     source_document_id: null,
+    supplier_bill_number: '',
+    supplier_bill_date: '',
+    cost_centre_id: null,
     template_version: null,
     snapshot: null,
     cancelled_at: '',
@@ -179,6 +182,29 @@ describe('invoice line exact numeric round trip', () => {
     const draft = makeDraft(cust.id);
     invRepo.save(draft);
     expect(invRepo.get(draft.id)!.totals).toBeNull();
+  });
+});
+
+describe('purchase supplier bill round trip (migration 15)', () => {
+  it('stores and updates the supplier bill number and date', () => {
+    const custRepo = new SqliteCustomerRepository(db);
+    const cust = makeCustomer();
+    custRepo.save(cust);
+    const invRepo = new SqliteInvoiceRepository(db);
+    const draft: Invoice = {
+      ...makeDraft(cust.id),
+      kind: InvoiceKind.PURCHASE,
+      supplier_bill_number: 'TS/2026/481',
+      supplier_bill_date: '2026-08-10',
+    };
+    invRepo.save(draft);
+    const back = invRepo.get(draft.id)!;
+    expect(back.supplier_bill_number).toBe('TS/2026/481');
+    expect(back.supplier_bill_date).toBe('2026-08-10');
+
+    invRepo.save({ ...back, supplier_bill_number: 'TS/2026/482' });
+    expect(invRepo.get(draft.id)!.supplier_bill_number).toBe('TS/2026/482');
+    expect(invRepo.listSummaries()[0].supplier_bill_number).toBe('TS/2026/482');
   });
 });
 

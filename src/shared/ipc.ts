@@ -43,6 +43,11 @@ export const IpcChannel = {
   InvoiceCancel: 'invoice:cancel',
   InvoiceDuplicate: 'invoice:duplicate',
   InvoiceSetPaymentStatus: 'invoice:setPaymentStatus',
+  InvoiceSetCostCentre: 'invoice:setCostCentre',
+
+  // Online mode (opt-in internet features)
+  OnlineModeGet: 'onlineMode:get',
+  OnlineModeSet: 'onlineMode:set',
   InvoiceDeleteDraft: 'invoice:deleteDraft',
 
   // PDF
@@ -157,9 +162,20 @@ export const IpcChannel = {
   AppLockSetPin: 'appLock:setPin',
   AppLockDisable: 'appLock:disable',
   AppLockVerifyPin: 'appLock:verifyPin',
+  AppLockLock: 'appLock:lock',
+  AppLockSetAutoLock: 'appLock:setAutoLock',
 } as const;
 
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel];
+
+/**
+ * One-way events main sends to the renderer (webContents.send). Kept apart from
+ * IpcChannel so they can never be invoked from the renderer.
+ */
+export const IpcEvent = {
+  /** The app locked itself (idle timeout, Windows lock, or sleep). */
+  AppLocked: 'appLock:locked',
+} as const;
 
 /** A uniform envelope so the renderer can distinguish success from typed errors. */
 export type IpcResult<T> =

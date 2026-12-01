@@ -379,6 +379,10 @@ export class OrderService {
       source_document_type: order.order_type,
       source_document_number: order.order_number ?? '',
       source_document_id: order.id,
+      // A purchase order has no supplier bill yet; it is entered when the bill arrives.
+      supplier_bill_number: '',
+      supplier_bill_date: '',
+      cost_centre_id: null,
       template_version: null,
       snapshot: null,
       cancelled_at: '',
