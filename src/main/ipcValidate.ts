@@ -135,6 +135,20 @@ export function finiteNumber(value: unknown, what: string): number {
   return value;
 }
 
+/** An optional whole number within [min, max]: undefined and null become undefined. */
+export function optionalInteger(
+  value: unknown,
+  what: string,
+  min: number,
+  max: number,
+): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
+    fail(`${what} must be a whole number from ${min} to ${max}.`);
+  }
+  return value;
+}
+
 /** A finite number, or a decimal string (BOM quantities arrive as either). */
 export function quantity(value: unknown, what: string): string | number {
   if (typeof value === 'number') return finiteNumber(value, what);

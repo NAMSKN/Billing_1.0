@@ -10,6 +10,7 @@ import type {
   InvoiceRepository,
   PaymentRepository,
 } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import {
   AllocationStatus,
   PaymentMode,
@@ -140,6 +141,10 @@ export class PaymentService {
 
   listSummaries(): Payment[] {
     return this.payments.listSummaries();
+  }
+
+  listPage(filter: PageFilter, direction: VoucherDirection): HeaderPage<Payment> {
+    return this.payments.listPage(filter, direction);
   }
 
   private emptyVoucher(direction: VoucherDirection): Payment {

@@ -10,6 +10,7 @@ import type { Challan } from './challan';
 import type { Order } from './order';
 import type { Payment, PaymentAllocation } from './payment';
 import type { NumberingConfig } from './numbering';
+import type { HeaderPage, PageFilter } from '../listPage';
 
 /**
  * Repository ports (interfaces). The domain/application layers depend on these,
@@ -30,9 +31,18 @@ export interface CustomerRepository {
   archive(id: string): void;
 }
 
+/** An invoice header with the party name used for display and search. */
+export interface InvoicePageRow {
+  invoice: Invoice;
+  /** Snapshot name for finalized invoices, else the customer or party master name. */
+  party_name: string;
+}
+
 export interface InvoiceRepository {
   get(id: string): Invoice | null;
   listSummaries(): Invoice[];
+  /** One page of headers, newest first, filtered in SQL. */
+  listPage(filter: PageFilter): HeaderPage<InvoicePageRow>;
   save(invoice: Invoice): void;
   deleteDraft(id: string): void;
 }
@@ -40,6 +50,7 @@ export interface InvoiceRepository {
 export interface ChallanRepository {
   get(id: string): Challan | null;
   listSummaries(): Challan[];
+  listPage(filter: PageFilter): HeaderPage<Challan>;
   save(challan: Challan): void;
   deleteDraft(id: string): void;
 }
@@ -47,6 +58,7 @@ export interface ChallanRepository {
 export interface PaymentRepository {
   get(id: string): Payment | null;
   listSummaries(): Payment[];
+  listPage(filter: PageFilter, direction: string): HeaderPage<Payment>;
   /** Confirmed allocations against a given invoice (for outstanding derivation). */
   confirmedAllocationsForInvoice(invoiceId: string): PaymentAllocation[];
   save(payment: Payment): void;
@@ -56,6 +68,8 @@ export interface PaymentRepository {
 export interface OrderRepository {
   get(id: string): Order | null;
   listSummaries(): Order[];
+  /** `orderType` null means all types. */
+  listPage(filter: PageFilter, orderType: string | null): HeaderPage<Order>;
   save(order: Order): void;
   deleteDraft(id: string): void;
 }

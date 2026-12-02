@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Truck, Search, Copy, Ban, Eye, Trash2, Plus } from 'lucide-react';
 import type { ChallanDto } from '@shared/challanDto';
 import { InvoiceStatus } from '@shared/domain/enums';
 import { CHALLAN_DIRECTION_LABEL } from '@shared/domain/challan';
 import { unwrap, ApiError } from '../lib/api';
-import { useAsyncData } from '../lib/useAsyncData';
+import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
+import { Pager } from '../components/Pager';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -28,29 +29,17 @@ export function ChallanHistory({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<ChallanDto | null>(null);
 
-  const {
-    data,
-    error: loadError,
-    reload: load,
-  } = useAsyncData(
-    () => unwrap<ChallanDto[]>(window.api.challans.listSummaries()),
-    [],
+  // Search, status filter and paging run in the database (challan:listPage).
+  const search = useDebouncedValue(query.trim());
+  const status = statusFilter === 'ALL' ? undefined : statusFilter;
+  const list = usePagedList(
+    (offset, limit) =>
+      unwrap(window.api.challans.listPage({ search: search || undefined, status, offset, limit })),
+    [search, status],
     'Delivery challans could not be loaded.',
   );
-  const challans = useMemo(() => data ?? [], [data]);
-
-  const filtered = useMemo(
-    () =>
-      challans.filter((c) => {
-        const matchesQuery =
-          !query ||
-          (c.challan_number ?? '').toLowerCase().includes(query.toLowerCase()) ||
-          c.party.name.toLowerCase().includes(query.toLowerCase());
-        const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-        return matchesQuery && matchesStatus;
-      }),
-    [challans, query, statusFilter],
-  );
+  const { error: loadError, reload: load } = list;
+  const filtered = list.rows;
 
   const duplicate = async (c: ChallanDto) => {
     try {
@@ -177,6 +166,7 @@ export function ChallanHistory({
               ))}
             </tbody>
           </table>
+          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
         </Card>
       )}
 

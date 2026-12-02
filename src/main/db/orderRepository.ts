@@ -9,7 +9,9 @@ import {
   type OrderLine,
 } from '@shared/domain/order';
 import type { OrderRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import { money, percent, quantity, parseUuid, toCanonicalUuid } from './mappers';
+import { addCommonFilters, runPage } from './listPage';
 import { deserializeOrderSnapshot, serializeOrderSnapshot } from './serialization';
 
 interface OrderRow {
@@ -179,6 +181,22 @@ export class SqliteOrderRepository implements OrderRepository {
       .prepare('SELECT * FROM orders ORDER BY created_at DESC, order_number DESC')
       .all() as OrderRow[];
     return rows.map((row) => rowToOrder(row, []));
+  }
+
+  listPage(filter: PageFilter, orderType: string | null): HeaderPage<Order> {
+    const sql = addCommonFilters(
+      {
+        select: '*',
+        from: 'orders',
+        where: orderType ? ['order_type = @orderType'] : [],
+        params: orderType ? { orderType } : {},
+        orderBy: 'created_at DESC, order_number DESC',
+      },
+      filter,
+      { status: 'status', number: 'order_number', name: 'party_name' },
+    );
+    const page = runPage<OrderRow>(this.db, sql, filter);
+    return { total: page.total, rows: page.rows.map((row) => rowToOrder(row, [])) };
   }
 
   /**

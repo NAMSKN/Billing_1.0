@@ -63,6 +63,12 @@ import type { BomLine, ProductionBatchDto } from './domain/manufacturing';
 import type { CashEntryRecord } from './domain/cashBook';
 import type { CostCentreRecord } from './domain/costCentres';
 import type { AppLockStatus } from './domain/appLock';
+import type {
+  ListPage,
+  ListPageRequest,
+  OrderListPageRequest,
+  PaymentListPageRequest,
+} from './listPage';
 
 // --- Shared request/response shapes ---
 
@@ -139,6 +145,7 @@ export interface IpcContract {
   'invoice:saveDraft': Req<InvoiceDto, SaveInvoiceDraftResponse>;
   'invoice:get': Req<string, InvoiceDto | null>;
   'invoice:listSummaries': Req<void, InvoiceDto[]>;
+  'invoice:listPage': Req<ListPageRequest, ListPage<InvoiceDto>>;
   'invoice:checkReadiness': Req<
     { invoice: InvoiceDto; invoiceDate: string; dueDate?: string | null },
     ReadinessResponse
@@ -160,6 +167,7 @@ export interface IpcContract {
   'challan:saveDraft': Req<ChallanDto, { challan: ChallanDto }>;
   'challan:get': Req<string, ChallanDto | null>;
   'challan:listSummaries': Req<void, ChallanDto[]>;
+  'challan:listPage': Req<ListPageRequest, ListPage<ChallanDto>>;
   'challan:finalize': Req<{ id: string; challanDate: string }, ChallanDto>;
   'challan:cancel': Req<CancelRequest, ChallanDto>;
   'challan:duplicate': Req<string, ChallanDto>;
@@ -171,6 +179,7 @@ export interface IpcContract {
   'order:saveDraft': Req<OrderDto, { order: OrderDto }>;
   'order:get': Req<string, OrderDto | null>;
   'order:listSummaries': Req<void, OrderDto[]>;
+  'order:listPage': Req<OrderListPageRequest, ListPage<OrderDto>>;
   'order:confirm': Req<{ id: string; orderDate: string }, OrderDto>;
   'order:complete': Req<string, OrderDto>;
   'order:cancel': Req<CancelRequest, OrderDto>;
@@ -184,6 +193,7 @@ export interface IpcContract {
   'payment:saveDraft': Req<{ id: string; input: PaymentDraftInputDto }, PaymentDto>;
   'payment:get': Req<string, PaymentDto | null>;
   'payment:listSummaries': Req<void, PaymentDto[]>;
+  'payment:listPage': Req<PaymentListPageRequest, ListPage<PaymentDto>>;
   'payment:finalize': Req<{ id: string; paymentDate: string }, PaymentDto>;
   'payment:cancel': Req<CancelRequest, PaymentDto>;
   'payment:deleteDraft': Req<string, boolean>;

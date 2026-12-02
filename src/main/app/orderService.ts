@@ -9,6 +9,7 @@ import type {
 } from '@shared/domain/models';
 import { emptyAddress, emptyReferences } from '@shared/domain/models';
 import type { CompanyRepository, OrderRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import {
   OrderStatus,
   OrderType,
@@ -120,6 +121,10 @@ export class OrderService {
 
   listSummaries(): Order[] {
     return this.orders.listSummaries();
+  }
+
+  listPage(filter: PageFilter, orderType: string | null): HeaderPage<Order> {
+    return this.orders.listPage(filter, orderType);
   }
 
   createDraft(base?: Order): Order {

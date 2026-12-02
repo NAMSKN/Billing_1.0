@@ -10,8 +10,10 @@ import type {
 import type {
   CompanyRepository,
   CustomerRepository,
+  InvoicePageRow,
   InvoiceRepository,
 } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import type { Party, PartyAddress } from '@shared/domain/party';
 import type { PartyRepository } from '../db/partyRepository';
 import { DEFAULT_NUMBERING_CONFIG, type NumberingConfig } from '@shared/domain/numbering';
@@ -87,6 +89,11 @@ export class InvoiceService {
 
   listSummaries(): Invoice[] {
     return this.invoices.listSummaries();
+  }
+
+  /** One page of headers for the History screen (filtered and paged in SQL). */
+  listPage(filter: PageFilter): HeaderPage<InvoicePageRow> {
+    return this.invoices.listPage(filter);
   }
 
   /** Create and persist a new draft with a fresh id, status DRAFT, no number. */

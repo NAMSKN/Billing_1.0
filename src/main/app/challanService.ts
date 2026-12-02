@@ -3,6 +3,7 @@ import { InvoiceStatus, TaxType } from '@shared/domain/enums';
 import type { Company, Address, InvoiceTotals } from '@shared/domain/models';
 import type { CompanyRepository } from '@shared/domain/repositories';
 import type { ChallanRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import {
   ChallanDirection,
   ChallanType,
@@ -106,6 +107,10 @@ export class ChallanService {
 
   listSummaries(): Challan[] {
     return this.challans.listSummaries();
+  }
+
+  listPage(filter: PageFilter): HeaderPage<Challan> {
+    return this.challans.listPage(filter);
   }
 
   /** Create and persist a new draft with a fresh id, status DRAFT, no number. */

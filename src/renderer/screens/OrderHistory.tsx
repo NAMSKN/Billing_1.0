@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ClipboardList, Search, Ban, Eye, Trash2, FileText, Plus, Copy } from 'lucide-react';
 import type { OrderDto } from '@shared/orderDto';
 import {
@@ -8,7 +8,8 @@ import {
   ORDER_STATUS_LABEL,
 } from '@shared/domain/order';
 import { unwrap, ApiError } from '../lib/api';
-import { useAsyncData } from '../lib/useAsyncData';
+import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
+import { Pager } from '../components/Pager';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -40,30 +41,26 @@ export function OrderHistory({
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  const {
-    data,
-    error: loadError,
-    reload: load,
-  } = useAsyncData(
-    () => unwrap<OrderDto[]>(window.api.orders.listSummaries()),
-    [],
+  // Search, type/status filters and paging run in the database (order:listPage).
+  const search = useDebouncedValue(query.trim());
+  const status = statusFilter === 'ALL' ? undefined : statusFilter;
+  const orderType = typeFilter === 'ALL' ? undefined : typeFilter;
+  const list = usePagedList(
+    (offset, limit) =>
+      unwrap(
+        window.api.orders.listPage({
+          search: search || undefined,
+          status,
+          orderType,
+          offset,
+          limit,
+        }),
+      ),
+    [search, status, orderType],
     'Orders could not be loaded.',
   );
-  const orders = useMemo(() => data ?? [], [data]);
-
-  const filtered = useMemo(
-    () =>
-      orders.filter((o) => {
-        const matchesQuery =
-          !query ||
-          (o.order_number ?? '').toLowerCase().includes(query.toLowerCase()) ||
-          o.party.name.toLowerCase().includes(query.toLowerCase());
-        const matchesType = typeFilter === 'ALL' || o.order_type === typeFilter;
-        const matchesStatus = statusFilter === 'ALL' || o.status === statusFilter;
-        return matchesQuery && matchesType && matchesStatus;
-      }),
-    [orders, query, typeFilter, statusFilter],
-  );
+  const { error: loadError, reload: load } = list;
+  const filtered = list.rows;
 
   const deleteDraft = async (o: OrderDto) => {
     const ok = await askConfirm({
@@ -243,6 +240,7 @@ export function OrderHistory({
               })}
             </tbody>
           </table>
+          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
         </Card>
       )}
     </div>

@@ -8,7 +8,9 @@ import {
   type ChallanLine,
 } from '@shared/domain/challan';
 import type { ChallanRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import { money, percent, quantity, parseUuid, toCanonicalUuid } from './mappers';
+import { addCommonFilters, runPage } from './listPage';
 import { deserializeChallanSnapshot, serializeChallanSnapshot } from './serialization';
 
 interface ChallanRow {
@@ -182,6 +184,22 @@ export class SqliteChallanRepository implements ChallanRepository {
       .prepare('SELECT * FROM challans ORDER BY created_at DESC, challan_number DESC')
       .all() as ChallanRow[];
     return rows.map((row) => rowToChallan(row, []));
+  }
+
+  listPage(filter: PageFilter): HeaderPage<Challan> {
+    const sql = addCommonFilters(
+      {
+        select: '*',
+        from: 'challans',
+        where: [],
+        params: {},
+        orderBy: 'created_at DESC, challan_number DESC',
+      },
+      filter,
+      { status: 'status', number: 'challan_number', name: 'party_name' },
+    );
+    const page = runPage<ChallanRow>(this.db, sql, filter);
+    return { total: page.total, rows: page.rows.map((row) => rowToChallan(row, [])) };
   }
 
   /**

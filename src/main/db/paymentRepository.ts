@@ -8,7 +8,9 @@ import {
   type PaymentAllocation,
 } from '@shared/domain/payment';
 import type { PaymentRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import { money, parseUuid, toCanonicalUuid } from './mappers';
+import { addCommonFilters, runPage } from './listPage';
 import { deserializePaymentSnapshot, serializePaymentSnapshot } from './serialization';
 
 interface PaymentRow {
@@ -110,6 +112,22 @@ export class SqlitePaymentRepository implements PaymentRepository {
       .prepare('SELECT * FROM payments ORDER BY created_at DESC, payment_number DESC')
       .all() as PaymentRow[];
     return rows.map((row) => rowToPayment(row, []));
+  }
+
+  listPage(filter: PageFilter, direction: string): HeaderPage<Payment> {
+    const sql = addCommonFilters(
+      {
+        select: '*',
+        from: 'payments',
+        where: ['direction = @direction'],
+        params: { direction },
+        orderBy: 'created_at DESC, payment_number DESC',
+      },
+      filter,
+      { status: 'status', number: 'payment_number', name: 'party_name' },
+    );
+    const page = runPage<PaymentRow>(this.db, sql, filter);
+    return { total: page.total, rows: page.rows.map((row) => rowToPayment(row, [])) };
   }
 
   confirmedAllocationsForInvoice(invoiceId: string): PaymentAllocation[] {

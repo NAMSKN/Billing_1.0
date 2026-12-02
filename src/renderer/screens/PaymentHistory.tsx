@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Wallet, Search, Ban, Eye, Trash2, Plus, Printer, Copy } from 'lucide-react';
 import type { PaymentDto } from '@shared/paymentDto';
 import {
@@ -8,7 +8,8 @@ import {
 } from '@shared/domain/payment';
 import { InvoiceStatus } from '@shared/domain/enums';
 import { unwrap, ApiError } from '../lib/api';
-import { useAsyncData } from '../lib/useAsyncData';
+import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
+import { Pager } from '../components/Pager';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -45,31 +46,25 @@ export function PaymentHistory({
 
   const noun = VOUCHER_DIRECTION_LABEL[direction]; // "Receipt" / "Payment"
 
-  const {
-    data,
-    error: loadError,
-    reload: load,
-  } = useAsyncData(
-    () => unwrap<PaymentDto[]>(window.api.payments.listSummaries()),
-    [],
+  // Direction, search, status filter and paging run in the database (payment:listPage).
+  const search = useDebouncedValue(query.trim());
+  const status = statusFilter === 'ALL' ? undefined : statusFilter;
+  const list = usePagedList(
+    (offset, limit) =>
+      unwrap(
+        window.api.payments.listPage({
+          direction,
+          search: search || undefined,
+          status,
+          offset,
+          limit,
+        }),
+      ),
+    [direction, search, status],
     'Vouchers could not be loaded.',
   );
-  const rows = useMemo(() => data ?? [], [data]);
-
-  const filtered = useMemo(
-    () =>
-      rows
-        .filter((v) => v.direction === direction)
-        .filter((v) => {
-          const matchesQuery =
-            !query ||
-            (v.payment_number ?? '').toLowerCase().includes(query.toLowerCase()) ||
-            v.party.name.toLowerCase().includes(query.toLowerCase());
-          const matchesStatus = statusFilter === 'ALL' || v.status === statusFilter;
-          return matchesQuery && matchesStatus;
-        }),
-    [rows, direction, query, statusFilter],
-  );
+  const { error: loadError, reload: load } = list;
+  const filtered = list.rows;
 
   const deleteDraft = async (v: PaymentDto) => {
     const ok = await askConfirm({
@@ -221,6 +216,7 @@ export function PaymentHistory({
               ))}
             </tbody>
           </table>
+          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
         </Card>
       )}
     </div>

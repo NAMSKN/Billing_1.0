@@ -12,6 +12,7 @@ import {
   optionalBool,
   optionalDateText,
   optionalId,
+  optionalInteger,
   optionalOneOf,
   optionalRecord,
   optionalText,
@@ -166,6 +167,19 @@ describe('decimalText and quantities', () => {
     expect(quantity(2.5, 'Qty')).toBe(2.5);
     expect(quantity('2.5', 'Qty')).toBe('2.5');
     rejects(() => quantity('two', 'Qty'));
+  });
+});
+
+describe('optionalInteger', () => {
+  it('accepts whole numbers in range and passes missing values through', () => {
+    expect(optionalInteger(50, 'Page size', 1, 200)).toBe(50);
+    expect(optionalInteger(undefined, 'Page size', 1, 200)).toBeUndefined();
+    expect(optionalInteger(null, 'Page size', 1, 200)).toBeUndefined();
+  });
+  it('rejects fractions, out-of-range values and strings', () => {
+    for (const value of [1.5, 0, 201, '50', Number.NaN]) {
+      rejects(() => optionalInteger(value, 'Page size', 1, 200), /whole number/);
+    }
   });
 });
 

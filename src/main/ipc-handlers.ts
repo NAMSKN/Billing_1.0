@@ -19,7 +19,14 @@ import { parseCashEntryInput } from '@shared/domain/cashBook';
 import { AppLockError, AppLockThrottledError } from './app/appLockService';
 import { PdfService } from './pdf/pdfService';
 import { BackupService, type TrustedScope } from './backup/backupService';
-import { InvoiceCopyType, PaymentStatus } from '@shared/domain/enums';
+import { InvoiceCopyType, InvoiceStatus, PaymentStatus } from '@shared/domain/enums';
+import { OrderStatus, OrderType } from '@shared/domain/order';
+import {
+  MAX_PAGE_SIZE,
+  MAX_SEARCH_LENGTH,
+  toPageFilter,
+  type PageFilter,
+} from '@shared/listPage';
 import { blockingIssues, warningIssues } from '@shared/domain/validation';
 import type { CalcPreviewRequest, CompanyDto, CustomerDto, InvoiceDto } from '@shared/dto';
 import { buildApplication, type Application } from './app/composition';
@@ -245,6 +252,21 @@ export function registerIpcHandlers(
     });
   });
 
+  // One page for Invoice History: filters, search and paging run in SQL, and
+  // the party name comes from the same query (no per-row lookups).
+  handle(IpcChannel.InvoiceListPage, async (payload) => {
+    const filter = pageFilter(payload, DOCUMENT_STATUSES);
+    const page = invoiceService.listPage(filter);
+    const rows = page.rows.map(({ invoice, party_name }) => {
+      const dto = invoiceToDto(invoice);
+      dto.party_name = party_name || undefined;
+      const outstanding = paymentService.outstandingForInvoice(invoice);
+      if (outstanding) dto.outstanding = outstanding.toFixed(2);
+      return dto;
+    });
+    return { ...pageMeta(filter, page.total), rows };
+  });
+
   handle(IpcChannel.InvoiceCheckReadiness, async (payload) => {
     const p = v.record(payload);
     const invoiceDate = v.dateText(p.invoiceDate, 'Invoice date');
@@ -387,6 +409,12 @@ export function registerIpcHandlers(
     challanService.listSummaries().map(challanToDto),
   );
 
+  handle(IpcChannel.ChallanListPage, async (payload) => {
+    const filter = pageFilter(payload, DOCUMENT_STATUSES);
+    const page = challanService.listPage(filter);
+    return { ...pageMeta(filter, page.total), rows: page.rows.map(challanToDto) };
+  });
+
   handle(IpcChannel.ChallanFinalize, async (payload) => {
     const p = v.record(payload);
     const challanId = v.id(p.id, 'Challan id');
@@ -478,6 +506,13 @@ export function registerIpcHandlers(
   handle(IpcChannel.OrderListSummaries, async () =>
     orderService.listSummaries().map(orderToDto),
   );
+
+  handle(IpcChannel.OrderListPage, async (payload) => {
+    const filter = pageFilter(payload, ORDER_STATUSES);
+    const orderType = v.optionalOneOf(v.record(payload).orderType, ORDER_TYPES, 'Order type');
+    const page = orderService.listPage(filter, orderType ?? null);
+    return { ...pageMeta(filter, page.total), rows: page.rows.map(orderToDto) };
+  });
 
   handle(IpcChannel.OrderConfirm, async (payload) => {
     const p = v.record(payload);
@@ -604,6 +639,13 @@ export function registerIpcHandlers(
   handle(IpcChannel.PaymentListSummaries, async () =>
     paymentService.listSummaries().map(paymentToDto),
   );
+
+  handle(IpcChannel.PaymentListPage, async (payload) => {
+    const filter = pageFilter(payload, DOCUMENT_STATUSES);
+    const direction = v.oneOf(v.record(payload).direction, DIRECTIONS, 'Voucher type');
+    const page = paymentService.listPage(filter, direction);
+    return { ...pageMeta(filter, page.total), rows: page.rows.map(paymentToDto) };
+  });
 
   handle(IpcChannel.PaymentFinalize, async (payload) => {
     const p = v.record(payload);
@@ -1346,6 +1388,25 @@ const PRODUCT_EXPORT_SCOPES: readonly ProductExportRequest['scope'][] = [
   'ADDITIONAL_CHARGES',
   'ALL',
 ];
+
+const DOCUMENT_STATUSES = Object.values(InvoiceStatus);
+const ORDER_STATUSES = Object.values(OrderStatus);
+const ORDER_TYPES = Object.values(OrderType);
+
+/** Shape-check a paged list request and normalize it (see shared/listPage.ts). */
+function pageFilter(payload: unknown, statuses: readonly string[]): PageFilter {
+  const p = v.optionalRecord(payload);
+  return toPageFilter({
+    search: v.optionalText(p.search, 'Search', MAX_SEARCH_LENGTH),
+    status: v.optionalOneOf(p.status, statuses, 'Status'),
+    offset: v.optionalInteger(p.offset, 'Offset', 0, 1_000_000),
+    limit: v.optionalInteger(p.limit, 'Page size', 1, MAX_PAGE_SIZE),
+  });
+}
+
+function pageMeta(filter: PageFilter, total: number): { total: number; offset: number; limit: number } {
+  return { total, offset: filter.offset, limit: filter.limit };
+}
 
 /** An invoice DTO must at least be an object; field rules live in invoiceFromDto and the service. */
 function invoiceDto(value: unknown): InvoiceDto {

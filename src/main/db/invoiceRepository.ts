@@ -8,8 +8,10 @@ import {
 } from '@shared/domain/enums';
 import { emptyReferences } from '@shared/domain/models';
 import type { Invoice, InvoiceLine, InvoiceTotals } from '@shared/domain/models';
-import type { InvoiceRepository } from '@shared/domain/repositories';
+import type { InvoicePageRow, InvoiceRepository } from '@shared/domain/repositories';
+import type { HeaderPage, PageFilter } from '@shared/listPage';
 import { money, percent, quantity, parseUuid, toCanonicalUuid } from './mappers';
+import { addCommonFilters, runPage } from './listPage';
 import {
   deserializeReferences,
   deserializeSnapshot,
@@ -183,6 +185,38 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
       .prepare('SELECT * FROM invoices ORDER BY created_at DESC, invoice_number DESC')
       .all() as InvoiceRow[];
     return rows.map((row) => rowToInvoice(row, []));
+  }
+
+  listPage(filter: PageFilter): HeaderPage<InvoicePageRow> {
+    // Same precedence as the list screen always used: the finalized snapshot's
+    // customer name, else the customer master (sales/job work), else the party
+    // master (purchase). Empty strings fall through to the next source.
+    const partyName = `coalesce(
+        nullif(json_extract(i.snapshot_json, '$.customer.name'), ''),
+        nullif(c.name, ''),
+        p.company_name,
+        '')`;
+    const sql = addCommonFilters(
+      {
+        select: `i.*, ${partyName} AS resolved_party_name`,
+        from: `invoices i
+          LEFT JOIN customers c ON c.id = i.customer_id
+          LEFT JOIN parties p ON p.id = i.party_id`,
+        where: [],
+        params: {},
+        orderBy: 'i.created_at DESC, i.invoice_number DESC',
+      },
+      filter,
+      { status: 'i.status', number: 'i.invoice_number', name: partyName },
+    );
+    const page = runPage<InvoiceRow & { resolved_party_name: string }>(this.db, sql, filter);
+    return {
+      total: page.total,
+      rows: page.rows.map((row) => ({
+        invoice: rowToInvoice(row, []),
+        party_name: row.resolved_party_name,
+      })),
+    };
   }
 
   /**

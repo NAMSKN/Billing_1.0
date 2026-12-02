@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FileText, Search, Copy, Ban, Eye, Trash2, Plus, Share2 } from 'lucide-react';
 import type { InvoiceDto } from '@shared/dto';
 import { InvoiceStatus, InvoiceKind } from '@shared/domain/enums';
 import { unwrap, ApiError, errorMessage } from '../lib/api';
-import { useAsyncData } from '../lib/useAsyncData';
+import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
+import { Pager } from '../components/Pager';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
@@ -30,30 +31,17 @@ export function InvoiceHistory({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<InvoiceDto | null>(null);
 
-  const {
-    data,
-    error: loadError,
-    reload: load,
-  } = useAsyncData(
-    () => unwrap<InvoiceDto[]>(window.api.invoices.listSummaries()),
-    [],
+  // Search, status filter and paging run in the database (invoice:listPage).
+  const search = useDebouncedValue(query.trim());
+  const status = statusFilter === 'ALL' ? undefined : statusFilter;
+  const list = usePagedList(
+    (offset, limit) =>
+      unwrap(window.api.invoices.listPage({ search: search || undefined, status, offset, limit })),
+    [search, status],
     'Invoices could not be loaded.',
   );
-  const invoices = useMemo(() => data ?? [], [data]);
-
-  const filtered = useMemo(
-    () =>
-      invoices.filter((i) => {
-        const q = query.toLowerCase();
-        const matchesQuery =
-          !query ||
-          (i.invoice_number ?? '').toLowerCase().includes(q) ||
-          (i.party_name ?? '').toLowerCase().includes(q);
-        const matchesStatus = statusFilter === 'ALL' || i.status === statusFilter;
-        return matchesQuery && matchesStatus;
-      }),
-    [invoices, query, statusFilter],
-  );
+  const { error: loadError, reload: load } = list;
+  const filtered = list.rows;
 
   const duplicate = async (inv: InvoiceDto) => {
     try {
@@ -211,6 +199,7 @@ export function InvoiceHistory({
               ))}
             </tbody>
           </table>
+          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
         </Card>
       )}
 
