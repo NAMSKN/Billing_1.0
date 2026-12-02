@@ -14,6 +14,7 @@ import { Button, Card, Input, Select } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import {
   bomError,
   unitCost,
@@ -39,6 +40,7 @@ interface ProductionBatch {
 
 export function Manufacturing() {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [activeTab, setActiveTab] = useState<'batches' | 'recipes'>('batches');
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [batches, setBatches] = useState<ProductionBatch[]>([]);
@@ -233,13 +235,13 @@ export function Manufacturing() {
   };
 
   const handleDeleteBatch = async (batch: ProductionBatch) => {
-    if (
-      !window.confirm(
-        `Delete production batch ${batch.id}? Raw materials will be credited back, and finished stock deducted.`,
-      )
-    ) {
-      return;
-    }
+    const ok = await askConfirm({
+      title: 'Delete this production batch?',
+      message: 'Raw materials will be credited back to stock, and the finished stock deducted.',
+      confirmLabel: 'Delete batch',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await unwrap(window.api.manufacturing.deleteBatch(batch.id));
       toast.success('Production batch deleted and stock restored');

@@ -13,6 +13,7 @@ import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { CopyButton } from '../components/CopyButton';
 
 /** Voucher status badge (DRAFT/FINALIZED/CANCELLED). */
@@ -37,6 +38,7 @@ export function PaymentHistory({
   onNew: (direction: VoucherDirection) => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [rows, setRows] = useState<PaymentDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -74,7 +76,13 @@ export function PaymentHistory({
   );
 
   const deleteDraft = async (v: PaymentDto) => {
-    if (!window.confirm(`Delete this draft ${noun.toLowerCase()}? This cannot be undone.`)) return;
+    const ok = await askConfirm({
+      title: `Delete draft ${noun.toLowerCase()}?`,
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await unwrap(window.api.payments.deleteDraft(v.id));
       toast.info('Draft deleted');

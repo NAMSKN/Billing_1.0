@@ -58,6 +58,7 @@ import { DEFAULT_UNIT } from '@shared/domain/units';
 import { StatusBadge, PaymentBadge } from '../components/badges';
 import { StateSelect } from '../components/StateSelect';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { emptyInvoiceDto, newLine } from '../lib/invoiceDraft';
 import type { CostCentreRecord } from '@shared/domain/costCentres';
 
@@ -78,6 +79,7 @@ export function InvoiceEditor({
   onDone: () => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [invoice, setInvoice] = useState<InvoiceDto | null>(null);
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [vendors, setVendors] = useState<PartyDto[]>([]);
@@ -261,9 +263,12 @@ export function InvoiceEditor({
     if (!isPurchase && invoice.customer_id) {
       const cust = customers.find((c) => c.id === invoice.customer_id);
       if (cust && cust.bill_to.state_code !== stateCode) {
-        const sync = window.confirm(
-          `Also update ${cust.name}'s billing state to ${stateName}? This changes the customer master.`,
-        );
+        const sync = await askConfirm({
+          title: `Update ${cust.name} too?`,
+          message: `Also change ${cust.name}'s billing state to ${stateName}? This changes the customer master.`,
+          confirmLabel: 'Update customer',
+          cancelLabel: 'Only this invoice',
+        });
         if (sync) {
           try {
             const updated: CustomerDto = {

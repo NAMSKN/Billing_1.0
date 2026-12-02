@@ -12,6 +12,7 @@ import { PageHeader } from '../components/PageHeader';
 import { StatusBadge, PaymentBadge } from '../components/badges';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { CopyButton } from '../components/CopyButton';
 
 export function InvoiceHistory({
@@ -22,6 +23,7 @@ export function InvoiceHistory({
   onNew: (kind: InvoiceKind) => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const online = useOnlineMode();
   const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [query, setQuery] = useState('');
@@ -68,7 +70,13 @@ export function InvoiceHistory({
   };
 
   const deleteDraft = async (inv: InvoiceDto) => {
-    if (!window.confirm('Delete this draft invoice? This cannot be undone.')) return;
+    const ok = await askConfirm({
+      title: 'Delete draft invoice?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await unwrap(window.api.invoices.deleteDraft(inv.id));
       toast.info('Draft deleted');

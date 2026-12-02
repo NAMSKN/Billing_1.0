@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Upload, Wand2, X, AlertTriangle, Loader2, Sparkles } from 'lucide-react';
 import { Button, Input } from '../components/ui';
 import { rupees } from '../lib/format';
@@ -23,15 +23,27 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
   const [parsed, setParsed] = useState<ParsedBill | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Release the last preview URL when the dialog closes.
+  const previewRef = useRef('');
+  previewRef.current = previewUrl;
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     if (!f.type.startsWith('image/')) {
-      alert('Please upload an image (PNG, JPG, WebP).');
+      setErrorMsg('Please upload an image (PNG, JPG, WebP).');
+      setStatus('error');
       return;
     }
     setFile(f);
-    setPreviewUrl(URL.createObjectURL(f));
+    // Release the previous preview before creating a new one.
+    setPreviewUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(f);
+    });
     setStatus('idle');
     setParsed(null);
     setProgress(0);

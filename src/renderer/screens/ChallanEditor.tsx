@@ -26,6 +26,7 @@ import {
 import { DiscountType, ITEM_TYPE_LABEL } from '@shared/domain/product';
 import { unwrap, ApiError } from '../lib/api';
 import { rupees, todayIso } from '../lib/format';
+import { sumAmounts } from '@shared/domain/allocationCheck';
 import { Modal } from '../components/Modal';
 import {
   Badge,
@@ -717,7 +718,8 @@ function LineRow({
   onEnter: () => void;
 }) {
   const rateRef = useRef<HTMLInputElement>(null);
-  const taxDisplay = interState ? tax?.igst : tax ? String(Number(tax.cgst) + Number(tax.sgst)) : undefined;
+  // Exact decimal sum of the engine's CGST and SGST (display only).
+  const taxDisplay = interState ? tax?.igst : tax ? sumAmounts([tax.cgst, tax.sgst]) : undefined;
   return (
     <div className="rounded-md border border-border p-3">
       <div className="mb-2 flex items-center justify-between">

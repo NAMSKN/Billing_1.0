@@ -2,7 +2,7 @@
 
 Complexity: Small (under a day), Medium (a few days), Large (a week or more). Dependencies refer to task numbers. Ordering inside a priority is suggested, not required.
 
-Status (updated 2026-11-30): Done, Partly done, Open, Waiting on decision, Not started. "Done" means implemented with tests passing, type checks clean, and not yet tried in the running app. Nothing is committed yet.
+Status (updated 2026-11-30): Done, Partly done, Open, Waiting on decision, Not started. "Done" means implemented with tests passing, type checks clean, and not yet tried in the running app.
 
 ## P0: critical correctness, security, reliability
 
@@ -11,7 +11,7 @@ Status (updated 2026-11-30): Done, Partly done, Open, Waiting on decision, Not s
 | P0-1 | Stack decided: Electron/TS. Rewrite the stale Python/PySide6 docs and steering files (list in GAPS section 0) | Rules and architecture docs still describe the removed Python app | One source of truth; rules checkable against the code | none | Medium | Done (D-038; steering, ARCHITECTURE, smoke/install tests, feature docs updated; Python-era records labelled as history) |
 | P0-2 | Rebuild GSTR-1/GSTR-3B export on invoice snapshot data; remove hardcoded GSTIN, `INV-001`, state `29`, rate `18`, HSN `8480`; classify B2B/B2CS by buyer GSTIN; block on missing data | Export can emit wrong buyer, rate and HSN data into filings | Exports reflect finalized invoices only, or refuse with a clear reason | P0-1 (location of code) | Medium | Done (`gstr1Builder.ts`) |
 | P0-3 | Add golden tests for GST return output using the two reference invoices (043, 089) | `GSTReturns.tsx` has no test coverage | Regression protection for P0-2 | P0-2 | Medium | Done (`gstr1Builder.test.ts`) |
-| P0-4 | Move money aggregation out of renderer (`Number()` sums) into main/shared Decimal code | Float sums break the exact-money rule | Totals match the calculation engine to the paisa | P0-2 | Small | Done for GST returns; `ChallanEditor.tsx:720` still adds with `Number()` |
+| P0-4 | Move money aggregation out of renderer (`Number()` sums) into main/shared Decimal code | Float sums break the exact-money rule | Totals match the calculation engine to the paisa | P0-2 | Small | Done (`sumAmounts`/`checkAllocations` in `shared/domain/allocationCheck.ts`, used by Challan, Order and Payment editors) |
 | P0-5 | Remove renderer-controlled paths from IPC (`savePath`, `RevealPath.path`, `BackupRestore.backupDir`); validate sender frame | A compromised renderer can write or restore from arbitrary locations | Main process decides every filesystem target | none | Medium | Done (`ipcSecurity.ts`) |
 | P0-6 | Add `requestSingleInstanceLock` | Two instances can write one SQLite file and the invoice sequence | Second launch focuses the first window | none | Small | Done |
 | P0-7 | Add a top-level `ErrorBoundary` and handle loader rejections (`InvoiceHistory`, `Dashboard`, other History screens) | A render or IPC failure leaves a blank or permanently loading screen | Visible error state with retry | none | Small | Done |
@@ -34,14 +34,14 @@ Status (updated 2026-11-30): Done, Partly done, Open, Waiting on decision, Not s
 |---|---|---|---|---|---|---|
 | P1-1 | Schema-validate every IPC payload in `handle()` and stop returning raw error text | About 79 unchecked casts; leaks internals | Typed, validated inputs; stable error codes | none | Medium | Partly done (Cash Book, Cost Centres, RevealPath only) |
 | P1-2 | Add CI (lint, typecheck, tests, build) | Nothing runs automatically today | Every push checked | none | Small | Not started |
-| P1-3 | Create a shared async data hook (loading, error, refetch, stale-response guard, effect cleanup) and migrate screens | 49 effects without cleanup, repeated fetch code, race risk | One consistent loading/error pattern | P0-7 | Medium | Not started |
-| P1-4 | Accessible `Modal`, `Field`, `Label`, nav `aria-current`, toast `aria-live`; replace `window.confirm` with a shared confirm dialog | Keyboard and screen-reader users cannot use dialogs or forms reliably | Dialogs trap and restore focus, labels linked to controls | none | Medium | Not started |
+| P1-3 | Create a shared async data hook (loading, error, refetch, stale-response guard, effect cleanup) and migrate screens | 49 effects without cleanup, repeated fetch code, race risk | One consistent loading/error pattern | P0-7 | Medium | Partly done (`useAsyncData` hook; Parties and Products migrated; History screens still use their own loaders) |
+| P1-4 | Accessible `Modal`, `Field`, `Label`, nav `aria-current`, toast `aria-live`; replace `window.confirm` with a shared confirm dialog | Keyboard and screen-reader users cannot use dialogs or forms reliably | Dialogs trap and restore focus, labels linked to controls | none | Medium | Done (`ConfirmDialog` replaces every `window.confirm`/`alert`) |
 | P1-5 | Add component test setup (jsdom + Testing Library) and cover shared components plus each editor's finalize path | 0 renderer tests | Safety net for refactors | P1-2 | Medium | Not started |
 | P1-6 | Typed IPC contract (one map of channel -> request/response types used by preload, handlers and `unwrap`) | `unknown` end to end | Compile-time checks across the boundary | P1-1 | Medium | Not started |
 | P1-7 | Verify and fix CSP in a packaged build; make meta tag strict in production | Effective prod policy unconfirmed | Documented, tested policy | none | Small | Not started |
-| P1-8 | Local file logging and global `uncaughtException`/`unhandledRejection` handlers in main | No diagnostics today | Support can read a log; no data leaves the machine | none | Small | Not started |
-| P1-9 | Run `npm audit`, pin and integrity-check `xlsx`, review Electron support status, add import size limits | Dependency risk NOT VERIFIED | Known vulnerability list and a pinned dependency source | none | Small | Not started |
-| P1-10 | Remove dead items: unused `framer-motion`, `_pagecheck.ts`, `tests/**` include, tracked `*.tsbuildinfo`; fix misleading comments | Debt and confusion | Clean dependency and file list | none | Small | Partly done (`index.ts` second-instance comment fixed; the `Modal.tsx` Escape comment and the other items remain) |
+| P1-8 | Local file logging and global `uncaughtException`/`unhandledRejection` handlers in main | No diagnostics today | Support can read a log; no data leaves the machine | none | Small | Done (`main/logger.ts`; IPC failures, renderer crashes and ErrorBoundary errors logged) |
+| P1-9 | Run `npm audit`, pin and integrity-check `xlsx`, review Electron support status, add import size limits | Dependency risk NOT VERIFIED | Known vulnerability list and a pinned dependency source | none | Small | Partly done (`npm audit fix`: 33 → 21 advisories, 0 in production deps; the rest need major upgrades of Electron, electron-builder, Vitest; waiting on decision) |
+| P1-10 | Remove dead items: unused `framer-motion`, `_pagecheck.ts`, `tests/**` include, tracked `*.tsbuildinfo`; fix misleading comments | Debt and confusion | Clean dependency and file list | none | Small | Done (`framer-motion` removed, `_pagecheck.ts` deleted, `tests/**` include dropped, Modal now handles Escape) |
 
 ## P2: performance, maintainability, scalability
 
@@ -51,7 +51,7 @@ Status (updated 2026-11-30): Done, Partly done, Open, Waiting on decision, Not s
 | P2-2 | Extract shared `DocumentHistory`/`DataTable` and confirm patterns | Four near-identical History screens | Less duplication | P1-3, P1-4 | Medium | Not started |
 | P2-3 | Server-side pagination, search and status filters for invoices, challans, orders, vouchers | Full-list load and client filtering | Constant-cost lists | P1-6 | Medium | Not started |
 | P2-4 | Fix N+1 party-name lookups in `InvoiceListSummaries` (join in repository) | One lookup per draft | Single query | P2-3 | Small | Not started |
-| P2-5 | Memoize `ToastProvider` value, clear timers, fetch inventory flag once | Avoidable re-renders and calls | Fewer renders and IPC calls | none | Small | Not started |
+| P2-5 | Memoize `ToastProvider` value, clear timers, fetch inventory flag once | Avoidable re-renders and calls | Fewer renders and IPC calls | none | Small | Done |
 | P2-6 | Measure first: build analyzer, React Profiler on editors, time `dashboard.report` with large data | Bundle and runtime costs not measured | Data to decide on lazy loading and worker offload | none | Small | Not started |
 | P2-7 | Lazy-load heavy screens and Recharts if P2-6 shows startup cost | Static import of all screens | Faster first paint if needed | P2-6 | Small | Not started |
 | P2-8 | Add Prettier, `eslint-plugin-react`, `jsx-a11y`, make `exhaustive-deps` an error and remove the 7 suppressions | Style drift, hook bugs, a11y regressions | Consistent, enforced standards | P1-2 | Medium | Not started |

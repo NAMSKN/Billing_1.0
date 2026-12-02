@@ -26,6 +26,7 @@ import { PageHeader } from '../components/PageHeader';
 import { StateSelect } from '../components/StateSelect';
 import { useToast } from '../components/Toast';
 import { useAppLock } from '../components/AppLockGate';
+import { useConfirm } from '../components/ConfirmDialog';
 
 interface SettingsBundle {
   tax: TaxRateConfigDto;
@@ -567,6 +568,7 @@ function BackupCard() {
 
 function AppLockCard() {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const appLock = useAppLock();
   const [enabled, setEnabled] = useState(false);
   const [pinLength, setPinLength] = useState(4);
@@ -631,7 +633,13 @@ function AppLockCard() {
       toast.error('Enter the current PIN to disable the lock');
       return;
     }
-    if (!window.confirm('Disable PIN lock for this application?')) return;
+    const ok = await askConfirm({
+      title: 'Disable PIN lock?',
+      message: 'Anyone using this computer will be able to open the app without a PIN.',
+      confirmLabel: 'Disable',
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const res = await window.api.appLock.disable(currentPin);

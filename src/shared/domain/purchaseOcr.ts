@@ -39,7 +39,7 @@ export function parseDateFrom(text: string): string {
 }
 
 export function parseInvoiceNumber(text: string): string {
-  const m = text.match(/(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number|num)\s*[:\-]?\s*([A-Za-z0-9/-]{3,25})/i);
+  const m = text.match(/(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number|num)\s*[:-]?\s*([A-Za-z0-9/-]{3,25})/i);
   return m ? m[1].trim() : '';
 }
 
@@ -155,7 +155,7 @@ export function parseLineItems(rawText: string): OcrLineItem[] {
     if (NON_ITEM_ANCHORS.test(line)) continue;
 
     // Strip leading serial number (e.g. "1. ", "01) ", "Sl 1 ")
-    let cleanLine = line.replace(/^(?:sl\.?\s*no\.?|sno\.?|item)?\s*\d+\s*[.)\-:]\s*/i, '').trim();
+    const cleanLine = line.replace(/^(?:sl\.?\s*no\.?|sno\.?|item)?\s*\d+\s*[.)\-:]\s*/i, '').trim();
 
     const nums = [...cleanLine.matchAll(LINE_ITEM_NUM_RE)].map((m) => ({
       value: Number(m[1]),

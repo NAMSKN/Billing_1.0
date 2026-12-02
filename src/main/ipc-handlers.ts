@@ -10,6 +10,7 @@ import {
   type TrustedOrigin,
 } from './ipcSecurity';
 import { DuplicateCostCentreError } from './db/costCentreRepository';
+import { nullLogger, type Logger } from './logger';
 import { parseCostCentreInput } from '@shared/domain/costCentres';
 import { parseCashEntryInput } from '@shared/domain/cashBook';
 import { AppLockError, AppLockThrottledError } from './app/appLockService';
@@ -91,9 +92,22 @@ import { randomUUID } from 'node:crypto';
  * renderer gets a uniform success/typed-error shape and never sees a raw stack
  * trace. Money crosses the boundary as decimal strings (see dto.ts).
  */
-export function registerIpcHandlers(paths: AppPaths, origin: TrustedOrigin): Application {
+export function registerIpcHandlers(
+  paths: AppPaths,
+  origin: TrustedOrigin,
+  log: Logger = nullLogger,
+): Application {
   const application = buildApplication(paths.databaseFile);
-  const handle = makeHandle(origin, () => application.appLockService.isLocked());
+  const handle = makeHandle(origin, () => application.appLockService.isLocked(), log);
+
+  // Render errors caught by the renderer's ErrorBoundary, for diagnostics.
+  handle(IpcChannel.LogRendererError, async (payload) => {
+    const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+    const message = typeof p.message === 'string' ? p.message.slice(0, 500) : 'unknown error';
+    const stack = typeof p.stack === 'string' ? p.stack.slice(0, 4000) : undefined;
+    log.error(`Renderer error: ${message}`, stack);
+    return true;
+  });
   const {
     invoiceService,
     challanService,
@@ -687,6 +701,7 @@ export function registerIpcHandlers(paths: AppPaths, origin: TrustedOrigin): App
 
     // The app must relaunch to reopen the restored database; numbering stays
     // blocked (RECONCILIATION_PENDING) until reconciled after relaunch.
+    log.info(`Database restored from ${backupDir}; relaunching for numbering reconciliation`);
     // Release the single-instance lock first so the relaunched process can take it.
     app.releaseSingleInstanceLock();
     app.relaunch();
@@ -1266,23 +1281,29 @@ type Handle = <T>(channel: string, fn: (payload: unknown) => Promise<T>) => void
  * Lock is locked, every channel except the lock screen's own. Results are
  * wrapped in an IpcResult envelope.
  */
-function makeHandle(origin: TrustedOrigin, isLocked: () => boolean): Handle {
+function makeHandle(origin: TrustedOrigin, isLocked: () => boolean, log: Logger): Handle {
   return <T>(channel: string, fn: (payload: unknown) => Promise<T>): void => {
     ipcMain.handle(channel, async (event, payload): Promise<IpcResult<T>> => {
       if (!isTrustedSenderUrl(event.senderFrame?.url, origin)) {
+        log.warn(`IPC ${channel} rejected: untrusted sender`);
         return { ok: false, error: { code: 'FORBIDDEN_SENDER', message: 'request rejected' } };
       }
       if (!isChannelAllowed(channel, isLocked())) {
         return { ok: false, error: { code: 'APP_LOCKED', message: 'The app is locked. Enter your PIN.' } };
       }
-      return runHandler(fn, payload);
+      return runHandler(channel, fn, payload, log);
     });
   };
 }
 
+/** A user closing a save/open dialog is not a failure worth logging. */
+const USER_CANCELLED = /\bcancelled$/;
+
 async function runHandler<T>(
+  channel: string,
   fn: (payload: unknown) => Promise<T>,
   payload: unknown,
+  log: Logger,
 ): Promise<IpcResult<T>> {
   try {
     const data = await fn(payload);
@@ -1292,6 +1313,7 @@ async function runHandler<T>(
       return { ok: false, error: { code: err.code, message: err.message, issues: err.issues } };
     }
     const message = err instanceof Error ? err.message : 'unexpected error';
+    if (!USER_CANCELLED.test(message)) log.error(`IPC ${channel} failed`, err);
     return { ok: false, error: { code: 'HANDLER_ERROR', message } };
   }
 }

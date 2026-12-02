@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { Button, Card, Input, Select } from '../components/ui';
-import { rupees } from '../lib/format';
+import { rupees, todayIso } from '../lib/format';
+import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
+import { fromPaise, toPaise } from '../../shared/domain/money';
 import {
   CashEntry,
+  type CashEntryRecord,
   CashLine,
   CASH_CATEGORIES,
   cashBookView,
@@ -12,6 +16,8 @@ import {
 } from '../../shared/domain/cashBook';
 
 export const CashBookScreen: React.FC = () => {
+  const toast = useToast();
+  const askConfirm = useConfirm();
   const [entries, setEntries] = useState<CashEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [search, setSearch] = useState<string>('');
@@ -21,7 +27,7 @@ export const CashBookScreen: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [formType, setFormType] = useState<'in' | 'out'>('in');
   const [formAmount, setFormAmount] = useState<string>('');
-  const [formDate, setFormDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [formDate, setFormDate] = useState<string>(() => todayIso());
   const [formName, setFormName] = useState<string>('');
   const [formCategory, setFormCategory] = useState<string>(CASH_CATEGORIES[0]);
   const [formNote, setFormNote] = useState<string>('');
@@ -33,10 +39,10 @@ export const CashBookScreen: React.FC = () => {
       const res = await window.api.cashBook.list();
       if (res.ok) {
         // Map DB rows to domain CashEntry
-        const items: CashEntry[] = (res.data || []).map((r: any) => ({
+        const items: CashEntry[] = ((res.data || []) as CashEntryRecord[]).map((r) => ({
           id: r.id,
           type: r.type,
-          amount: (r.amount_paise ?? 0) / 100,
+          amount: fromPaise(r.amount_paise ?? 0).toNumber(),
           date: r.entry_date ?? '',
           name: r.name ?? '',
           note: r.note ?? '',
@@ -54,8 +60,9 @@ export const CashBookScreen: React.FC = () => {
     loadData();
   }, []);
 
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const thisMonthStr = useMemo(() => new Date().toISOString().slice(0, 7), []);
+  // Local calendar day (toISOString would give the UTC day, i.e. yesterday before 05:30 IST).
+  const todayStr = useMemo(() => todayIso(), []);
+  const thisMonthStr = useMemo(() => todayIso().slice(0, 7), []);
 
   const cashLines: CashLine[] = useMemo(() => {
     return entries.map((e) => ({
@@ -91,7 +98,13 @@ export const CashBookScreen: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountVal = parseFloat(formAmount);
+    const amountText = formAmount.trim();
+    // Rupees with at most 2 decimals; anything finer can't be stored in paise.
+    if (!/^\d+(\.\d{1,2})?$/.test(amountText)) {
+      toast.error('Enter an amount in rupees with at most 2 decimal places');
+      return;
+    }
+    const amountVal = Number(amountText);
     const newEntry: CashEntry = {
       id: crypto.randomUUID(),
       type: formType,
@@ -105,7 +118,7 @@ export const CashBookScreen: React.FC = () => {
 
     const err = validateCashEntry(newEntry);
     if (err) {
-      alert(err);
+      toast.error(err);
       return;
     }
 
@@ -114,7 +127,7 @@ export const CashBookScreen: React.FC = () => {
       const res = await window.api.cashBook.save({
         id: newEntry.id,
         type: newEntry.type,
-        amount_paise: Math.round(newEntry.amount * 100),
+        amount_paise: toPaise(amountText),
         entry_date: newEntry.date,
         name: newEntry.name,
         note: newEntry.note,
@@ -127,9 +140,9 @@ export const CashBookScreen: React.FC = () => {
         setFormAmount('');
         setFormName('');
         setFormNote('');
-        loadData();
+        void loadData();
       } else {
-        alert(res.error.message);
+        toast.error(res.error.message);
       }
     } finally {
       setSubmitting(false);
@@ -137,12 +150,18 @@ export const CashBookScreen: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this cash entry?')) return;
+    const ok = await askConfirm({
+      title: 'Delete this cash entry?',
+      message: 'The running balance will be recalculated without it.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     const res = await window.api.cashBook.delete(id);
     if (res.ok) {
-      loadData();
+      void loadData();
     } else {
-      alert(res.error.message);
+      toast.error(res.error.message);
     }
   };
 

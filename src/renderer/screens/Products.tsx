@@ -11,11 +11,13 @@ import type {
 import { ItemType, ITEM_TYPE_LABEL, STOCK_TYPE_LABEL, tracksStock } from '@shared/domain/product';
 import { unwrap, ApiError, errorMessage } from '../lib/api';
 import { LoadError } from '../components/LoadError';
+import { useAsyncData } from '../lib/useAsyncData';
 import { rupees } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { useColumnPrefs, type ColumnDef } from '../lib/useColumnPrefs';
 import { ColumnChooser } from '../components/ColumnChooser';
 import { ProductEditor, emptyProduct } from './ProductEditor';
@@ -111,7 +113,7 @@ function productCell(
 
 export function Products() {
   const toast = useToast();
-  const [rows, setRows] = useState<ProductDto[]>([]);
+  const askConfirm = useConfirm();
   const [groups, setGroups] = useState<ProductGroupDto[]>([]);
   const [itemFilter, setItemFilter] = useState<ItemFilter>('ALL');
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
@@ -122,8 +124,6 @@ export function Products() {
   const [logging, setLogging] = useState<ProductDto | null>(null);
   const [manageGroups, setManageGroups] = useState(false);
   const [importResult, setImportResult] = useState<ProductImportPreviewDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const columns = useColumnPrefs('products', PRODUCT_COLUMNS);
 
   // A failed group list only affects the group filter, so it is reported, not blocking.
@@ -135,33 +135,38 @@ export function Products() {
     }
   };
 
-  const load = async () => {
-    const req: ProductListRequest = {
-      itemType: itemFilter === 'ALL' ? 'ALL' : (itemFilter as ItemType),
-      includeArchived: showArchived,
-      groupId: groupFilter === 'ALL' ? null : groupFilter,
-      search: query.trim() || undefined,
-    };
-    try {
-      setRows(await unwrap<ProductDto[]>(window.api.products.list(req)));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Products could not be loaded.'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Reloads on every filter or search change; only the latest response is shown.
+  const list = useAsyncData(
+    () => {
+      const req: ProductListRequest = {
+        itemType: itemFilter === 'ALL' ? 'ALL' : (itemFilter as ItemType),
+        includeArchived: showArchived,
+        groupId: groupFilter === 'ALL' ? null : groupFilter,
+        search: query.trim() || undefined,
+      };
+      return unwrap<ProductDto[]>(window.api.products.list(req));
+    },
+    [itemFilter, groupFilter, showArchived, query],
+    'Products could not be loaded.',
+  );
+  const rows = list.data ?? [];
+  const loading = list.loading;
+  const loadError = list.error;
+  const load = list.reload;
 
   useEffect(() => {
     void loadGroups();
-  }, []);
-  useEffect(() => {
-    void load();
+    // Groups load once on open; loadGroups only depends on stable toast.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemFilter, groupFilter, showArchived, query]);
+  }, []);
 
   const archive = async (p: ProductDto) => {
-    if (!window.confirm(`Archive '${p.name}'? It stays for historical documents but is hidden from new ones.`)) return;
+    const ok = await askConfirm({
+      title: `Archive ${p.name}?`,
+      message: 'It stays for historical documents but is hidden from new ones.',
+      confirmLabel: 'Archive',
+    });
+    if (!ok) return;
     await unwrap(window.api.products.archive(p.id));
     toast.info(`Archived ${p.name}`);
     void load();

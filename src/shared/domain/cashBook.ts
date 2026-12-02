@@ -56,6 +56,18 @@ export function validateCashEntry(e: Partial<CashEntry>): string {
   return '';
 }
 
+/** Row shape of the cash_entries table, as sent over IPC (amount in integer paise). */
+export interface CashEntryRecord {
+  id: string;
+  type: 'in' | 'out';
+  amount_paise: number;
+  entry_date: string;
+  name: string;
+  note: string;
+  category: string;
+  created_at: string;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const CASH_TEXT_MAX = 200;
 /** Rs 1 crore. Larger single cash entries are almost certainly typing errors. */

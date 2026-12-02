@@ -17,6 +17,7 @@ export const IpcChannel = {
   Ping: 'app:ping',
   AppInfo: 'app:info',
   ClipboardWrite: 'app:clipboardWrite',
+  LogRendererError: 'app:logRendererError',
 
   // Calculation preview (pure, no persistence) — used for live UI totals.
   CalcPreview: 'calc:preview',

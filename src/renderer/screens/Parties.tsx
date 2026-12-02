@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Plus, Users, Search, Pencil, Archive, Upload, Download, FileSpreadsheet } from 'lucide-react';
 import type {
@@ -9,12 +9,14 @@ import type {
   ImportAsDto,
 } from '@shared/partyDto';
 import { PartyType, PARTY_TYPE_LABEL } from '@shared/domain/party';
-import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { unwrap, ApiError } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { useColumnPrefs, type ColumnDef } from '../lib/useColumnPrefs';
 import { ColumnChooser } from '../components/ColumnChooser';
 import { PartyEditor, emptyParty } from './PartyEditor';
@@ -79,40 +81,39 @@ function partyCell(p: PartyDto, key: string, onEdit: () => void, onArchive: () =
 
 export function Parties() {
   const toast = useToast();
-  const [rows, setRows] = useState<PartyDto[]>([]);
+  const askConfirm = useConfirm();
   const [role, setRole] = useState<RoleFilter>('ALL');
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<PartyDto | null>(null);
   const [importResult, setImportResult] = useState<{ preview: ImportPreviewDto; importAs: ImportAsDto } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const columns = useColumnPrefs('parties', PARTY_COLUMNS);
 
-  const load = async () => {
-    const req: PartyListRequest = {
-      role: role === 'ALL' ? 'ALL' : (role as PartyType),
-      includeArchived: showArchived,
-      search: query.trim() || undefined,
-    };
-    try {
-      setRows(await unwrap<PartyDto[]>(window.api.parties.list(req)));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Customers and vendors could not be loaded.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, showArchived, query]);
+  // Reloads on every filter or search change; only the latest response is shown.
+  const list = useAsyncData(
+    () => {
+      const req: PartyListRequest = {
+        role: role === 'ALL' ? 'ALL' : (role as PartyType),
+        includeArchived: showArchived,
+        search: query.trim() || undefined,
+      };
+      return unwrap<PartyDto[]>(window.api.parties.list(req));
+    },
+    [role, showArchived, query],
+    'Customers and vendors could not be loaded.',
+  );
+  const rows = list.data ?? [];
+  const loading = list.loading;
+  const loadError = list.error;
+  const load = list.reload;
 
   const archive = async (p: PartyDto) => {
-    if (!window.confirm(`Archive '${p.company_name}'? It stays for historical records but is hidden from new documents.`))
-      return;
+    const ok = await askConfirm({
+      title: `Archive ${p.company_name}?`,
+      message: 'It stays for historical records but is hidden from new documents.',
+      confirmLabel: 'Archive',
+    });
+    if (!ok) return;
     await unwrap(window.api.parties.archive(p.id));
     toast.info(`Archived ${p.company_name}`);
     void load();

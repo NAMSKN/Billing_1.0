@@ -8,10 +8,14 @@ import {
   costCentreReport,
 } from '../../shared/domain/costCentres';
 import { costCentreSources } from '@shared/domain/invoiceReports';
+import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import type { CostCentreRecord } from '@shared/domain/costCentres';
 import type { InvoiceDto } from '@shared/dto';
 
 export const CostCentresScreen: React.FC = () => {
+  const toast = useToast();
+  const askConfirm = useConfirm();
   const [costCentres, setCostCentres] = useState<CostCentre[]>([]);
   const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -55,28 +59,26 @@ export const CostCentresScreen: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      alert('Name is required.');
+      toast.error('Name is required.');
       return;
     }
 
-    const id = crypto.randomUUID();
-    const code = formCode.trim().toUpperCase() || formName.trim().slice(0, 4).toUpperCase();
-
     setSubmitting(true);
     try {
+      // An empty code is filled in by the main process from the name.
       const res = await window.api.costCentres.save({
-        id,
+        id: crypto.randomUUID(),
         name: formName.trim(),
-        code,
+        code: formCode.trim().toUpperCase(),
         created_at: new Date().toISOString(),
       });
       if (res.ok) {
         setIsModalOpen(false);
         setFormName('');
         setFormCode('');
-        loadData();
+        void loadData();
       } else {
-        alert(res.error.message);
+        toast.error(res.error.message);
       }
     } finally {
       setSubmitting(false);
@@ -84,12 +86,17 @@ export const CostCentresScreen: React.FC = () => {
   };
 
   const handleArchive = async (id: string) => {
-    if (!confirm('Archive this cost centre?')) return;
+    const ok = await askConfirm({
+      title: 'Archive this cost centre?',
+      message: 'It stays on existing invoices and in reports, but can no longer be assigned.',
+      confirmLabel: 'Archive',
+    });
+    if (!ok) return;
     const res = await window.api.costCentres.archive(id);
     if (res.ok) {
-      loadData();
+      void loadData();
     } else {
-      alert(res.error.message);
+      toast.error(res.error.message);
     }
   };
 

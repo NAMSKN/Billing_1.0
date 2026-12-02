@@ -11,15 +11,19 @@ export function UnitSelect({
   onChange,
   disabled,
   className,
+  id,
 }: {
   value: string;
   onChange: (unit: string) => void;
   disabled?: boolean;
   className?: string;
+  /** Set by Field so its label points at this select. */
+  id?: string;
 }) {
   const isKnown = (UNIT_VALUES as readonly string[]).includes(value);
   return (
     <Select
+      id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}

@@ -17,9 +17,11 @@ import {
 import { InvoiceStatus } from '@shared/domain/enums';
 import { unwrap, ApiError } from '../lib/api';
 import { rupees, formatDate, todayIso } from '../lib/format';
+import { checkAllocations, sumAmounts } from '@shared/domain/allocationCheck';
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, Input, Select, Textarea, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 
 /**
  * Receipt / Payment voucher editor. Handles both directions:
@@ -39,6 +41,7 @@ export function PaymentEditor({
   onDone: () => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [voucher, setVoucher] = useState<PaymentDto | null>(null);
   const [parties, setParties] = useState<PartyDto[]>([]);
   const [saving, setSaving] = useState(false);
@@ -154,13 +157,13 @@ export function PaymentEditor({
 
   const confirmAllocations = async () => {
     if (!voucher) return;
-    if (
-      !window.confirm(
-        'Confirm these allocations? Confirmed allocations update the linked invoices\u2019 payment status and outstanding balance.',
-      )
-    ) {
-      return;
-    }
+    const ok = await askConfirm({
+      title: 'Confirm these allocations?',
+      message:
+        'Confirmed allocations update the linked invoices\u2019 payment status and outstanding balance.',
+      confirmLabel: 'Confirm allocations',
+    });
+    if (!ok) return;
     try {
       const saved = await persistDraft();
       if (!saved) return;
@@ -204,26 +207,24 @@ export function PaymentEditor({
     return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
   }
 
-  const confirmedTotal = voucher.allocations
-    .filter((a) => a.status === AllocationStatus.CONFIRMED)
-    .reduce((s, a) => s + Number(a.amount), 0);
+  const confirmedTotal = sumAmounts(
+    voucher.allocations
+      .filter((a) => a.status === AllocationStatus.CONFIRMED)
+      .map((a) => a.amount),
+  );
 
-  // Live total of the amounts the user has typed into the allocation grid, and
-  // whether it exceeds the voucher amount (item 5 validation surfaced in UI).
-  const enteredTotal = Object.values(alloc).reduce((s, v) => s + (Number(v) || 0), 0);
-  const voucherAmount = Number(voucher.amount) || 0;
-  const overAllocated = enteredTotal > voucherAmount + 1e-9;
-
-  // Check if any individual allocation exceeds the invoice's outstanding balance
-  const candidatesById = new Map(candidates.map((c) => [c.invoice_id, c]));
-  const hasLineExceeded = Object.entries(alloc).some(([id, amt]) => {
-    const num = Number(amt) || 0;
-    if (num <= 0) return false;
-    const cand = candidatesById.get(id);
-    return cand ? num > Number(cand.outstanding) + 1e-9 : false;
-  });
-  const hasNegativeAlloc = Object.values(alloc).some((amt) => Number(amt) < 0);
-  const canSaveAllocations = !overAllocated && !hasLineExceeded && !hasNegativeAlloc;
+  // Live, exact checks of the amounts typed into the allocation grid. The
+  // payment service applies the same rules again on save.
+  const check = checkAllocations(
+    voucher.amount,
+    alloc,
+    new Map(candidates.map((c) => [c.invoice_id, c.outstanding])),
+  );
+  const enteredTotal = check.enteredTotal;
+  const overAllocated = check.overAllocated;
+  const hasLineExceeded = check.lineExceeded;
+  const hasNegativeAlloc = check.invalidLine;
+  const canSaveAllocations = check.canSave;
 
   return (
     <div>
@@ -422,13 +423,13 @@ export function PaymentEditor({
                       overAllocated ? 'font-medium text-danger tabular-nums' : 'tabular-nums text-muted-foreground'
                     }
                   >
-                    {rupees(enteredTotal.toFixed(2))} / {rupees(voucher.amount)}
+                    {rupees(enteredTotal)} / {rupees(voucher.amount)}
                   </span>
                 </div>
                 {overAllocated && (
                   <p className="rounded-md bg-danger/10 px-2 py-1 text-xs text-danger">
                     Allocations exceed the voucher amount by{' '}
-                    {rupees((enteredTotal - voucherAmount).toFixed(2))}. Reduce an amount before
+                    {rupees(check.overBy)}. Reduce an amount before
                     saving or confirming.
                   </p>
                 )}
@@ -479,7 +480,7 @@ export function PaymentEditor({
                 <div className="mt-2 flex justify-between border-t border-border pt-2 font-medium">
                   <span>Confirmed / Amount</span>
                   <span className="tabular-nums">
-                    {rupees(confirmedTotal.toFixed(2))} / {rupees(voucher.amount)}
+                    {rupees(confirmedTotal)} / {rupees(voucher.amount)}
                   </span>
                 </div>
               </div>

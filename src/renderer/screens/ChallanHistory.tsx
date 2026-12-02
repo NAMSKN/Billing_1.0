@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { StatusBadge } from '../components/badges';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { CopyButton } from '../components/CopyButton';
 
 export function ChallanHistory({
@@ -21,6 +22,7 @@ export function ChallanHistory({
   onNew: () => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [challans, setChallans] = useState<ChallanDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -65,7 +67,13 @@ export function ChallanHistory({
   };
 
   const deleteDraft = async (c: ChallanDto) => {
-    if (!window.confirm('Delete this draft challan? This cannot be undone.')) return;
+    const ok = await askConfirm({
+      title: 'Delete draft challan?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await unwrap(window.api.challans.deleteDraft(c.id));
       toast.info('Draft deleted');

@@ -1,10 +1,11 @@
-import { forwardRef } from 'react';
+import { Children, cloneElement, forwardRef, isValidElement, useId } from 'react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
   HTMLAttributes,
+  LabelHTMLAttributes,
   ReactNode,
 } from 'react';
 import { cn } from '../lib/cn';
@@ -110,7 +111,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 Select.displayName = 'Select';
 
 // --- Label ---
-export function Label({ className, children, ...props }: HTMLAttributes<HTMLLabelElement>) {
+export function Label({ className, children, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label className={cn('mb-1.5 block text-xs font-medium text-muted-foreground', className)} {...props}>
       {children}
@@ -118,7 +119,18 @@ export function Label({ className, children, ...props }: HTMLAttributes<HTMLLabe
   );
 }
 
+type FieldControlProps = {
+  id?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
+};
+
 // --- Field (label + control + error) ---
+/**
+ * Labels a single control: the control gets an id (unless it has one), the
+ * label points at it, and an error is linked with aria-describedby and
+ * announced. With several children the label is shown but not linked.
+ */
 export function Field({
   label,
   error,
@@ -130,11 +142,28 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
+  const autoId = useId();
+  const errorId = `${autoId}-error`;
+  const single =
+    Children.count(children) === 1 && isValidElement<FieldControlProps>(children) ? children : null;
+  const controlId = single ? (single.props.id ?? autoId) : undefined;
+  const control = single
+    ? cloneElement(single, {
+        id: controlId,
+        'aria-invalid': error ? true : single.props['aria-invalid'],
+        'aria-describedby': error ? errorId : single.props['aria-describedby'],
+      })
+    : children;
+
   return (
     <div className={className}>
-      {label && <Label>{label}</Label>}
-      {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      {label && <Label htmlFor={controlId}>{label}</Label>}
+      {control}
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

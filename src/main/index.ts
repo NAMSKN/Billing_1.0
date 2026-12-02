@@ -1,4 +1,5 @@
-import { app, BrowserWindow, powerMonitor, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, powerMonitor, session, shell } from 'electron';
+import { createFileLogger, nullLogger, type Logger } from './logger';
 import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
@@ -24,6 +25,27 @@ const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const INDEX_HTML = join(__dirname, '../../dist/index.html');
 
 let mainWindow: BrowserWindow | null = null;
+/** Set to the file logger once the user-data folder is known. */
+let log: Logger = nullLogger;
+
+// Last-resort error handling for the main process. An uncaught exception
+// leaves the process in an unknown state, so log it, tell the user in plain
+// words (no stack trace), and close. Saved data is safe: every write runs in a
+// transaction. Unhandled rejections are logged; the app keeps running.
+process.on('uncaughtException', (err) => {
+  log.error('Uncaught exception in the main process', err);
+  dialog.showErrorBox(
+    'Moulder Billing has to close',
+    'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
+  );
+  app.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+  log.error('Unhandled promise rejection in the main process', reason);
+});
+app.on('render-process-gone', (_event, _contents, details) => {
+  log.error(`Renderer process gone (${details.reason}, exit code ${details.exitCode})`);
+});
 /** How often the idle time is checked; the lock can come up to this late. */
 const AUTO_LOCK_CHECK_MS = 15_000;
 
@@ -142,6 +164,8 @@ app.whenReady().then(() => {
   // The losing instance is already quitting; never open the database from it.
   if (!hasInstanceLock) return;
   const paths = getAppPaths();
+  log = createFileLogger(paths.logsDir);
+  log.info(`Moulder Billing ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`);
 
   // Apply the CSP to every response served to the renderer.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -162,7 +186,7 @@ app.whenReady().then(() => {
     indexHtmlPath: INDEX_HTML,
     caseInsensitive: process.platform === 'win32',
   };
-  const application = registerIpcHandlers(paths, trustedOrigin);
+  const application = registerIpcHandlers(paths, trustedOrigin, log);
   // After a restore, numbering issuance is blocked until reconciliation runs.
   // The trusted pre-restore high-water was captured at restore time (D-029);
   // reconcile it now so the next number never reuses one issued in the real world.
@@ -172,12 +196,10 @@ app.whenReady().then(() => {
 
   // Rolling 30-day backup: one safe online snapshot per day on startup.
   // Runs in the background; a failure must not stop the app from opening.
-  // There is no file logger yet (roadmap P1-8), so the error goes to stderr.
   new BackupService(app.getVersion(), paths.backupsDir)
     .runDailyRollingBackup(application.db, 30)
-    .catch((err: unknown) => {
-      console.error('Daily rolling backup failed:', err instanceof Error ? err.message : err);
-    });
+    .then((dir) => log.info(`Daily backup written to ${dir}`))
+    .catch((err: unknown) => log.error('Daily rolling backup failed', err));
 
   // App Lock auto-lock. Uses the system-wide idle time (no keyboard/mouse input
   // anywhere), plus Windows lock and sleep. Locked stays locked until the PIN.

@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { Button } from './ui';
 
@@ -22,6 +22,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    // Record it in the local log for diagnostics; never shown to the user.
+    void window.api
+      .logRendererError(error.message, `${error.stack ?? ''}\n${info.componentStack ?? ''}`)
+      .catch(() => undefined);
   }
 
   private retry = (): void => {

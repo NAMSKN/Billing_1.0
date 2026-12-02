@@ -26,6 +26,7 @@ import { useTheme } from './lib/theme';
 import { ToastProvider } from './components/Toast';
 import { AppLockGate, useAppLock } from './components/AppLockGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import { Dashboard } from './screens/Dashboard';
 import { Parties } from './screens/Parties';
 import { Products } from './screens/Products';
@@ -101,9 +102,11 @@ export function App() {
   return (
     <ErrorBoundary scope="The app">
       <ToastProvider>
-        <AppLockGate>
-          <Shell />
-        </AppLockGate>
+        <ConfirmProvider>
+          <AppLockGate>
+            <Shell />
+          </AppLockGate>
+        </ConfirmProvider>
       </ToastProvider>
     </ErrorBoundary>
   );
@@ -120,13 +123,19 @@ function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'dashboard' });
   const [inventoryOn, setInventoryOn] = useState(false);
 
-  // Inventory nav item appears only when the feature is toggled on.
+  // Inventory nav item appears only when the feature is toggled on. The switch
+  // lives in Settings, so re-read it on start and when entering/leaving Settings
+  // rather than on every navigation.
+  const onSettings = route.name === 'settings';
   useEffect(() => {
-    void (async () => {
-      const r = await window.api.inventory.get();
-      if (r.ok) setInventoryOn(Boolean(r.data));
-    })();
-  }, [route]);
+    let active = true;
+    void window.api.inventory.get().then((r) => {
+      if (active && r.ok) setInventoryOn(Boolean(r.data));
+    });
+    return () => {
+      active = false;
+    };
+  }, [onSettings]);
 
   // Insert Manage Stock right after Products (index of 'products' + 1).
   const nav: NavItem[] = inventoryOn
@@ -150,7 +159,7 @@ function Shell() {
           </div>
         </div>
 
-        <nav className="mt-4 flex flex-1 flex-col gap-0.5 px-3">
+        <nav aria-label="Main" className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
           {nav.map((item) => {
             const active =
               route.name === item.name ||
@@ -163,6 +172,7 @@ function Shell() {
             return (
               <button
                 key={item.name}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setRoute({ name: item.name } as Route)}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
@@ -171,7 +181,7 @@ function Shell() {
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4" aria-hidden="true" />
                 {item.label}
               </button>
             );

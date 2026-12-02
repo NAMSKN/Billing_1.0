@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IpcChannel, IpcEvent, type IpcResult } from '@shared/ipc';
+import type { CashEntryRecord } from '@shared/domain/cashBook';
+import type { CostCentreRecord } from '@shared/domain/costCentres';
 
 /**
  * Preload script. Runs in an isolated context (contextIsolation: true) with no
@@ -27,6 +29,9 @@ const api = {
   ping: () => invoke<string>(IpcChannel.Ping),
   appInfo: () => invoke(IpcChannel.AppInfo),
   clipboardWrite: (text: string) => invoke(IpcChannel.ClipboardWrite, { text }),
+  /** Writes a caught render error to the local log file (main process). */
+  logRendererError: (message: string, stack?: string) =>
+    invoke<boolean>(IpcChannel.LogRendererError, { message, stack }),
 
   calcPreview: (payload: unknown) => invoke(IpcChannel.CalcPreview, payload),
 
@@ -167,13 +172,16 @@ const api = {
     deleteBatch: (id: string) => invoke<boolean>(IpcChannel.ManufacturingDeleteBatch, id),
   },
   cashBook: {
-    list: () => invoke<any[]>(IpcChannel.CashBookList),
-    save: (entry: any) => invoke<boolean>(IpcChannel.CashBookSave, entry),
+    list: () => invoke<CashEntryRecord[]>(IpcChannel.CashBookList),
+    /** Validated again in main (parseCashEntryInput). */
+    save: (entry: CashEntryRecord) => invoke<boolean>(IpcChannel.CashBookSave, entry),
     delete: (id: string) => invoke<boolean>(IpcChannel.CashBookDelete, id),
   },
   costCentres: {
-    list: () => invoke<any[]>(IpcChannel.CostCentreList),
-    save: (centre: any) => invoke<boolean>(IpcChannel.CostCentreSave, centre),
+    list: () => invoke<CostCentreRecord[]>(IpcChannel.CostCentreList),
+    /** Validated again in main (parseCostCentreInput); an empty code is derived from the name. */
+    save: (centre: Pick<CostCentreRecord, 'id' | 'name' | 'code' | 'created_at'>) =>
+      invoke<boolean>(IpcChannel.CostCentreSave, centre),
     archive: (id: string) => invoke<boolean>(IpcChannel.CostCentreArchive, id),
   },
   appLock: {

@@ -13,6 +13,7 @@ import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import { CopyButton } from '../components/CopyButton';
 
 /** Order status badge (DRAFT/CONFIRMED/COMPLETED/CANCELLED). */
@@ -33,6 +34,7 @@ export function OrderHistory({
   onOpenInvoice?: (invoiceId: string) => void;
 }) {
   const toast = useToast();
+  const askConfirm = useConfirm();
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
@@ -68,7 +70,13 @@ export function OrderHistory({
   );
 
   const deleteDraft = async (o: OrderDto) => {
-    if (!window.confirm('Delete this draft order? This cannot be undone.')) return;
+    const ok = await askConfirm({
+      title: 'Delete draft order?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await unwrap(window.api.orders.deleteDraft(o.id));
       toast.info('Draft deleted');
