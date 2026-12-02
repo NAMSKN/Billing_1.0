@@ -1,7 +1,8 @@
 import { app, clipboard, dialog, ipcMain, net, shell } from 'electron';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { IpcChannel, type AppInfo, type IpcResult, type ValidationIssue } from '@shared/ipc';
+import { IpcChannel, type IpcResult, type ValidationIssue } from '@shared/ipc';
+import type { IpcResponse } from '@shared/ipcContract';
 import type { AppPaths } from './paths';
 import {
   isChannelAllowed,
@@ -124,8 +125,8 @@ export function registerIpcHandlers(
   const orderPdfService = new OrderPdfService();
   const paymentPdfService = new PaymentPdfService();
 
-  handle<string>(IpcChannel.Ping, async () => 'pong');
-  handle<AppInfo>(IpcChannel.AppInfo, async () => ({
+  handle(IpcChannel.Ping, async () => 'pong');
+  handle(IpcChannel.AppInfo, async () => ({
     name: app.getName(),
     version: app.getVersion(),
     dataDir: paths.dataDir,
@@ -1424,7 +1425,14 @@ class IpcThrown extends Error {
   }
 }
 
-type Handle = <T>(channel: string, fn: (payload: unknown) => Promise<T>) => void;
+/**
+ * The payload stays `unknown` (it is untrusted and validated in the handler);
+ * the return value must match the channel's response in IpcContract.
+ */
+type Handle = <C extends IpcChannel>(
+  channel: C,
+  fn: (payload: unknown) => Promise<IpcResponse<C>>,
+) => void;
 
 /**
  * Builds the handler registrar. Every handler rejects calls that do not come
@@ -1433,8 +1441,11 @@ type Handle = <T>(channel: string, fn: (payload: unknown) => Promise<T>) => void
  * wrapped in an IpcResult envelope.
  */
 function makeHandle(origin: TrustedOrigin, isLocked: () => boolean, log: Logger): Handle {
-  return <T>(channel: string, fn: (payload: unknown) => Promise<T>): void => {
-    ipcMain.handle(channel, async (event, payload): Promise<IpcResult<T>> => {
+  return <C extends IpcChannel>(
+    channel: C,
+    fn: (payload: unknown) => Promise<IpcResponse<C>>,
+  ): void => {
+    ipcMain.handle(channel, async (event, payload): Promise<IpcResult<IpcResponse<C>>> => {
       if (!isTrustedSenderUrl(event.senderFrame?.url, origin)) {
         log.warn(`IPC ${channel} rejected: untrusted sender`);
         return { ok: false, error: { code: 'FORBIDDEN_SENDER', message: 'request rejected' } };

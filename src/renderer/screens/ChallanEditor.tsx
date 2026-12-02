@@ -24,7 +24,7 @@ import {
   CHALLAN_TYPE_LABEL,
 } from '@shared/domain/challan';
 import { DiscountType, ITEM_TYPE_LABEL } from '@shared/domain/product';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, unwrapFound, ApiError } from '../lib/api';
 import { rupees, todayIso } from '../lib/format';
 import { sumAmounts } from '@shared/domain/allocationCheck';
 import { Modal } from '../components/Modal';
@@ -153,7 +153,7 @@ export function ChallanEditor({
           // merely visiting "New Challan" never leaves a blank draft behind.
           setChallan(emptyChallanDto());
         } else {
-          const c = await unwrap<ChallanDto>(window.api.challans.get(challanId));
+          const c = await unwrapFound(window.api.challans.get(challanId), 'This challan');
           setChallan(c);
           if (c.challan_date) setChallanDate(c.challan_date);
         }
@@ -273,7 +273,7 @@ export function ChallanEditor({
       return;
     }
     try {
-      const order = await unwrap<OrderDto>(window.api.orders.get(summary.id));
+      const order = await unwrapFound(window.api.orders.get(summary.id), 'The order');
       const lines: ChallanLineDto[] = order.lines.map((l) => ({
         ...newLine(),
         description: l.description,

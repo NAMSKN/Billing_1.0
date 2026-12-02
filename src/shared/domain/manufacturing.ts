@@ -27,6 +27,20 @@ export interface MaterialRequirement {
   cost: number;
 }
 
+/** A recorded production batch as sent to the renderer (decimal strings for amounts). */
+export interface ProductionBatchDto {
+  id: string;
+  productId: string;
+  productName: string;
+  unit: string;
+  quantity: string;
+  productionDate: string;
+  costRupees: string;
+  note: string;
+  materials: MaterialRequirement[];
+  createdAt: string;
+}
+
 export interface ProductionEntry {
   id: string;
   date: string;

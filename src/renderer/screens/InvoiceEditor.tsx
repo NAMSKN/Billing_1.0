@@ -37,7 +37,7 @@ import {
   INVOICE_COPY_ORDER,
 } from '@shared/domain/enums';
 import { DiscountType, ItemType, ITEM_TYPE_LABEL } from '@shared/domain/product';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, unwrapFound, ApiError } from '../lib/api';
 import { rupees, todayIso } from '../lib/format';
 import { Modal } from '../components/Modal';
 import { Badge } from '../components/ui';
@@ -140,7 +140,7 @@ export function InvoiceEditor({
           // merely visiting "New Invoice" never leaves a blank draft behind.
           setInvoice(emptyInvoiceDto(newKind));
         } else {
-          const inv = await unwrap<InvoiceDto>(window.api.invoices.get(invoiceId));
+          const inv = await unwrapFound(window.api.invoices.get(invoiceId), 'This invoice');
           setInvoice(inv);
           if (inv.invoice_date) setInvoiceDate(inv.invoice_date);
         }

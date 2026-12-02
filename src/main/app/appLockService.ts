@@ -3,6 +3,7 @@ import { pbkdf2, randomBytes, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { Clock } from './clock';
 import { systemClock } from './clock';
+import type { AppLockStatus } from '@shared/domain/appLock';
 
 const pbkdf2Async = promisify(pbkdf2);
 
@@ -16,16 +17,7 @@ const MAX_LOCKOUT_SECONDS = 15 * 60;
 /** Idle timeouts offered in Settings, in minutes. 0 = auto-lock off. */
 export const AUTO_LOCK_CHOICES: readonly number[] = [0, 1, 5, 10, 15, 30];
 
-export interface AppLockStatus {
-  enabled: boolean;
-  length: number;
-  /** Minutes of system idle time before the app locks itself; 0 = off. */
-  autoLockMinutes: number;
-  /** True when the lock is off or this app session has been unlocked. */
-  unlocked: boolean;
-  /** Seconds until another PIN attempt is accepted; 0 when not throttled. */
-  retryAfterSeconds: number;
-}
+export type { AppLockStatus };
 
 /** A wrong current PIN, or an invalid new PIN. */
 export class AppLockError extends Error {

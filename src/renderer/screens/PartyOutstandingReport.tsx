@@ -29,7 +29,7 @@ export const PartyOutstandingReportScreen: React.FC = () => {
     try {
       setLoading(true);
       const [invRes, partyRes] = await Promise.all([
-        window.api.invoices.listSummaries({}),
+        window.api.invoices.listSummaries(),
         window.api.parties.list({}),
       ]);
 

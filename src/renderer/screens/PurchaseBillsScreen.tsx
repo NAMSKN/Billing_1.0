@@ -30,7 +30,7 @@ export const PurchaseBillsScreen: React.FC<{
     try {
       setLoading(true);
       const [invRes, prodRes] = await Promise.all([
-        window.api.invoices.listSummaries({}),
+        window.api.invoices.listSummaries(),
         window.api.products.list({}),
       ]);
 

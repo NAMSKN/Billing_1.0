@@ -31,7 +31,7 @@ export const CostCentresScreen: React.FC = () => {
       setLoading(true);
       const [ccRes, invRes] = await Promise.all([
         window.api.costCentres.list(),
-        window.api.invoices.listSummaries({}),
+        window.api.invoices.listSummaries(),
       ]);
 
       if (ccRes.ok) {

@@ -11,21 +11,11 @@ import {
   buildProduction,
   type BomLine,
   type MaterialRequirement,
+  type ProductionBatchDto,
   type ProductWithBom,
 } from '@shared/domain/manufacturing';
 
-export interface ProductionBatchDto {
-  id: string;
-  productId: string;
-  productName: string;
-  unit: string;
-  quantity: string;
-  productionDate: string;
-  costRupees: string;
-  note: string;
-  materials: MaterialRequirement[];
-  createdAt: string;
-}
+export type { ProductionBatchDto } from '@shared/domain/manufacturing';
 
 export class ManufacturingService {
   constructor(

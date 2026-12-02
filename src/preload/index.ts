@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IpcChannel, IpcEvent, type IpcResult } from '@shared/ipc';
-import type { CashEntryRecord } from '@shared/domain/cashBook';
-import type { CostCentreRecord } from '@shared/domain/costCentres';
+import type { IpcRequest, IpcResponse } from '@shared/ipcContract';
 
 /**
  * Preload script. Runs in an isolated context (contextIsolation: true) with no
@@ -11,11 +10,19 @@ import type { CostCentreRecord } from '@shared/domain/costCentres';
  * The renderer can never reach ipcRenderer, require, or the filesystem
  * directly — only the named methods below. Channel names are validated against
  * the shared allow-list so a compromised renderer cannot invoke arbitrary IPC.
+ *
+ * Parameter and result types come from the shared IpcContract, so the
+ * renderer, this file and the main-process handlers agree at compile time.
  */
 
 const ALLOWED = new Set<string>(Object.values(IpcChannel));
 
-function invoke<T>(channel: string, payload?: unknown): Promise<IpcResult<T>> {
+/** Typed by IpcContract: the payload and the result data follow the channel's entry. */
+function invoke<C extends IpcChannel>(
+  channel: C,
+  ...args: IpcRequest<C> extends void ? [] : [payload: IpcRequest<C>]
+): Promise<IpcResult<IpcResponse<C>>> {
+  const payload: unknown = args[0];
   if (!ALLOWED.has(channel)) {
     return Promise.resolve({
       ok: false,
@@ -25,183 +32,185 @@ function invoke<T>(channel: string, payload?: unknown): Promise<IpcResult<T>> {
   return ipcRenderer.invoke(channel, payload);
 }
 
+/** Request type for a channel (shorthand for the method signatures below). */
+type Rq<C extends IpcChannel> = IpcRequest<C>;
+const C = IpcChannel;
+
 const api = {
-  ping: () => invoke<string>(IpcChannel.Ping),
-  appInfo: () => invoke(IpcChannel.AppInfo),
-  clipboardWrite: (text: string) => invoke(IpcChannel.ClipboardWrite, { text }),
+  ping: () => invoke(C.Ping),
+  appInfo: () => invoke(C.AppInfo),
+  clipboardWrite: (text: string) => invoke(C.ClipboardWrite, { text }),
   /** Writes a caught render error to the local log file (main process). */
   logRendererError: (message: string, stack?: string) =>
-    invoke<boolean>(IpcChannel.LogRendererError, { message, stack }),
+    invoke(C.LogRendererError, { message, stack }),
 
-  calcPreview: (payload: unknown) => invoke(IpcChannel.CalcPreview, payload),
+  calcPreview: (payload: Rq<typeof C.CalcPreview>) => invoke(C.CalcPreview, payload),
 
   company: {
-    get: () => invoke(IpcChannel.CompanyGet),
-    save: (payload: unknown) => invoke(IpcChannel.CompanySave, payload),
+    get: () => invoke(C.CompanyGet),
+    save: (payload: Rq<typeof C.CompanySave>) => invoke(C.CompanySave, payload),
   },
   settings: {
-    get: () => invoke(IpcChannel.SettingsGet),
-    save: (payload: unknown) => invoke(IpcChannel.SettingsSave, payload),
+    get: () => invoke(C.SettingsGet),
+    save: (payload: Rq<typeof C.SettingsSave>) => invoke(C.SettingsSave, payload),
   },
   customers: {
-    list: (payload?: unknown) => invoke(IpcChannel.CustomerList, payload),
-    get: (id: string) => invoke(IpcChannel.CustomerGet, id),
-    save: (payload: unknown) => invoke(IpcChannel.CustomerSave, payload),
-    archive: (id: string) => invoke(IpcChannel.CustomerArchive, id),
+    list: (payload?: Rq<typeof C.CustomerList>) => invoke(C.CustomerList, payload),
+    get: (id: string) => invoke(C.CustomerGet, id),
+    save: (payload: Rq<typeof C.CustomerSave>) => invoke(C.CustomerSave, payload),
+    archive: (id: string) => invoke(C.CustomerArchive, id),
   },
   invoices: {
-    createDraft: (payload?: unknown) => invoke(IpcChannel.InvoiceCreateDraft, payload),
-    saveDraft: (payload: unknown) => invoke(IpcChannel.InvoiceSaveDraft, payload),
-    get: (id: string) => invoke(IpcChannel.InvoiceGet, id),
-    listSummaries: (payload?: unknown) => invoke(IpcChannel.InvoiceListSummaries, payload),
-    checkReadiness: (payload: unknown) => invoke(IpcChannel.InvoiceCheckReadiness, payload),
-    finalize: (payload: unknown) => invoke(IpcChannel.InvoiceFinalize, payload),
-    cancel: (payload: unknown) => invoke(IpcChannel.InvoiceCancel, payload),
-    duplicate: (id: string) => invoke(IpcChannel.InvoiceDuplicate, id),
-    setPaymentStatus: (payload: unknown) => invoke(IpcChannel.InvoiceSetPaymentStatus, payload),
+    createDraft: () => invoke(C.InvoiceCreateDraft),
+    saveDraft: (payload: Rq<typeof C.InvoiceSaveDraft>) => invoke(C.InvoiceSaveDraft, payload),
+    get: (id: string) => invoke(C.InvoiceGet, id),
+    listSummaries: () => invoke(C.InvoiceListSummaries),
+    checkReadiness: (payload: Rq<typeof C.InvoiceCheckReadiness>) =>
+      invoke(C.InvoiceCheckReadiness, payload),
+    finalize: (payload: Rq<typeof C.InvoiceFinalize>) => invoke(C.InvoiceFinalize, payload),
+    cancel: (payload: Rq<typeof C.InvoiceCancel>) => invoke(C.InvoiceCancel, payload),
+    duplicate: (id: string) => invoke(C.InvoiceDuplicate, id),
+    setPaymentStatus: (payload: Rq<typeof C.InvoiceSetPaymentStatus>) =>
+      invoke(C.InvoiceSetPaymentStatus, payload),
     /** null untags. Works on drafts and finalized invoices. */
     setCostCentre: (id: string, costCentreId: string | null) =>
-      invoke(IpcChannel.InvoiceSetCostCentre, { id, costCentreId }),
-    deleteDraft: (id: string) => invoke(IpcChannel.InvoiceDeleteDraft, id),
+      invoke(C.InvoiceSetCostCentre, { id, costCentreId }),
+    deleteDraft: (id: string) => invoke(C.InvoiceDeleteDraft, id),
   },
   pdf: {
-    preview: (payload: unknown) => invoke(IpcChannel.PdfPreview, payload),
-    export: (payload: unknown) => invoke(IpcChannel.PdfExport, payload),
+    preview: (payload: Rq<typeof C.PdfPreview>) => invoke(C.PdfPreview, payload),
+    export: (payload: Rq<typeof C.PdfExport>) => invoke(C.PdfExport, payload),
   },
   challans: {
-    createDraft: (payload?: unknown) => invoke(IpcChannel.ChallanCreateDraft, payload),
-    saveDraft: (payload: unknown) => invoke(IpcChannel.ChallanSaveDraft, payload),
-    get: (id: string) => invoke(IpcChannel.ChallanGet, id),
-    listSummaries: (payload?: unknown) => invoke(IpcChannel.ChallanListSummaries, payload),
-    finalize: (payload: unknown) => invoke(IpcChannel.ChallanFinalize, payload),
-    cancel: (payload: unknown) => invoke(IpcChannel.ChallanCancel, payload),
-    duplicate: (id: string) => invoke(IpcChannel.ChallanDuplicate, id),
-    deleteDraft: (id: string) => invoke(IpcChannel.ChallanDeleteDraft, id),
-    pdfPreview: (id: string) => invoke(IpcChannel.ChallanPdfPreview, id),
-    pdfExport: (payload: unknown) => invoke(IpcChannel.ChallanPdfExport, payload),
+    createDraft: () => invoke(C.ChallanCreateDraft),
+    saveDraft: (payload: Rq<typeof C.ChallanSaveDraft>) => invoke(C.ChallanSaveDraft, payload),
+    get: (id: string) => invoke(C.ChallanGet, id),
+    listSummaries: () => invoke(C.ChallanListSummaries),
+    finalize: (payload: Rq<typeof C.ChallanFinalize>) => invoke(C.ChallanFinalize, payload),
+    cancel: (payload: Rq<typeof C.ChallanCancel>) => invoke(C.ChallanCancel, payload),
+    duplicate: (id: string) => invoke(C.ChallanDuplicate, id),
+    deleteDraft: (id: string) => invoke(C.ChallanDeleteDraft, id),
+    pdfPreview: (id: string) => invoke(C.ChallanPdfPreview, id),
+    pdfExport: (payload: Rq<typeof C.ChallanPdfExport>) => invoke(C.ChallanPdfExport, payload),
   },
   orders: {
-    createDraft: (payload?: unknown) => invoke(IpcChannel.OrderCreateDraft, payload),
-    saveDraft: (payload: unknown) => invoke(IpcChannel.OrderSaveDraft, payload),
-    get: (id: string) => invoke(IpcChannel.OrderGet, id),
-    listSummaries: (payload?: unknown) => invoke(IpcChannel.OrderListSummaries, payload),
-    confirm: (payload: unknown) => invoke(IpcChannel.OrderConfirm, payload),
-    complete: (id: string) => invoke(IpcChannel.OrderComplete, id),
-    cancel: (payload: unknown) => invoke(IpcChannel.OrderCancel, payload),
-    duplicate: (id: string) => invoke(IpcChannel.OrderDuplicate, id),
-    deleteDraft: (id: string) => invoke(IpcChannel.OrderDeleteDraft, id),
-    convertToInvoice: (id: string) => invoke(IpcChannel.OrderConvertToInvoice, id),
-    pdfPreview: (id: string) => invoke(IpcChannel.OrderPdfPreview, id),
-    pdfExport: (payload: unknown) => invoke(IpcChannel.OrderPdfExport, payload),
+    createDraft: () => invoke(C.OrderCreateDraft),
+    saveDraft: (payload: Rq<typeof C.OrderSaveDraft>) => invoke(C.OrderSaveDraft, payload),
+    get: (id: string) => invoke(C.OrderGet, id),
+    listSummaries: () => invoke(C.OrderListSummaries),
+    confirm: (payload: Rq<typeof C.OrderConfirm>) => invoke(C.OrderConfirm, payload),
+    complete: (id: string) => invoke(C.OrderComplete, id),
+    cancel: (payload: Rq<typeof C.OrderCancel>) => invoke(C.OrderCancel, payload),
+    duplicate: (id: string) => invoke(C.OrderDuplicate, id),
+    deleteDraft: (id: string) => invoke(C.OrderDeleteDraft, id),
+    convertToInvoice: (id: string) => invoke(C.OrderConvertToInvoice, id),
+    pdfPreview: (id: string) => invoke(C.OrderPdfPreview, id),
+    pdfExport: (payload: Rq<typeof C.OrderPdfExport>) => invoke(C.OrderPdfExport, payload),
   },
   payments: {
-    createDraft: (direction: string) => invoke(IpcChannel.PaymentCreateDraft, direction),
-    saveDraft: (payload: unknown) => invoke(IpcChannel.PaymentSaveDraft, payload),
-    get: (id: string) => invoke(IpcChannel.PaymentGet, id),
-    listSummaries: () => invoke(IpcChannel.PaymentListSummaries),
-    finalize: (payload: unknown) => invoke(IpcChannel.PaymentFinalize, payload),
-    cancel: (payload: unknown) => invoke(IpcChannel.PaymentCancel, payload),
-    deleteDraft: (id: string) => invoke(IpcChannel.PaymentDeleteDraft, id),
-    duplicate: (id: string) => invoke(IpcChannel.PaymentDuplicate, id),
-    allocatableInvoices: (id: string) => invoke(IpcChannel.PaymentAllocatableInvoices, id),
-    setDraftAllocations: (payload: unknown) => invoke(IpcChannel.PaymentSetDraftAllocations, payload),
-    confirmAllocations: (payload: unknown) => invoke(IpcChannel.PaymentConfirmAllocations, payload),
-    pdfPreview: (id: string) => invoke(IpcChannel.PaymentPdfPreview, id),
-    pdfExport: (payload: unknown) => invoke(IpcChannel.PaymentPdfExport, payload),
+    createDraft: (direction: Rq<typeof C.PaymentCreateDraft>) =>
+      invoke(C.PaymentCreateDraft, direction),
+    saveDraft: (payload: Rq<typeof C.PaymentSaveDraft>) => invoke(C.PaymentSaveDraft, payload),
+    get: (id: string) => invoke(C.PaymentGet, id),
+    listSummaries: () => invoke(C.PaymentListSummaries),
+    finalize: (payload: Rq<typeof C.PaymentFinalize>) => invoke(C.PaymentFinalize, payload),
+    cancel: (payload: Rq<typeof C.PaymentCancel>) => invoke(C.PaymentCancel, payload),
+    deleteDraft: (id: string) => invoke(C.PaymentDeleteDraft, id),
+    duplicate: (id: string) => invoke(C.PaymentDuplicate, id),
+    allocatableInvoices: (id: string) => invoke(C.PaymentAllocatableInvoices, id),
+    setDraftAllocations: (payload: Rq<typeof C.PaymentSetDraftAllocations>) =>
+      invoke(C.PaymentSetDraftAllocations, payload),
+    confirmAllocations: (payload: Rq<typeof C.PaymentConfirmAllocations>) =>
+      invoke(C.PaymentConfirmAllocations, payload),
+    pdfPreview: (id: string) => invoke(C.PaymentPdfPreview, id),
+    pdfExport: (payload: Rq<typeof C.PaymentPdfExport>) => invoke(C.PaymentPdfExport, payload),
   },
   backup: {
-    create: () => invoke(IpcChannel.BackupCreate),
+    create: () => invoke(C.BackupCreate),
     // The folder is always picked in a main-process dialog.
-    restore: () => invoke(IpcChannel.BackupRestore),
+    restore: () => invoke(C.BackupRestore),
   },
   shell: {
-    reveal: (path: string) => invoke(IpcChannel.RevealPath, { path }),
+    reveal: (path: string) => invoke(C.RevealPath, { path }),
   },
   parties: {
-    list: (payload: unknown) => invoke(IpcChannel.PartyList, payload),
-    get: (id: string) => invoke(IpcChannel.PartyGet, id),
-    save: (payload: unknown) => invoke(IpcChannel.PartySave, payload),
-    archive: (id: string) => invoke(IpcChannel.PartyArchive, id),
-    groupList: () => invoke(IpcChannel.PartyGroupList),
-    groupCreate: (name: string) => invoke(IpcChannel.PartyGroupCreate, name),
-    importPreview: (payload: unknown) => invoke(IpcChannel.PartyImportPreview, payload),
-    importCommit: (token: string) => invoke(IpcChannel.PartyImportCommit, token),
-    export: (payload: unknown) => invoke(IpcChannel.PartyExport, payload),
+    list: (payload?: Rq<typeof C.PartyList>) => invoke(C.PartyList, payload),
+    get: (id: string) => invoke(C.PartyGet, id),
+    save: (payload: Rq<typeof C.PartySave>) => invoke(C.PartySave, payload),
+    archive: (id: string) => invoke(C.PartyArchive, id),
+    groupList: () => invoke(C.PartyGroupList),
+    groupCreate: (name: string) => invoke(C.PartyGroupCreate, name),
+    importPreview: (payload: Rq<typeof C.PartyImportPreview>) =>
+      invoke(C.PartyImportPreview, payload),
+    importCommit: (token: string) => invoke(C.PartyImportCommit, token),
+    export: (payload: Rq<typeof C.PartyExport>) => invoke(C.PartyExport, payload),
   },
   products: {
-    list: (payload: unknown) => invoke(IpcChannel.ProductList, payload),
-    get: (id: string) => invoke(IpcChannel.ProductGet, id),
-    save: (payload: unknown) => invoke(IpcChannel.ProductSave, payload),
-    archive: (id: string) => invoke(IpcChannel.ProductArchive, id),
-    sellable: () => invoke(IpcChannel.ProductSellable),
-    groupList: () => invoke(IpcChannel.ProductGroupList),
-    groupCreate: (name: string) => invoke(IpcChannel.ProductGroupCreate, name),
-    groupRename: (payload: unknown) => invoke(IpcChannel.ProductGroupRename, payload),
-    groupArchive: (id: string) => invoke(IpcChannel.ProductGroupArchive, id),
-    importPreview: (payload: unknown) => invoke(IpcChannel.ProductImportPreview, payload),
-    importCommit: (token: string) => invoke(IpcChannel.ProductImportCommit, token),
-    export: (payload: unknown) => invoke(IpcChannel.ProductExport, payload),
+    list: (payload?: Rq<typeof C.ProductList>) => invoke(C.ProductList, payload),
+    get: (id: string) => invoke(C.ProductGet, id),
+    save: (payload: Rq<typeof C.ProductSave>) => invoke(C.ProductSave, payload),
+    archive: (id: string) => invoke(C.ProductArchive, id),
+    sellable: () => invoke(C.ProductSellable),
+    groupList: () => invoke(C.ProductGroupList),
+    groupCreate: (name: string) => invoke(C.ProductGroupCreate, name),
+    groupRename: (payload: Rq<typeof C.ProductGroupRename>) =>
+      invoke(C.ProductGroupRename, payload),
+    groupArchive: (id: string) => invoke(C.ProductGroupArchive, id),
+    importPreview: (payload: Rq<typeof C.ProductImportPreview>) =>
+      invoke(C.ProductImportPreview, payload),
+    importCommit: (token: string) => invoke(C.ProductImportCommit, token),
+    export: (payload: Rq<typeof C.ProductExport>) => invoke(C.ProductExport, payload),
   },
   dashboard: {
-    report: () => invoke(IpcChannel.DashboardReport),
+    report: () => invoke(C.DashboardReport),
   },
   stock: {
-    list: (payload?: unknown) => invoke(IpcChannel.StockList, payload),
-    adjust: (payload: unknown) => invoke(IpcChannel.StockAdjust, payload),
-    adjustMany: (payload: unknown) => invoke(IpcChannel.StockAdjustMany, payload),
-    log: (payload: unknown) => invoke(IpcChannel.StockLog, payload),
-    bulkExport: () => invoke(IpcChannel.StockBulkExport),
-    bulkImportPreview: () => invoke(IpcChannel.StockBulkImportPreview),
-    bulkImportCommit: (token: string) => invoke(IpcChannel.StockBulkImportCommit, token),
-    logExport: (payload: unknown) => invoke(IpcChannel.StockLogExport, payload),
+    list: () => invoke(C.StockList),
+    adjust: (payload: Rq<typeof C.StockAdjust>) => invoke(C.StockAdjust, payload),
+    adjustMany: (payload: Rq<typeof C.StockAdjustMany>) => invoke(C.StockAdjustMany, payload),
+    log: (payload: Rq<typeof C.StockLog>) => invoke(C.StockLog, payload),
+    bulkExport: () => invoke(C.StockBulkExport),
+    bulkImportPreview: () => invoke(C.StockBulkImportPreview),
+    bulkImportCommit: (token: string) => invoke(C.StockBulkImportCommit, token),
+    logExport: (payload: Rq<typeof C.StockLogExport>) => invoke(C.StockLogExport, payload),
   },
   onlineMode: {
-    get: () => invoke<{ enabled: boolean; internet: boolean }>(IpcChannel.OnlineModeGet),
-    set: (enabled: boolean) =>
-      invoke<{ enabled: boolean; internet: boolean }>(IpcChannel.OnlineModeSet, enabled),
+    get: () => invoke(C.OnlineModeGet),
+    set: (enabled: boolean) => invoke(C.OnlineModeSet, enabled),
   },
   inventory: {
-    get: () => invoke(IpcChannel.InventoryGet),
-    set: (enabled: boolean) => invoke(IpcChannel.InventorySet, enabled),
+    get: () => invoke(C.InventoryGet),
+    set: (enabled: boolean) => invoke(C.InventorySet, enabled),
   },
   manufacturing: {
-    getBom: (productId: string) => invoke<Array<{ productId: string; qty: string | number }>>(IpcChannel.ManufacturingGetBom, productId),
-    saveBom: (payload: unknown) => invoke<boolean>(IpcChannel.ManufacturingSaveBom, payload),
-    recordProduction: (payload: unknown) => invoke(IpcChannel.ManufacturingRecordProduction, payload),
-    listBatches: () => invoke(IpcChannel.ManufacturingListBatches),
-    deleteBatch: (id: string) => invoke<boolean>(IpcChannel.ManufacturingDeleteBatch, id),
+    getBom: (productId: string) => invoke(C.ManufacturingGetBom, productId),
+    saveBom: (payload: Rq<typeof C.ManufacturingSaveBom>) =>
+      invoke(C.ManufacturingSaveBom, payload),
+    recordProduction: (payload: Rq<typeof C.ManufacturingRecordProduction>) =>
+      invoke(C.ManufacturingRecordProduction, payload),
+    listBatches: () => invoke(C.ManufacturingListBatches),
+    deleteBatch: (id: string) => invoke(C.ManufacturingDeleteBatch, id),
   },
   cashBook: {
-    list: () => invoke<CashEntryRecord[]>(IpcChannel.CashBookList),
+    list: () => invoke(C.CashBookList),
     /** Validated again in main (parseCashEntryInput). */
-    save: (entry: CashEntryRecord) => invoke<boolean>(IpcChannel.CashBookSave, entry),
-    delete: (id: string) => invoke<boolean>(IpcChannel.CashBookDelete, id),
+    save: (entry: Rq<typeof C.CashBookSave>) => invoke(C.CashBookSave, entry),
+    delete: (id: string) => invoke(C.CashBookDelete, id),
   },
   costCentres: {
-    list: () => invoke<CostCentreRecord[]>(IpcChannel.CostCentreList),
+    list: () => invoke(C.CostCentreList),
     /** Validated again in main (parseCostCentreInput); an empty code is derived from the name. */
-    save: (centre: Pick<CostCentreRecord, 'id' | 'name' | 'code' | 'created_at'>) =>
-      invoke<boolean>(IpcChannel.CostCentreSave, centre),
-    archive: (id: string) => invoke<boolean>(IpcChannel.CostCentreArchive, id),
+    save: (centre: Rq<typeof C.CostCentreSave>) => invoke(C.CostCentreSave, centre),
+    archive: (id: string) => invoke(C.CostCentreArchive, id),
   },
   appLock: {
-    getStatus: () =>
-      invoke<{
-        enabled: boolean;
-        length: number;
-        autoLockMinutes: number;
-        unlocked: boolean;
-        retryAfterSeconds: number;
-      }>(
-        IpcChannel.AppLockGetStatus,
-      ),
+    getStatus: () => invoke(C.AppLockGetStatus),
     /** currentPin is required when a PIN is already set. */
-    setPin: (pin: string, currentPin?: string) =>
-      invoke<boolean>(IpcChannel.AppLockSetPin, { pin, currentPin }),
-    disable: (currentPin: string) => invoke<boolean>(IpcChannel.AppLockDisable, { currentPin }),
-    verifyPin: (pin: string) => invoke<boolean>(IpcChannel.AppLockVerifyPin, { pin }),
-    lock: () => invoke<boolean>(IpcChannel.AppLockLock),
-    setAutoLock: (minutes: number) => invoke<boolean>(IpcChannel.AppLockSetAutoLock, { minutes }),
+    setPin: (pin: string, currentPin?: string) => invoke(C.AppLockSetPin, { pin, currentPin }),
+    disable: (currentPin: string) => invoke(C.AppLockDisable, { currentPin }),
+    verifyPin: (pin: string) => invoke(C.AppLockVerifyPin, { pin }),
+    lock: () => invoke(C.AppLockLock),
+    setAutoLock: (minutes: number) => invoke(C.AppLockSetAutoLock, { minutes }),
     /**
      * Called when main locks the app by itself. The callback gets no arguments
      * (the IPC event object is never exposed). Returns an unsubscribe function.

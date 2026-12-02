@@ -29,7 +29,7 @@ import {
   orderPartyIsVendor,
 } from '@shared/domain/order';
 import { DiscountType } from '@shared/domain/product';
-import { unwrap, ApiError } from '../lib/api';
+import { unwrap, unwrapFound, ApiError } from '../lib/api';
 import { rupees, todayIso } from '../lib/format';
 import { sumAmounts } from '@shared/domain/allocationCheck';
 import { Modal } from '../components/Modal';
@@ -161,7 +161,7 @@ export function OrderEditor({
           setTaxConfig(settings.tax);
           setOrder(emptyOrderDto(type));
         } else {
-          const o = await unwrap<OrderDto>(window.api.orders.get(orderId));
+          const o = await unwrapFound(window.api.orders.get(orderId), 'This order');
           const role = orderPartyIsVendor(o.order_type) ? 'VENDOR' : 'CUSTOMER';
           const [pty, company, settings] = await Promise.all([
             unwrap<PartyDto[]>(window.api.parties.list({ role, includeArchived: false })),
