@@ -1122,23 +1122,18 @@ Business calculation logic must stay outside these components.
 
 ---
 
-# 39. ReportLab / Layout-Specific Guidance
+# 39. PDFKit / Layout-Specific Guidance
 
-The implementation is expected to use ReportLab.
+The implementation uses PDFKit in the Electron main process (`src/main/pdf/`; DECISIONS D-038). (This section originally described ReportLab for the earlier Python build.)
 
-Prefer layout primitives that support natural flow and pagination, such as:
+PDFKit has no flowable layout engine, so keep layout in small shared helpers (`src/main/pdf/pdfLayout.ts`) that provide natural flow and pagination:
 
-- `BaseDocTemplate`
-- `PageTemplate`
-- `Frame`
-- `Paragraph`
-- `Table`
-- `TableStyle`
-- `KeepTogether`
-- `PageBreak`
-- `KeepInFrame` where appropriate
+- measure text height before drawing (`doc.heightOfString`) and wrap within column widths
+- check remaining space and start a new page when a block won't fit (`ensureSpace`)
+- keep a table row, or a totals block, together on one page
+- draw headers and footers on every page after content is laid out (`bufferPages` + `drawFooters`)
 
-Avoid a giant canvas routine with manually hard-coded `y` coordinates for every field.
+Avoid a giant routine with manually hard-coded `y` coordinates for every field.
 
 Absolute positioning is acceptable for small stable elements such as:
 

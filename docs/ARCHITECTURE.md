@@ -80,16 +80,17 @@ Mobile application
 3. Kiro Boundary
 Kiro is the development environment and AI-assisted engineering tool used to build the project.
 Kiro is not the runtime framework of the billing application.
-The actual application runtime is:
+The actual application runtime is (DECISIONS D-038):
 ```text
-Python
+Electron (main process: Node.js + TypeScript)
   +
-PySide6
+React renderer (TypeScript, sandboxed, no Node access)
   +
-SQLite
+SQLite (better-sqlite3, main process only)
   +
-ReportLab
+PDFKit (main process)
 ```
+> **Note on this document's history.** Version 2.0 of this document was written for an earlier Python / PySide6 / ReportLab implementation, which has been removed. The layers, rules and boundaries below are unchanged and apply to the Electron build. Where a section names Python files or libraries, section 7a gives the current equivalent.
 Kiro is used for:
 ```text
 Requirements
@@ -113,7 +114,7 @@ The `.kiro/` directory contains development guidance and specifications. It must
 │                                                            │
 │  ┌──────────────────────────────────────────────────────┐  │
 │  │                  Presentation Layer                  │  │
-│  │                    PySide6 UI                        │  │
+│  │      React UI (Electron renderer) ── IPC ──▶ main    │  │
 │  │                                                      │  │
 │  │ Dashboard | Customers | Invoice | History | Settings│  │
 │  └──────────────────────────┬───────────────────────────┘  │
@@ -183,7 +184,7 @@ Domain
 
 Infrastructure → implements domain/application interfaces
 ```
-The domain must not depend on PySide6, SQLite, ReportLab, or OS-specific APIs.
+The domain (`src/shared/domain`) must not depend on Electron, React, SQLite, PDFKit, Node I/O, or OS-specific APIs.
 ---
 6. Main Architectural Rule
 The UI is an adapter, not the business layer.
@@ -217,56 +218,69 @@ OS-specific printer logic
 ---
 7. Runtime Technology
 Concern	Technology
-Language	Python
-Desktop UI	PySide6
-Local database	SQLite
-Validation	Pydantic where useful
-PDF	ReportLab
+Language	TypeScript (strict)
+Desktop shell	Electron (Windows-first)
+Desktop UI	React in the Electron renderer, Tailwind CSS
+Process boundary	contextBridge preload (`window.api`) with allow-listed IPC channels
+Local database	SQLite via better-sqlite3 (main process only)
+Validation	Domain validators in `src/shared/domain`; IPC payload parsers in main
+PDF	PDFKit with bundled Noto Sans fonts
 QR	qrcode
-Image handling	Pillow
-Amount-to-words	num2words
-Money arithmetic	Decimal
-Tests	pytest
-Lint	Ruff
-Type checking	mypy
-Packaging	PyInstaller or equivalent
+Spreadsheets	xlsx (Excel import/export)
+OCR	tesseract.js with bundled language data (offline)
+Amount-to-words	`src/shared/domain/amountWords.ts`
+Money arithmetic	decimal.js (`Money`, ROUND_HALF_UP)
+Tests	Vitest
+Lint	ESLint (@typescript-eslint, react-hooks)
+Type checking	tsc --noEmit
+Build	Vite (+ vite-plugin-electron)
+Packaging	electron-builder (NSIS installer, x64)
 Dependencies must be added only when they support a real requirement.
 Do not add infrastructure for hypothetical future needs.
+
+7a. Current Code Map
+Earlier sections of this document (and some feature docs) name Python modules. Their current equivalents:
+Concept	Current location
+Domain models, enums	`src/shared/domain/models.ts`, `enums.ts`, `party.ts`, `product.ts`, `order.ts`, `challan.ts`, `payment.ts`
+Money and rounding	`src/shared/domain/money.ts`
+Calculation engine	`src/shared/domain/calculation.ts`
+Validation rules	`src/shared/domain/validation.ts`, `partyValidation.ts`, `productValidation.ts`
+Numbering rules	`src/shared/domain/numbering.ts`; service `src/main/app/numberingService.ts`
+GST returns	`src/shared/domain/gst/` (`gstr1Builder.ts`, `gstr2bBooks.ts`, `gstr3b.ts`)
+Repository ports	`src/shared/domain/repositories.ts`
+Application services	`src/main/app/*Service.ts`; transactions `unitOfWork.ts`
+Composition root (bootstrap)	`src/main/app/composition.ts`
+SQLite connection, migrations	`src/main/db/connection.ts`, `migrations.ts`
+Repositories	`src/main/db/*Repository.ts`; conversions `mappers.ts`, `serialization.ts`
+PDF service and renderer	`src/main/pdf/` (`pdfService.ts`, `renderDto.ts`, `renderer.ts`)
+Backup and restore	`src/main/backup/backupService.ts`, `src/main/app/reconciliationService.ts`
+Paths	`src/main/paths.ts`
+IPC contract and handlers	`src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc-handlers.ts`, `src/main/ipcSecurity.ts`
+UI shell and screens	`src/renderer/App.tsx`, `src/renderer/screens/`, `src/renderer/components/`
+App Lock	`src/main/app/appLockService.ts`, `src/renderer/components/AppLockGate.tsx`
 ---
 8. Domain Layer
 Location:
 ```text
-src/domain/
+src/shared/domain/
 ```
-The domain layer contains concepts and rules that are independent of the desktop framework and database.
-Recommended structure:
+The domain layer contains concepts and rules that are independent of the desktop framework and database. It is shared by the main process and the renderer, so it must stay pure.
+Current structure (main files):
 ```text
-src/domain/
-├── models/
-│   ├── company.py
-│   ├── customer.py
-│   ├── invoice.py
-│   ├── invoice_line.py
-│   ├── invoice_totals.py
-│   └── tax_summary.py
-│
-├── enums/
-│   ├── invoice_status.py
-│   ├── payment_status.py
-│   └── tax_type.py
-│
-├── rules/
-│   ├── calculations.py
-│   ├── tax_rules.py
-│   ├── numbering_rules.py
-│   ├── validation_rules.py
-│   └── invoice_lifecycle.py
-│
-└── repositories/
-    ├── company_repository.py
-    ├── customer_repository.py
-    ├── invoice_repository.py
-    └── sequence_repository.py
+src/shared/domain/
+├── models.ts            company, customer, invoice, line, totals, tax summary, snapshot
+├── enums.ts             invoice kind/status, payment status, tax type
+├── money.ts             Money (decimal.js), quantize/round helpers, paise conversions
+├── calculation.ts       line, discount, tax, grouping, totals, round-off
+├── validation.ts        draft vs finalization rules
+├── numbering.ts         number formatting and financial-year rules
+├── amountWords.ts
+├── repositories.ts      repository ports (interfaces)
+├── party.ts, product.ts, order.ts, challan.ts, payment.ts, units.ts, indiaStates.ts
+├── gst/                 GSTR-1, GSTR-2B, GSTR-3B builders
+├── invoiceReports.ts    report aggregates (Decimal)
+├── manufacturing.ts, cashBook.ts, costCentres.ts, partyOutstanding.ts, purchaseOcr.ts
+└── fixtures/golden.ts   golden invoices 043 and 089
 ```
 ---
 9. Draft and Finalized Models
@@ -703,26 +717,25 @@ SettingsRepository
 ```
 Application services depend on these interfaces.
 SQLite implements them.
-Example:
+Ports:
 ```text
-src/domain/repositories/
-├── company_repository.py
-├── customer_repository.py
-├── invoice_repository.py
-├── sequence_repository.py
-└── settings_repository.py
+src/shared/domain/repositories.ts     CompanyRepository, CustomerRepository, InvoiceRepository,
+                                      SequenceRepository, SettingsRepository, ...
 ```
 Implementation:
 ```text
-src/infrastructure/database/
-├── sqlite_connection.py
-├── transaction.py
-├── migrations/
-├── company_repository.py
-├── customer_repository.py
-├── invoice_repository.py
-├── sequence_repository.py
-└── settings_repository.py
+src/main/db/
+├── connection.ts            connect(file) / connectMemory()
+├── migrations.ts            numbered, append-only migrations
+├── mappers.ts               UUID, paise, millis, hundredths conversions
+├── serialization.ts         snapshot (de)serialization
+├── companyRepository.ts
+├── customerRepository.ts
+├── invoiceRepository.ts
+├── sequenceRepository.ts
+├── settingsRepository.ts
+└── ... (party, product, order, challan, payment, stock, cash book, cost centre)
+src/main/app/unitOfWork.ts   withImmediateTransaction (BEGIN IMMEDIATE)
 ```
 ---
 28. SQLite Architecture
@@ -883,7 +896,7 @@ PDFService
       ↓
 InvoiceRenderer
       ↓
-ReportLab
+PDFKit
       ↓
 PDF
 ```
@@ -947,8 +960,8 @@ User-controlled strings may contain:
 <
 >
 ```
-Do not insert raw user text into ReportLab markup.
-Escape text before using paragraph markup.
+Pass user text to PDFKit as plain text (`doc.text`), never through any markup or rich-text parser.
+If markup is ever introduced, escape user text before using it.
 The PDF font set must support:
 ₹
 ×
@@ -1018,7 +1031,7 @@ PDF
  ├── Export
  └── Print
 ```
-Do not create a separate HTML/UI version of the invoice for preview if the actual output is the ReportLab PDF.
+Do not create a separate HTML/UI version of the invoice for preview if the actual output is the PDFKit PDF. (The thermal receipt is a separate document format, built from the same finalized snapshot.)
 ---
 43. Printing Architecture
 Printing is an infrastructure concern.
@@ -1180,9 +1193,10 @@ Current template configuration
 ---
 51. Application Composition Root
 Use one composition root.
-Suggested:
+Current:
 ```text
-src/bootstrap.py
+src/main/app/composition.ts   buildApplication(databaseFile) / buildApplicationFromDb(db)
+src/main/index.ts             resolves paths, builds the application, registers IPC, opens the window
 ```
 Responsibilities:
 Resolve paths
@@ -1191,47 +1205,34 @@ Run migrations
 Create repositories
 Create domain/application services
 Create infrastructure adapters
-Create UI dependencies
+Register IPC handlers (the renderer's only way in)
 Conceptually:
 ```text
-SQLiteConnection
+SQLite connection
        ↓
 Repositories
        ↓
 Services
        ↓
-Controllers / Models
-       ↓
-PySide6 UI
+IPC handlers (validate, gate)  ── preload window.api ──▶  React screens
 ```
-No random service construction from individual widgets.
+No random service construction from individual handlers or screens.
 ---
 52. UI Architecture
-Use PySide6 Model/View patterns for lists and tables.
-Suggested modules:
+React function components in the Electron renderer. Screens get data only through `window.api` and show the engine's results; they never calculate money or run SQL.
+Current modules:
 ```text
-src/ui/
-├── main_window.py
-│
-├── dashboard/
-├── customers/
-│   ├── customer_list.py
-│   └── customer_form.py
-│
-├── invoices/
-│   ├── invoice_list.py
-│   ├── invoice_form.py
-│   └── invoice_preview.py
-│
-├── settings/
-│   └── settings_window.py
-│
-└── common/
-    ├── dialogs.py
-    ├── validation.py
-    └── widgets.py
+src/renderer/
+├── App.tsx                 shell, sidebar navigation, in-memory routes, error boundaries
+├── screens/                Dashboard, Invoice/Challan/Order/Payment history and editors,
+│                           Parties, Products, ManageStock, GSTReturns, PurchaseBills,
+│                           CashBook, CostCentres, PartyOutstandingReport, Manufacturing, Settings
+├── components/             ui.tsx kit, Modal, Toast, ErrorBoundary, LoadError, AppLockGate,
+│                           ThermalReceiptModal, ColumnChooser, StateSelect, UnitSelect
+└── lib/                    api.ts (unwrap, errorMessage), format.ts (display only),
+                            invoiceDraft.ts, thermalReceipt.ts, onlineMode.ts, theme.ts
 ```
-Avoid a giant `MainWindow` containing the entire application.
+Avoid giant screen components; split large editors into sections and hooks (roadmap P2-1).
 ---
 53. Invoice UI State
 The invoice form should explicitly distinguish:
@@ -1296,7 +1297,7 @@ UI converts these to business-friendly messages.
 Domain/application services must not display UI dialogs directly.
 ---
 56. Logging
-Use standard Python logging.
+Log from the main process to local files in the `logs` folder of the user-data directory (`src/main/paths.ts`). A file logger is not implemented yet (roadmap P1-8); until then only startup-backup failures are written to stderr.
 Log:
 Startup/shutdown
 Migration errors
@@ -1309,7 +1310,8 @@ Do not log:
 Unnecessary customer personal information
 Sensitive payment credentials
 Full invoice contents unless intentionally required for diagnostics
-Normalize paths when configuring handlers so repeated logger setup does not create duplicate handlers.
+Never log PINs or PIN hashes.
+Create the logger once in the main process so repeated setup does not open duplicate log files.
 ---
 57. Threading Rules
 Most local database operations may remain synchronous.
@@ -1318,13 +1320,13 @@ PDF generation for unusually large invoices
 Backup
 Restore
 Large file operations
-These may use worker threads.
+These may move to a worker (Node `worker_threads` or an Electron utility process) if measurement shows they block.
 Rule:
-> Never block the PySide6 UI thread with a noticeably long-running operation.
+> The renderer never blocks on the database: all data access is async IPC. `better-sqlite3` is synchronous inside the main process, so a long query or import blocks every IPC call until it finishes; keep such operations short or move them off the main process.
 If SQLite access occurs from a worker:
-Use a connection created for that worker.
-Respect SQLite thread-affinity rules.
-Do not globally disable thread checks as a shortcut.
+Use a connection opened by that worker.
+Keep one writer; rely on SQLite locking and `BEGIN IMMEDIATE`.
+CPU-heavy hashing (App Lock PBKDF2) uses the async crypto API so it runs off the main thread.
 ---
 58. Backup and Worker Interaction
 Before backup/restore:
@@ -1529,8 +1531,8 @@ An application update must not delete invoice data.
 66. Reproducible Build
 Packaging configuration should be committed to source control.
 The build should define:
-Python version
-Dependency versions/ranges
+Node.js and Electron versions
+Dependency versions/ranges (package-lock.json)
 Application version
 Bundled assets
 Entry point
@@ -1640,44 +1642,27 @@ invoice-generator/
 │           └── ACCEPTANCE_E2E.md
 │
 ├── src/
-│   ├── main.py
-│   ├── bootstrap.py
-│   │
-│   ├── domain/
-│   │   ├── models/
-│   │   ├── enums/
-│   │   ├── rules/
-│   │   └── repositories/
-│   │
-│   ├── application/
-│   │   ├── services/
-│   │   ├── dto/
-│   │   └── errors/
-│   │
-│   ├── infrastructure/
-│   │   ├── database/
-│   │   │   └── migrations/
-│   │   ├── pdf/
-│   │   ├── printing/
+│   ├── main/                 Electron main process
+│   │   ├── index.ts          entry: window, CSP, single-instance, auto-lock
+│   │   ├── ipc-handlers.ts   IPC handlers (validated, gated)
+│   │   ├── ipcSecurity.ts    sender check, App Lock gate, path checks
+│   │   ├── paths.ts
+│   │   ├── app/              services, composition root, unit of work
+│   │   ├── db/               connection, migrations, repositories
+│   │   ├── pdf/              PDF services, render DTOs, PDFKit renderers, fonts
 │   │   ├── backup/
-│   │   └── filesystem/
-│   │
-│   └── ui/
-│       ├── dashboard/
-│       ├── customers/
-│       ├── invoices/
-│       ├── settings/
-│       └── common/
+│   │   ├── party/, product/  Excel import/export
+│   ├── preload/index.ts      window.api (allow-listed channels)
+│   ├── renderer/             React UI (screens, components, lib)
+│   └── shared/               IPC contract, DTOs, pure domain (shared/domain)
 │
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── recovery/
-│   └── fixtures/
+│   Tests sit beside the code as *.test.ts (Vitest).
 │
-├── assets/
+├── public/tesseract/         bundled OCR worker, core and language data
+├── build/icons/
+├── scripts/                  build helpers (copy-assets.mjs, make_icon.py)
 ├── docs/
-├── pyproject.toml
+├── package.json, vite.config.ts, vitest.config.ts, tsconfig.*.json, .eslintrc.cjs
 ├── README.md
 └── .gitignore
 ```
@@ -1687,25 +1672,14 @@ Significant decisions should be recorded separately in:
 ```text
 docs/DECISIONS.md
 ```
-Examples:
+Examples (see `docs/DECISIONS.md` for the actual numbered records):
 ```text
-ADR-001
-PySide6 chosen for desktop UI
-
-ADR-002
-SQLite chosen for local persistence
-
-ADR-003
-Decimal chosen for money calculations
-
-ADR-004
-Finalized invoices are immutable
-
-ADR-005
-ReportLab chosen for deterministic PDF rendering
-
-ADR-006
-Windows is the first release platform
+D-038  Electron + React + TypeScript runtime stack (supersedes D-002)
+D-004  Decimal for money, integer paise in SQLite
+D-010  Finalized invoices are immutable
+D-011  PDF renderer never queries the database
+D-001  Windows is the first release platform
+D-036  Opt-in online mode for internet features
 ```
 This prevents AI agents from repeatedly revisiting settled decisions.
 ---
@@ -1733,10 +1707,10 @@ Kiro should always be reminded of these project constraints:
 3. No backend server.
 4. No REST API.
 5. No remote database.
-6. PySide6 UI.
-7. SQLite persistence.
-8. ReportLab PDF.
-9. Decimal for money.
+6. Electron + React UI; renderer reaches data only through allow-listed IPC.
+7. SQLite persistence (better-sqlite3, main process).
+8. PDFKit PDF.
+9. Decimal (decimal.js) for money.
 10. UI contains no SQL.
 11. UI contains no business calculations.
 12. PDF renderer contains no business calculations.
@@ -1879,12 +1853,12 @@ The final target is:
           Development / AI Tool
                     │
                     ▼
-             Python Desktop App
+            Electron Desktop App
                     │
         ┌───────────┴───────────┐
         │                       │
         ▼                       ▼
-     PySide6              Application Services
+  React renderer ──IPC──▶ Application Services
                                 │
                     ┌───────────┴───────────┐
                     │                       │
@@ -1895,7 +1869,7 @@ The final target is:
                     │                │      │       │
                     ▼                ▼      ▼       ▼
              Decimal GST          SQLite  PDF     Printer
-                Engine              │    ReportLab   OS
+                Engine              │    PDFKit      OS
                                     │
                                     ▼
                               Local Files

@@ -62,17 +62,16 @@ transaction system.
 Layered like `vendor_customer`, dependencies pointing inward:
 
 ```
-product_service/
-  domain/         models.py, rules.py, repositories.py (ports)
-  application/    dto.py, errors.py, product_service.py, product_group_service.py
-  infrastructure/db/  mappers.py, sqlite_product_repository.py,
-                      sqlite_product_group_repository.py
-  ui/             product_controller.py, product_editor_dialog.py,
-                  product_list_screen.py, product_group_dialog.py
+src/shared/domain/   product.ts, productValidation.ts, repositories.ts (ports)
+src/shared/          productDto.ts
+src/main/app/        productService.ts, productGroupService.ts, productDtoMappers.ts
+src/main/db/         productRepository.ts, productGroupRepository.ts
+src/main/product/    excelImport.ts, excelExport.ts, stockExcel.ts
+src/renderer/screens/ Products.tsx, ProductEditor.tsx, ProductView.tsx
 ```
 
-- Schema: migration `0004_products.sql` (`products`, `product_groups`).
-- Wired in `invoice_generator/bootstrap.py`; screen registered in
-  `invoice_generator/ui/main_window.py` as **Products / Services**.
+- Schema: products and product groups migration in `src/main/db/migrations.ts`.
+- Wired in `src/main/app/composition.ts`; screen reached from the
+  **Products / Services** sidebar item in `src/renderer/App.tsx`.
 - Money is `Decimal` in the domain, integer paise in SQLite (DECISIONS D-004).
   UUID4 ids (D-023), canonical lowercase TEXT (D-024).

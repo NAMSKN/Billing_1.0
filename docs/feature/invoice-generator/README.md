@@ -15,8 +15,8 @@ The **Invoice Generator** is the central feature of the Billing desktop applicat
 - **Lifecycle Management:** Draft creation, item addition, editing, finalization, numbering allocation, cancellation, and duplication.
 - **GST & Financial Correctness:** Automatic intra-state (CGST + SGST) and inter-state (IGST) calculation with exact integer-paise precision and round-off.
 - **Machining Technical Specifications:** Structured capture of mould numbers, machining operations, dimensions, units, and rates without cramming into free-text fields.
-- **Deterministic PDF Generation:** Clean, professional A4 PDF rendering built using ReportLab with exact printable margins and optional UPI payment QR code.
-- **Print & Spool Pipeline:** Direct Windows printing via system spooler without external browser dependencies.
+- **Deterministic PDF Generation:** Clean, professional A4 PDF rendering built using PDFKit (Electron main process) with exact printable margins and optional UPI payment QR code.
+- **Preview & Print:** The PDF opens in the default Windows PDF viewer for preview and printing; thermal receipts print through the Windows print dialog. No browser or internet needed.
 - **Historical Immutability:** Finalized invoices are cryptographically snapshotted and strictly immutable upon reprint.
 
 ---

@@ -16,6 +16,8 @@
 
 ### D-002: Runtime stack is Python + PySide6 + SQLite + ReportLab
 
+> **Superseded by D-038.** The application is now Electron + React + TypeScript; this entry is kept as history.
+
 - **Decision:** Application language is Python. UI is PySide6. Local persistence is SQLite. PDF generation is ReportLab. Supporting local libraries: qrcode (UPI QR), Pillow (images), num2words (amount in words). Testing with pytest; quality with Ruff and mypy.
 - **Rationale:** Mature, offline-capable, deterministic desktop stack. ReportLab gives programmatic, reproducible A4 layout. SQLite is embedded, transactional, and needs no server.
 - **Consequences:** No web/server/cloud stack (D-014). Kiro is the development environment only, never the runtime. Dependencies are pinned with lower bounds in `pyproject.toml` and must not require internet at runtime.
@@ -27,6 +29,8 @@
 - **Consequences:** Specs must never describe a "Kiro runtime," Kiro widgets, or Kiro services as part of the application.
 
 ### D-004: Decimal in Python, integer minor units (paise) in SQLite
+
+> **Still in force under D-038:** "Python `Decimal`" now means `decimal.js` (`Money` in `src/shared/domain/money.ts`); integer paise in SQLite is unchanged.
 
 - **Decision:** All monetary values use Python `Decimal` in the domain/calculation layer. Money is persisted losslessly in SQLite as **integer paise** (INTEGER columns), not REAL and not text-formatted currency. Conversion happens at the repository boundary only.
 - **Rationale:** Binary floating point is unsafe for money. SQLite `REAL` is IEEE-754 and would lose precision. Integer paise is exact, sortable, and simple to sum.
@@ -73,6 +77,8 @@
 
 ### D-011: PDF renderer never queries the database
 
+> **Still in force under D-038:** the renderer is now PDFKit (`src/main/pdf`) instead of ReportLab; the rule is unchanged.
+
 - **Decision:** The flow is: stored invoice → application/service layer builds an immutable render DTO/view model → ReportLab renderer → PDF. The renderer performs no DB access and no accounting recalculation.
 - **Rationale:** One calculation source of truth (D-006); prevents UI/PDF divergence; keeps rendering unit-testable.
 - **Consequences:** A render DTO type is required. Everything needed to draw the page (including formatted strings and asset references) is prepared before rendering.
@@ -84,6 +90,8 @@
 - **Consequences:** Numbering config, FY rollover, prefix changes, retries, and failure behavior are specified. Finalized numbers are never reused; cancellation does not release a number (D-016).
 
 ### D-013: Windows desktop packaging with user-data separation
+
+> **Still in force under D-038:** packaging is now electron-builder (NSIS) and paths come from `src/main/paths.ts` (Electron `app.getPath('userData')`); the data separation rule is unchanged.
 
 - **Decision:** Ship as a Windows executable (PyInstaller or equivalent). User data (database, backups, exports, assets, logs) lives in the per-user application data directory, separate from the install directory.
 - **Rationale:** Upgrades must never destroy invoices; installers replace program files, not data.
@@ -249,3 +257,8 @@
 - **Decision:** An invoice may be tagged with one cost centre (`invoices.cost_centre_id`, migration 0018) for the Cost Centres profitability report. The tag is set in the invoice editor; on drafts it saves with the draft, and on finalized invoices it can be changed through `invoice:setCostCentre`. Cancelled invoices can't be retagged; archived cost centres can't be newly assigned but existing tags remain.
 - **Rationale:** Tagging is needed for per-machine / per-project profitability, and historical (already finalized) invoices must be taggable too.
 - **Consistency with D-010:** The tag is not printed and is not part of the finalized snapshot, so changing it does not alter the invoice record's number, dates, parties, lines, taxes or totals (same treatment as payment status).
+
+### D-038: Runtime stack is Electron + React + TypeScript (supersedes D-002)
+- **Decision:** The application is an Electron desktop app written in TypeScript (strict). The UI is React in a sandboxed renderer (Tailwind CSS); the main process owns SQLite (`better-sqlite3`), PDF generation (PDFKit), backups, and the file system. Money uses `decimal.js` in the domain and integer paise in SQLite. Tests use Vitest; quality uses ESLint and `tsc`; packaging uses electron-builder (NSIS, Windows x64). The earlier Python / PySide6 / ReportLab implementation has been removed; only `scripts/make_icon.py` (an icon build helper) remains.
+- **Rationale:** This is the codebase that exists and ships. The decisions and rules written for the Python version (D-004 money, D-006 single engine, D-010 immutability, D-011 renderer boundary, D-012 numbering, D-013 user-data paths, D-018/D-029 backup and restore, D-023 to D-028 identity and transactions) carry over unchanged in meaning.
+- **Consequences:** The renderer reaches data only through allow-listed IPC (`src/preload/index.ts`), and the main process validates every payload and enforces sender checks and App Lock (`src/main/ipcSecurity.ts`). Steering rules in `.kiro/steering/` and `docs/ARCHITECTURE.md` describe this stack. Documents that still name Python modules or files describe the earlier implementation and are marked as such.

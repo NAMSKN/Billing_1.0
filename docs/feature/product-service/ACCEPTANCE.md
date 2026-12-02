@@ -1,5 +1,7 @@
 # Product / Service Master — Acceptance
 
+> **Historical record (DECISIONS D-038).** The quality-gate results below (pytest, ruff, mypy, PyInstaller) were recorded with the earlier Python build. The current product tests are Vitest suites: `src/shared/domain/product.test.ts`, `src/main/app/product.test.ts`, `src/main/db/product-persistence.test.ts`, `src/main/product/excel.test.ts` and `stockExcel.test.ts`; run them with `npm test`.
+
 ## Automated (all PASS)
 
 Quality gates on this machine:

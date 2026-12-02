@@ -113,6 +113,8 @@
 - **Blocks:** PrintService adapter implementation choice.
 - **Safe interim:** Prove the simplest reliable path (open in default viewer + OS print) during the spike; choose based on evidence, not assumption.
 
+- **Current implementation (Electron, D-038):** preview writes the PDF to the `previews` folder and opens it in the default viewer with Electron `shell.openPath` (`PdfPreview` handler in `src/main/ipc-handlers.ts`); printing is done from that viewer. Thermal receipts print through the Windows print dialog (`window.print`, receipt-only print CSS). The spike notes below were run with the earlier Python build and are kept as evidence for the approach.
+
 - **Spike notes — preview/open (Task 29):**
   - **Approach chosen:** open/preview via `os.startfile(path)` on Windows, which launches the PDF in the user's associated default viewer. No extra dependency required. The opener is injectable so the code path is unit-testable without launching a GUI.
   - **Evidence:** `python -m spikes.windows_preview` was run on the target Windows machine against `spikes/out/sample_invoice.pdf`; the call returned exit code `0` with no exception, i.e. the default-viewer launch succeeded. (GUI rendering itself cannot be asserted in CI.)
@@ -129,7 +131,7 @@
 
 The Receipt/Payment voucher feature (DECISIONS D-032) is implemented with standalone vouchers, multi-invoice allocation, and confirmed-allocation-derived invoice status. A few sub-features seen in comparable hosted tools are intentionally deferred and remain open:
 
-- **Share via Email / SMS:** deferred. The app is offline-first (no network calls anywhere), so sending a voucher by email/SMS conflicts with a core product invariant. If ever added, it must be an explicit, user-initiated action outside the offline core.
+- **Share via Email / SMS:** deferred. The app is offline-first, so sending a voucher by email/SMS can't be part of the offline core. If ever added, it must be an explicit, user-initiated action behind Online mode (D-036), like WhatsApp sharing of invoices.
 - **Attachments:** capturing a scanned cheque / proof image against a voucher is not yet modeled. Would reuse the versioned asset store (D-019) if added.
 - **Prefix / postfix editing per voucher:** voucher numbers use the shared numbering sequence with fixed `RCPT` / `PAY` prefixes. A configurable per-scope prefix/postfix (like the invoice numbering config) is a possible later enhancement.
 - **Partial-allocation UX:** the editor lets the user allocate less than the voucher amount and confirm; how prominently to surface the unallocated remainder (e.g. "on account" balance) is a UX refinement, not a correctness gap.

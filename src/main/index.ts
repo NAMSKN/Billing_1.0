@@ -44,10 +44,14 @@ if (!hasInstanceLock) {
 // A locked-down CSP. In dev we must allow the Vite HMR websocket + inline
 // styles injected by the dev server; production is stricter.
 function contentSecurityPolicy(): string {
+  // 'wasm-unsafe-eval' lets the bundled OCR engine (Tesseract, WebAssembly)
+  // compile; it does not allow JavaScript eval. worker-src 'self' allows its
+  // worker file from the app's own origin only.
   if (isDev) {
     return [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+      "worker-src 'self'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
@@ -56,7 +60,8 @@ function contentSecurityPolicy(): string {
   }
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "worker-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",

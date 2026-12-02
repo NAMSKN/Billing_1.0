@@ -486,7 +486,7 @@ All monetary calculation must use exact decimal arithmetic.
 
 # 17. Exact Numeric Representation
 
-Python `Decimal` is the calculation type for money.
+`decimal.js` (`Money` in `src/shared/domain/money.ts`, ROUND_HALF_UP) is the calculation type for money. JavaScript `number` arithmetic is never used for money (DECISIONS D-004, D-038).
 
 The persistence layer must also avoid binary floating-point storage for authoritative invoice values.
 

@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import Decimal from 'decimal.js';
 import { withImmediateTransaction } from './unitOfWork';
+import { fromPaise, toPaise } from '@shared/domain/money';
 import type { ManufacturingRepository } from '../db/manufacturingRepository';
 import type { StockService } from './stockService';
 import type { ProductService } from './productService';
@@ -122,7 +123,7 @@ export class ManufacturingService {
         unit: entry.unit,
         quantity: String(entry.qty),
         production_date: entry.date,
-        cost_paise: Math.round(entry.cost * 100),
+        cost_paise: toPaise(String(entry.cost)),
         note: entry.note,
         materials_json: JSON.stringify(entry.materials),
         created_at: createdAt,
@@ -183,7 +184,7 @@ export class ManufacturingService {
         unit: r.unit,
         quantity: r.quantity,
         productionDate: r.production_date,
-        costRupees: (r.cost_paise / 100).toFixed(2),
+        costRupees: fromPaise(r.cost_paise).toFixed(2),
         note: r.note,
         materials,
         createdAt: r.created_at,
@@ -219,7 +220,7 @@ export class ManufacturingService {
       // Reverse finished product: deduct it back
       this.stock.postMovement(
         batch.product_id,
-        new Decimal(-Number(batch.quantity)),
+        new Decimal(batch.quantity).negated(),
         'RESTORE',
         'PRODUCTION_BATCH_REVERT',
         batch.id,

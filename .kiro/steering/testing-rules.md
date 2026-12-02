@@ -16,6 +16,11 @@ Persistent testing constraints. A task is Done only when its required tests exis
 - **PDF tests** — file generated, opens, A4 size, page count, required text/values present, golden totals reproduced, optional-field omission, long-content wrapping (no clipping), special characters (& < > ₹ ×), missing logo/signature/QR degrade gracefully.
 - **Windows acceptance tests** — early spike proving PDF generation, preview/open, and printing on Windows; final end-to-end acceptance on Windows.
 
+## Tooling
+
+- Tests are Vitest (`*.test.ts` under `src/`), run in Node with `npm test`. Domain tests sit beside the code in `src/shared/domain`; persistence tests use an in-memory SQLite database (`connectMemory()`); service tests build the app with `buildApplicationFromDb`.
+- `better-sqlite3` is a native module built for one runtime at a time: `npm test` rebuilds it for Node, and `npm run rebuild:electron` must be run before starting or packaging the app again.
+
 ## Rules
 
 - Add tests for every business rule and every calculation path.

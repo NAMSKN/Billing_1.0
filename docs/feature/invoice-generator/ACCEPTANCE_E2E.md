@@ -1,5 +1,7 @@
 # End-to-End Acceptance (Task 62)
 
+> **Historical record (DECISIONS D-038).** The results below were recorded with the earlier Python build; the commands and test files named here no longer exist. The current equivalents are Vitest suites (`npm test`): `src/main/app/lifecycle.test.ts`, `src/shared/domain/golden.test.ts`, `src/main/pdf/pdf.test.ts`, and `src/main/backup/backup.test.ts`. The manual end-to-end check for the Electron build is `docs/MANUAL_SMOKE_TEST.md`; it has not yet been recorded as passed.
+
 Full workflow acceptance on Windows: **create → finalize → PDF → print → backup
 → restore → reprint**, verifying a printed A4 page and mapping to the
 `PDF_LAYOUT.md` §45 acceptance criteria (Req 19, 20, 26).

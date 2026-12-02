@@ -1,129 +1,134 @@
 # Manual Smoke-Test Checklist
 
-**Purpose:** A manual smoke test covering only functionality that is actually implemented today. It is deliberately conservative: anything that depends on the (not-yet-built) user interface is marked **Not testable yet**.
+**Purpose:** A manual check of the Electron app on Windows, covering what automated tests can't: the real window, Windows dialogs, printing, the packaged build, and OS events. Tick each item; note anything unexpected under Findings.
 
-**Important context — current build state:**
-- The application entry point (`src/invoice_generator/main.py`) currently performs **foundation startup only**: it resolves the per-user data directory, creates the standard sub-directories, writes a startup log line, and exits. It returns exit code `0`.
-- There is **no user interface yet**. `bootstrap.py` (composition root) and the `ui/` package (Tasks 43–51 in `.kiro/specs/invoice-generator/tasks.md`) are **not implemented**.
-- The SQLite database is **not created or migrated on launch** yet; database initialization happens in the composition root, which does not exist yet. The `database/` folder is created but empty.
-- The domain, calculation, persistence, and lifecycle logic (company, customer, draft/finalize/cancel/duplicate, numbering, payment status, exact money math, snapshots) **is implemented and covered by the automated test suite** (`pytest`, 314 tests passing at the time of writing). Those automated tests are **not** a substitute for a manual UI smoke test; they are noted here only to indicate where the logic lives.
-
-Because there is no interactive UI, this checklist currently has **one** manually testable item (foundation startup). All user-visible workflows are marked **Not testable yet** with the task that will enable them.
+**Build under test:** Electron + React + TypeScript (DECISIONS D-038). Automated coverage: `npm test` (Vitest, 350+ tests). Those tests don't replace this checklist.
 
 ---
 
-## How to run (current entry point)
+## How to run
 
-From the project root, using the project virtual environment:
+Development (from the project root):
 
 ```
-.\.venv\Scripts\python.exe -c "import sys; sys.path.insert(0,'src'); from invoice_generator.main import main; raise SystemExit(main())"
+npm run rebuild:electron   # native SQLite module for Electron (after npm test)
+npm run dev
 ```
 
-(There is no packaged executable or GUI to launch yet; packaging is Task 60.)
+Packaged build:
+
+```
+npm run dist               # produces release\MoulderBilling-Setup-<version>.exe
+```
+
+Install it and run **Moulder Billing** from the Start menu. Run sections 1 to 12 in dev at least once, and sections 1, 9, 10 and 11 again in the packaged build: those depend on packaging (file:// loading, CSP, DevTools, OCR assets).
+
+User data lives in Electron's per-user `userData` folder (under `%APPDATA%`), in a `MoulderBilling` subfolder: `billing.sqlite3`, `backups\`, `exports\`, `previews\`, `assets\`, `logs\`.
 
 ---
 
-## 1. Application startup — TESTABLE
+## 1. Startup and single instance
 
-| # | Step | Expected result | Status |
-|---|------|-----------------|--------|
-| 1.1 | Run the entry point command above. | Process exits cleanly with exit code `0`; no traceback printed. | ☐ |
-| 1.2 | Locate the per-user data directory: `%LOCALAPPDATA%\InvoiceGenerator`. | The directory exists and contains sub-folders `database\`, `exports\`, `backups\`, `assets\`, `logs\`. | ☐ |
-| 1.3 | Open `%LOCALAPPDATA%\InvoiceGenerator\logs\app.log`. | Contains a line similar to `... INFO invoice_generator: Invoice Generator foundation initialized at ...`. | ☐ |
-| 1.4 | Run the entry point a second time. | Still exits `0`; no error about existing directories; log gains another startup line (existing data preserved). | ☐ |
-| 1.5 | Confirm no network access is required. | Startup completes with networking disabled. | ☐ |
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 1.1 | Start the app with networking disabled. | Window opens on the Dashboard; no error. Works fully offline. | ☐ |
+| 1.2 | Start the app a second time while it is open. | No second window; the first window comes to the front. | ☐ |
+| 1.3 | Packaged build: press Ctrl+Shift+I and F12. | Developer tools do not open. | ☐ |
+| 1.4 | After first start, open the data folder. | `billing.sqlite3` exists; `backups\daily-<today>` was created with `manifest.json`. | ☐ |
 
-**Note:** "Startup" here means the foundation entry point only. There is no window, dashboard, or menu to observe. A visible application shell arrives with Task 44 (PySide6 application shell).
+## 2. Company, customers, vendors, products
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 2.1 | Settings: enter company name, address, state, GSTIN; save. | Saved; invalid GSTIN is flagged. | ☐ |
+| 2.2 | Add a customer and a vendor (with GSTIN) in Customers / Vendors. | Both listed; search finds them. | ☐ |
+| 2.3 | Add a product with HSN and tax rate. | Listed in Products / Services. | ☐ |
+
+## 3. Sales invoice lifecycle
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 3.1 | New Sales Invoice; pick customer; add lines; Save draft. | Draft saved; live totals shown. | ☐ |
+| 3.2 | Reproduce golden invoice 043 totals. | Taxable ₹12,280.00; CGST ₹1,105.20; SGST ₹1,105.20; round-off −₹0.40; total ₹14,490.00. | ☐ |
+| 3.3 | Finalize. | Gets an `SE/...` number; fields become read-only. | ☐ |
+| 3.4 | Preview PDF, then Export PDF. | Preview opens in the PDF viewer; Export asks where to save via a Windows dialog. | ☐ |
+| 3.5 | Cancel a finalized invoice with a reason. | Status Cancelled; number kept. | ☐ |
+| 3.6 | Duplicate an invoice. | A new draft with no number. | ☐ |
+
+## 4. Purchase bills and supplier bill number
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 4.1 | New Purchase Invoice; pick vendor; leave supplier bill no./date empty; Finalize. | Blocked: supplier bill number and date are required. | ☐ |
+| 4.2 | Enter supplier bill no. and date; Finalize. | Gets a `PB/...` number. Purchase Bills list shows the supplier bill no. above the PB number. | ☐ |
+| 4.3 | Purchase Bills: totals cards. | Total, tax and unpaid amounts are real (not ₹0). | ☐ |
+| 4.4 | Scan Bill (OCR) with a clear bill image; Apply. **Repeat in the packaged build.** | A purchase draft opens with vendor (matched by GSTIN), supplier bill no./date and lines; anything unread is listed in a message. | ☐ |
+
+## 5. GST returns
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 5.1 | GSTR-1 for a month with finalized sales. | Cards show totals; B2B and B2CS counts. | ☐ |
+| 5.2 | Remove the company GSTIN, or leave a line without HSN; try to export. | Export blocked; the reasons are listed. | ☐ |
+| 5.3 | Download GSTR-1 JSON and GSTR-3B JSON. | Files contain your GSTIN and real invoice numbers; no sample values. | ☐ |
+| 5.4 | GSTR-2B: load a 2B JSON. | Purchase bills match on supplier GSTIN + supplier bill no.; unmatchable bills are listed. | ☐ |
+
+## 6. Receipts, payments and aging
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 6.1 | Record a receipt and confirm an allocation against a sales invoice. | Invoice becomes Partial or Paid. | ☐ |
+| 6.2 | Party Aging Matrix: receivables and payables. | Shows real open balances by month. | ☐ |
+
+## 7. Cost centres and cash book
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 7.1 | Create a cost centre; archive another. | Both work; archived one shows as Archived. | ☐ |
+| 7.2 | Tag a finalized invoice with a cost centre in the invoice screen. | Saved straight away; the Cost Centres report shows it under that centre. | ☐ |
+| 7.3 | Cash Book: add money in and money out. | Running balance correct; zero or negative amounts are refused. | ☐ |
+
+## 8. Thermal receipt
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 8.1 | Finalized invoice → Print Thermal. | Receipt shows your company name, address and GSTIN from the invoice, and exact line amounts (after discount). | ☐ |
+| 8.2 | Print Receipt (58 mm and 80 mm). | Only the receipt prints, at the chosen width; a long receipt is not cut off. | ☐ |
+
+## 9. App Lock
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 9.1 | Settings: set a PIN. Restart the app. | Lock screen; nothing loads behind it. | ☐ |
+| 9.2 | Enter 5 wrong PINs. | Attempts paused for 30 seconds; restarting doesn't reset the pause. | ☐ |
+| 9.3 | Change and disable the PIN. | Both need the current PIN. | ☐ |
+| 9.4 | Start editing an invoice; click **Lock now** in the sidebar; unlock. | The edit is still there. | ☐ |
+| 9.5 | Set auto-lock to 1 minute; leave the computer idle. | Locks within about 75 seconds; moving the mouse doesn't unlock it. | ☐ |
+| 9.6 | Press Win+L, then sign back in to Windows. | The app is locked. | ☐ |
+
+## 10. Online mode
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 10.1 | With Online mode off. | No WhatsApp buttons anywhere. | ☐ |
+| 10.2 | Turn Online mode on; share a finalized invoice. | WhatsApp opens in the browser with your company name. | ☐ |
+| 10.3 | Disconnect the network. | WhatsApp buttons show "no internet" and are disabled. | ☐ |
+
+## 11. Backup and restore
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 11.1 | Settings: Create backup; Show in folder. | A `backup-...` folder with `billing.sqlite3` and `manifest.json`; Explorer opens it. | ☐ |
+| 11.2 | Restore that backup. | App restarts with the restored data; a `safety-...` backup of the previous data exists; the next invoice number does not reuse one already issued. | ☐ |
+
+## 12. Error handling
+
+| # | Step | Expected result | ☐ |
+|---|------|-----------------|---|
+| 12.1 | Close the app, rename `billing.sqlite3` to make it unreadable (for example replace it with an empty text file), start the app. | Screens show "Could not load data" with Retry instead of a blank window. Restore the file afterwards. | ☐ |
 
 ---
 
-## 2. Database initialization — NOT TESTABLE YET
+## Findings
 
-- On-launch database creation/migration is **not wired into the entry point**. It will be added with the composition root (Task 43) and application shell (Task 44).
-- **Not testable yet** (no launch path initializes the DB).
-- (Automated coverage exists for the schema and migrations: `tests/integration/test_schema.py`, `tests/integration/test_migrations.py`. This is not a manual test.)
-
-## 3. Company creation / configuration — NOT TESTABLE YET
-
-- Requires the Settings screen (Task 46) and composition root (Task 43).
-- **Not testable yet** (no UI).
-- (Underlying logic: `Company` model, `CompanyRepository`, validation — covered by automated tests.)
-
-## 4. Customer creation — NOT TESTABLE YET
-
-- Requires the Customer screen (Task 47).
-- **Not testable yet** (no UI).
-- (Underlying logic: `Customer` model, `CustomerRepository` — covered by automated tests.)
-
-## 5. Draft invoice creation — NOT TESTABLE YET
-
-- Requires the Create/Edit Invoice screen (Task 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: `InvoiceService.create_draft` — covered by `tests/integration/test_draft_lifecycle.py`.)
-
-## 6. Incomplete draft save — NOT TESTABLE YET
-
-- Requires the invoice form's "Save Draft" action (Task 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: `InvoiceService.save_draft` returns non-blocking warnings for incomplete data — covered by automated tests.)
-
-## 7. Draft reopen / edit — NOT TESTABLE YET
-
-- Requires Invoice History (Task 50) plus the invoice form (Task 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: `InvoiceService.get` + `save_draft` — covered by automated tests.)
-
-## 8. Numeric input — NOT TESTABLE YET
-
-- Requires the line-item entry table in the invoice form (Task 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: exact `Decimal` money / quantity / percentage handling — covered by `tests/unit/test_money.py`.)
-
-## 9. Calculation results — NOT TESTABLE YET
-
-- Requires the invoice form's live totals display (Task 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: line/tax/totals/round-off engine — covered by `tests/unit/test_calc_*.py`, `test_totals.py`, and the golden fixtures in `test_golden.py`. The two source invoices reproduce exactly: 043 → grand total ₹14,490.00 (round-off −₹0.40); 089 → ₹9,832.00 (round-off +₹0.24).)
-
-## 10. Validation errors / warnings — NOT TESTABLE YET
-
-- Requires field-level error/warning display in the UI (Tasks 45, 46, 47, 48).
-- **Not testable yet** (no UI).
-- (Underlying logic: permissive draft validation vs strict finalization validation — covered by `tests/unit/test_validation.py`, `tests/unit/test_finalize_validation.py`.)
-
-## 11. Persistence after application restart — NOT TESTABLE YET
-
-- Requires a UI that writes user data during a session and a launch path that opens the existing database. Neither exists yet (no UI; DB not opened on launch).
-- **Not testable yet.**
-- Partial adjacent check that *is* testable today: re-running the entry point (item 1.4) preserves the existing data directory and log — but this does not exercise invoice/customer data persistence.
-- (Underlying logic: repository round-trips and snapshot immutability across reloads — covered by `tests/integration/test_repositories.py`, `test_snapshot_immutability.py`.)
-
----
-
-## Findings (bugs / crashes / inconsistent state / usability)
-
-- **No crashes or errors** observed running the entry point (exit code `0`, clean log, idempotent on re-run).
-- **Expected gap, not a bug:** the entry point is non-interactive and exits immediately. This is by design for the current phase (foundation + core logic complete through Task 27; UI phases 7–8 not started).
-- **Observation for the upcoming UI/composition work:** the entry point does not yet initialize/migrate the database on launch. When the composition root (Task 43) and shell (Task 44) are built, ensure launch runs `apply_pending(...)` against `database\invoices.db` so first run creates the schema. (Today the `database\` folder is created but remains empty.)
-- **Usability:** not assessable yet — there is no interactive surface to evaluate.
-
----
-
-## Summary
-
-| Area | Status |
-|------|--------|
-| Application startup (foundation) | Testable (see section 1) |
-| Database initialization | Not testable yet (Task 43/44) |
-| Company creation/configuration | Not testable yet (Task 46) |
-| Customer creation | Not testable yet (Task 47) |
-| Draft invoice creation | Not testable yet (Task 48) |
-| Incomplete draft save | Not testable yet (Task 48) |
-| Draft reopen/edit | Not testable yet (Tasks 48, 50) |
-| Numeric input | Not testable yet (Task 48) |
-| Calculation results | Not testable yet (Task 48) |
-| Validation errors/warnings | Not testable yet (Tasks 45–48) |
-| Persistence after restart | Not testable yet (Tasks 43–48) |
-
-Performing this manual smoke test does **not** complete or satisfy any future task; UI tasks remain to be implemented and verified on their own terms.
+Record bugs, crashes, wrong values or confusing behaviour here, with the step number.

@@ -45,11 +45,17 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
 
     try {
       const Tesseract = await import('tesseract.js');
-      // Use locally bundled Tesseract files under public/tesseract/ for strict offline execution
+      // Locally bundled files (public/tesseract, copied next to index.html in the
+      // build), so OCR never uses the network. Paths are resolved against the
+      // page so they work both on the dev server and from file:// when packaged
+      // (a leading "/" would point at the drive root under file://).
+      const asset = (p: string) => new URL(`tesseract/${p}`, document.baseURI).href;
       const worker = await Tesseract.createWorker('eng', 1, {
-        workerPath: '/tesseract/worker.min.js',
-        corePath: '/tesseract/core',
-        langPath: '/tesseract/lang',
+        workerPath: asset('worker.min.js'),
+        corePath: asset('core'),
+        langPath: asset('lang'),
+        // Load the worker from its file instead of a blob: URL, which the CSP blocks.
+        workerBlobURL: false,
         gzip: false,
         logger: (m) => {
           if (typeof m?.progress === 'number') {
@@ -64,9 +70,10 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
       const result = heuristicParseBill(data.text, catalog);
       setParsed(result);
       setStatus('done');
-    } catch (err: any) {
-      console.error('OCR Error:', err);
-      setErrorMsg(err?.message || 'Failed to process document with OCR');
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error && err.message ? err.message : 'Failed to process document with OCR',
+      );
       setStatus('error');
     }
   };

@@ -6,6 +6,7 @@ import {
   materialsNeeded,
   shortages,
   buildProduction,
+  roundQty,
   type ProductWithBom,
 } from './manufacturing';
 
@@ -103,6 +104,42 @@ describe('Manufacturing & BOM Domain Rules', () => {
     const shortList = shortages(reqs);
     expect(shortList.length).toBe(1);
     expect(shortList[0].productId).toBe('p1');
+  });
+
+  describe('exact decimal arithmetic', () => {
+    const wire: ProductWithBom = { id: 'w', name: 'Wire', unit: 'M', purchase_price_paise: 15, stock: 1 };
+    const part: ProductWithBom = {
+      id: 'x',
+      name: 'Part',
+      madeHere: true,
+      bom: [{ productId: 'w', qty: '0.1' }],
+    };
+    const list = [wire, part];
+
+    it('rounds a half paisa up (0.1 m at Rs 0.15 = Rs 0.015 -> 0.02)', () => {
+      // Float: Math.round(0.15 * 0.1 * 100) = 1 -> Rs 0.01.
+      expect(materialsNeeded(part, 1, list)[0].cost).toBe(0.02);
+      expect(unitCost(part, list)).toBe(0.02);
+    });
+
+    it('has no float drift in quantities or stock', () => {
+      // Float: 0.1 * 3 = 0.30000000000000004 and 1 - 0.3 = 0.7 only after rounding.
+      const [m] = materialsNeeded(part, 3, list, new Map([['w', 1]]));
+      expect(m.qtyUsed).toBe(0.3);
+      expect(m.stockAfter).toBe(0.7);
+      expect(m.cost).toBe(0.05); // 0.3 x 0.15 = 0.045 -> 0.05
+    });
+
+    it('sums batch cost exactly', () => {
+      const res = buildProduction({ product: part, qty: 7, date: '2026-08-15', products: list });
+      // 0.7 m x Rs 0.15 = Rs 0.105 -> 0.11
+      expect(res.entry?.cost).toBe(0.11);
+    });
+
+    it('rounds quantities half-up to 3 decimals', () => {
+      expect(roundQty(1.0005)).toBe(1.001);
+      expect(roundQty(2.0004)).toBe(2);
+    });
   });
 
   it('successfully constructs a valid production batch entry', () => {

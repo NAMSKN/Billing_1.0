@@ -3,7 +3,12 @@
  *
  * Implements recipe management, loop detection, unit costing,
  * shortage checks, and production batch calculation for mould manufacturing.
+ *
+ * Arithmetic is exact Decimal with the engine's ROUND_HALF_UP points
+ * (quantity 3 dp, money 2 dp); results are returned as numbers that hold
+ * those exact values.
  */
+import { Money, fromPaise, quantizeMoney, quantizeQuantity, type MoneyValue } from './money';
 
 export interface BomLine {
   productId: string;
@@ -47,8 +52,25 @@ export interface ProductWithBom {
   bom?: BomLine[];
 }
 
+/** Quantity to 3 decimals, ROUND_HALF_UP on the exact decimal value. */
 export function roundQty(qty: number): number {
-  return Math.round((qty + Number.EPSILON) * 1000) / 1000;
+  if (!Number.isFinite(qty)) return qty;
+  return quantizeQuantity(String(qty)).toNumber();
+}
+
+/**
+ * Exact decimal for a number or numeric string (0 when not numeric).
+ * String(0.1) is "0.1", so values typed or stored with few decimals are exact.
+ */
+function dec(value: number | string | undefined | null): MoneyValue {
+  const n = Number(value);
+  return Number.isFinite(n) ? new Money(String(value).trim() === '' ? 0 : String(n)) : new Money(0);
+}
+
+/** Purchase price in rupees from integer paise (exact). */
+function priceOf(p: ProductWithBom | undefined): MoneyValue {
+  const paise = Number(p?.purchase_price_paise);
+  return Number.isSafeInteger(paise) ? fromPaise(paise) : new Money(0);
 }
 
 const byId = (products: ProductWithBom[]) =>
@@ -120,22 +142,30 @@ export function unitCost(
   products: ProductWithBom[],
   seen = new Set<string>(),
 ): number {
+  return unitCostDec(product, products, seen).toNumber();
+}
+
+function unitCostDec(
+  product: ProductWithBom | undefined,
+  products: ProductWithBom[],
+  seen: Set<string>,
+): MoneyValue {
   if (!product?.madeHere || !product.bom?.length || seen.has(product.id)) {
-    return (Number(product?.purchase_price_paise) || 0) / 100;
+    return priceOf(product);
   }
 
   const map = byId(products);
   const next = new Set([...seen, product.id]);
 
-  const total = product.bom.reduce((sum, line) => {
+  let total = new Money(0);
+  for (const line of product.bom) {
     const m = map.get(line.productId);
-    if (!m) return sum;
-    const price =
-      (Number(m.purchase_price_paise) || 0) / 100 || unitCost(m, products, next);
-    return sum + price * (Number(line.qty) || 0);
-  }, 0);
-
-  return Math.round(total * 100) / 100;
+    if (!m) continue;
+    const own = priceOf(m);
+    const price = own.greaterThan(0) ? own : unitCostDec(m, products, next);
+    total = total.plus(price.times(dec(line.qty)));
+  }
+  return quantizeMoney(total);
 }
 
 /** Computes stock requirements and impact for manufacturing `qty` units. */
@@ -146,30 +176,30 @@ export function materialsNeeded(
   currentStockMap: Map<string, number> = new Map(),
 ): MaterialRequirement[] {
   const map = byId(products);
-  const made = Number(qty) || 0;
+  const made = dec(qty);
 
   return (product?.bom || []).map((line) => {
     const m = map.get(line.productId);
     const name = m?.name || '(Deleted product)';
     const unit = m?.unit || m?.unit_of_measurement || 'NOS';
-    const perUnit = Number(line.qty) || 0;
-    const used = roundQty(perUnit * made);
-    const before = roundQty(currentStockMap.get(line.productId) ?? Number(m?.stock) ?? 0);
-    const after = roundQty(before - used);
-    const rate =
-      (Number(m?.purchase_price_paise) || 0) / 100 || (m ? unitCost(m, products) : 0);
-    const cost = Math.round(rate * used * 100) / 100;
+    const perUnit = dec(line.qty);
+    const used = quantizeQuantity(perUnit.times(made));
+    const before = quantizeQuantity(dec(currentStockMap.get(line.productId) ?? m?.stock ?? 0));
+    const after = before.minus(used);
+    const own = priceOf(m);
+    const rate = own.greaterThan(0) ? own : m ? unitCostDec(m, products, new Set()) : new Money(0);
+    const cost = quantizeMoney(rate.times(used));
 
     return {
       productId: line.productId,
       name,
       unit,
-      qtyPerUnit: perUnit,
-      qtyUsed: used,
-      stockBefore: before,
-      stockAfter: after,
-      rate,
-      cost,
+      qtyPerUnit: perUnit.toNumber(),
+      qtyUsed: used.toNumber(),
+      stockBefore: before.toNumber(),
+      stockAfter: after.toNumber(),
+      rate: rate.toNumber(),
+      cost: cost.toNumber(),
     };
   });
 }
@@ -201,7 +231,10 @@ export function buildProduction(params: {
   if (err) return { error: `${product.name}: ${err}` };
 
   const materials = materialsNeeded(product, made, products, currentStockMap);
-  const totalCost = Math.round(materials.reduce((s, m) => s + m.cost, 0) * 100) / 100;
+  // Each material cost is already exact to the paisa; sum them exactly.
+  const totalCost = materials
+    .reduce((s, m) => s.plus(String(m.cost)), new Money(0))
+    .toNumber();
 
   return {
     entry: {

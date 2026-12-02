@@ -1,79 +1,62 @@
-# Installation Test (Task 61)
+# Installation Test
 
 Verifies that the packaged application installs and runs on a clean Windows
 environment, and that first run creates the per-user data directory outside the
-install location (Req 27; DECISIONS D-013).
+install location (Req 27; DECISIONS D-013, D-038).
 
-The distributable is the one-folder PyInstaller build from Task 60
-(`dist/InvoiceGenerator/`); see `packaging/README.md` for how it is produced.
+The distributable is the electron-builder NSIS installer produced by
+`npm run dist`: `release/MoulderBilling-Setup-<version>.exe` (x64, per-user,
+install folder selectable).
+
+**Status:** this procedure has not yet been run for the Electron build. The
+results recorded earlier for the Python/PyInstaller build no longer apply and
+were removed.
 
 ## Definition of Done
 
-- [x] Data directory created on first run.
-- [x] Application opens (window launches, no crash).
+- [ ] Installer runs and creates Start menu and desktop shortcuts.
+- [ ] Data directory created on first run, outside the install folder.
+- [ ] Application opens (window launches, no crash) with networking disabled.
+- [ ] Reinstalling or uninstalling does not remove existing invoices or backups.
 
 ## Clean-environment test procedure
 
-A "clean environment" means: the app copied to an install location it has never
-run from, and **no** existing `%LOCALAPPDATA%\InvoiceGenerator` user-data
-directory.
+A "clean environment" means: a Windows user account where the app has never run,
+so there is no existing user-data directory.
 
-1. Ensure no `InvoiceGenerator` process is running.
-2. Move any existing `%LOCALAPPDATA%\InvoiceGenerator` aside (so first run is
-   genuinely first run).
-3. Copy `dist/InvoiceGenerator/` to a fresh install location, e.g.
-   `%LOCALAPPDATA%\Programs\InvoiceGenerator-installtest\`.
-4. Launch `InvoiceGenerator.exe` from the install location.
-5. Confirm the user-data directory and its subfolders are created.
-6. Confirm the database file is created (migrations applied on first run).
-7. Confirm the app window opens and the process stays alive.
-8. Restore the original user-data directory; remove the temp install.
+1. Close Moulder Billing if it is running.
+2. Find and move aside any existing user-data folder (it is the `MoulderBilling`
+   folder inside Electron's `userData` directory under `%APPDATA%`).
+3. Build: `npm run dist`.
+4. Run `release\MoulderBilling-Setup-<version>.exe`; accept the default
+   per-user install location.
+5. Disable networking; start **Moulder Billing** from the Start menu.
+6. Confirm the user-data folder and its contents are created:
+   `billing.sqlite3`, `backups\` (with today's `daily-YYYY-MM-DD`), `exports\`,
+   `assets\`, `logs\`.
+7. Confirm the window opens, the Dashboard loads, and developer tools do not
+   open (Ctrl+Shift+I).
+8. Run sections 1, 9, 10 and 11 of `MANUAL_SMOKE_TEST.md` in this build.
+9. Reinstall the same installer; confirm existing data is still there.
+10. Uninstall; confirm the user-data folder is still there. Restore the original
+    folder from step 2.
 
-### PowerShell used for the verification run
+### PowerShell helpers
 
 ```powershell
-# 2. Move existing data aside
-$root = Join-Path $env:LOCALAPPDATA "InvoiceGenerator"
-Rename-Item $root "$root.installtest-bak"
+# 2. Find the data folder
+Get-ChildItem $env:APPDATA -Directory -Recurse -Depth 2 -Filter MoulderBilling
 
-# 3. Install into a fresh location
-$install = Join-Path $env:LOCALAPPDATA "Programs\InvoiceGenerator-installtest"
-New-Item -ItemType Directory -Path $install -Force | Out-Null
-Copy-Item -Recurse -Force "dist/InvoiceGenerator/*" $install
-
-# 4. Launch
-& (Join-Path $install "InvoiceGenerator.exe")
-
-# 5-7. Verify data dir + db + process (after a few seconds)
-Get-ChildItem $root | Select-Object Name
-Test-Path (Join-Path $root "database\invoices.db")
-Get-Process -Name InvoiceGenerator
+# 6. Inspect it
+$data = (Get-ChildItem $env:APPDATA -Directory -Recurse -Depth 2 -Filter MoulderBilling).FullName
+Get-ChildItem $data | Select-Object Name, Length
+Test-Path (Join-Path $data "billing.sqlite3")
 ```
 
-## Verified results (Windows, win32)
+## Notes
 
-Install location: `%LOCALAPPDATA%\Programs\InvoiceGenerator-installtest\`
-(separate from the build tree and from the user-data directory).
-
-- Application launched from the installed `InvoiceGenerator.exe`; the process
-  started and remained running (window opened, no crash).
-- First run created the user-data directory
-  `%LOCALAPPDATA%\InvoiceGenerator\` — **outside** the install directory — with
-  all expected subfolders: `assets`, `backups`, `database`, `exports`, `logs`.
-- Migrations ran on first launch: `database\invoices.db` was created
-  (~100 KB, schema present).
-- `logs\app.log` recorded the startup line:
-  `INFO invoice_generator: Invoice Generator starting; data directory
-  C:\Users\<user>\AppData\Local\InvoiceGenerator`.
-
-Both Definition-of-Done criteria are met: the data directory is created and the
-application opens. Because user data lives outside the install folder, replacing
-or removing the install directory does not affect existing invoices or backups
-(DECISIONS D-013).
-
-## Notes / limitations
-
-- This run installed to a per-user location and did not exercise a system-wide
-  installer (MSI/NSIS); packaging an installer is not in the current task scope.
-- The app requires the whole `dist/InvoiceGenerator/` folder, not just the
-  `.exe`; distribute the folder (or wrap it in an installer) accordingly.
+- `better-sqlite3` must be built for Electron before packaging (`npm run dist`
+  does this via `rebuild:electron`). If the app fails to start with a
+  `NODE_MODULE_VERSION` error, the native module was built for Node instead.
+- The installer is not code-signed yet, so Windows SmartScreen may warn on first
+  run (roadmap P3-3).

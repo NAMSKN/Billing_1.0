@@ -68,6 +68,24 @@
     user-select: none;
   }
 
+  /* Thermal receipt printing: while body has .printing-thermal, print only the
+     receipt (see ThermalReceiptModal). Other printing is unaffected. */
+  @media print {
+    body.printing-thermal * {
+      visibility: hidden;
+    }
+    body.printing-thermal #thermal-printable-area,
+    body.printing-thermal #thermal-printable-area * {
+      visibility: visible;
+    }
+    body.printing-thermal #thermal-printable-area {
+      position: fixed;
+      left: 0;
+      top: 0;
+      box-shadow: none;
+    }
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;

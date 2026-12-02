@@ -160,6 +160,8 @@ export interface InvoiceDto {
    * as a decimal string. Absent for drafts and cancelled invoices.
    */
   outstanding?: string;
+  /** Seller (company) details as frozen in the finalized snapshot. */
+  seller?: { name: string; address: string; gstin: string; phone: string };
   /** Counterparty GSTIN as frozen in the finalized snapshot (GST return source). */
   party_gstin?: string;
   /** Finalized line items as frozen in the snapshot (GST return HSN source). */

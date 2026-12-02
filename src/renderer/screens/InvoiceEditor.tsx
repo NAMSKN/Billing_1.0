@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
 import { useOnlineMode } from '../lib/onlineMode';
-import { ThermalReceiptModal, ThermalReceiptData } from '../components/ThermalReceiptModal';
+import { ThermalReceiptModal } from '../components/ThermalReceiptModal';
+import { thermalReceiptFromInvoice } from '../lib/thermalReceipt';
 import type {
   InvoiceDto,
   InvoiceLineDto,
@@ -996,28 +997,15 @@ function FinalizedActions({
     return 'Customer';
   }, [invoice, customers, vendors]);
 
-  const thermalData: ThermalReceiptData = useMemo(() => ({
-    companyName: 'Precision Moulds & Dies',
-    companyAddress: 'Peenya Industrial Area, Bangalore',
-    companyGstin: invoice.place_of_supply.state_code ? '29AABCB1234F1Z5' : undefined,
-    invoiceNumber: invoice.invoice_number || 'Draft',
-    invoiceDate: invoice.invoice_date,
-    customerName: partyName,
-    lines: invoice.lines.map((l) => ({
-      name: l.description || l.operation || 'Item',
-      quantity: Number(l.quantity),
-      unit: l.unit,
-      rate: Number(l.rate),
-      amount: Number(l.quantity) * Number(l.rate),
-    })),
-    subtotal: Number(invoice.totals?.total_taxable || '0'),
-    cgst: Number(invoice.totals?.total_cgst || '0'),
-    sgst: Number(invoice.totals?.total_sgst || '0'),
-    igst: Number(invoice.totals?.total_igst || '0'),
-    roundOff: Number(invoice.totals?.round_off || '0'),
-    total: Number(invoice.totals?.grand_total || '0'),
-    terms: 'Goods once sold will not be taken back.',
-  }), [invoice, partyName]);
+  // Built from the finalized snapshot only (seller, party, lines, totals).
+  const thermal = useMemo(
+    () => thermalReceiptFromInvoice({ ...invoice, party_name: invoice.party_name || partyName }),
+    [invoice, partyName],
+  );
+  const openThermal = () => {
+    if (thermal.ok) setThermalOpen(true);
+    else toastError(thermal.error);
+  };
 
   const online = useOnlineMode();
   const shareWhatsApp = async () => {
@@ -1076,7 +1064,7 @@ function FinalizedActions({
         <Button className="w-full" variant="outline" onClick={() => setPreviewOpen(true)}>
           <Printer className="h-4 w-4" /> Preview PDF
         </Button>
-        <Button className="w-full" variant="outline" onClick={() => setThermalOpen(true)}>
+        <Button className="w-full" variant="outline" onClick={openThermal}>
           <Printer className="h-4 w-4 text-accent" /> Print Thermal (POS)
         </Button>
         {online.enabled && (
@@ -1096,8 +1084,8 @@ function FinalizedActions({
         </Button>
       </div>
 
-      {thermalOpen && (
-        <ThermalReceiptModal data={thermalData} onClose={() => setThermalOpen(false)} />
+      {thermalOpen && thermal.ok && (
+        <ThermalReceiptModal data={thermal.data} onClose={() => setThermalOpen(false)} />
       )}
 
       {previewOpen && (

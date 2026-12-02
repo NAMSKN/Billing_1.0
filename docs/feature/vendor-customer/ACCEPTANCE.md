@@ -1,5 +1,7 @@
 # ACCEPTANCE
 
+> **Note (DECISIONS D-038).** The `pytest` commands below are from the earlier Python build. The current party tests are Vitest suites: `src/shared/domain/party.test.ts`, `src/main/app/party.test.ts`, `src/main/db/party-persistence.test.ts` and `src/main/party/excel.test.ts`; run them with `npm test`.
+
 ## Acceptance Criteria & Test Plan: Vendor & Customer Management
 
 **Document Version:** 1.0  

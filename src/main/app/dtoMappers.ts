@@ -163,6 +163,14 @@ export function invoiceToDto(inv: Invoice): InvoiceDto {
     // are resolved by the list handler against the party/customer master.
     party_name: inv.snapshot?.customer?.name,
     party_gstin: inv.snapshot?.customer?.gstin,
+    seller: inv.snapshot
+      ? {
+          name: inv.snapshot.company.name,
+          address: inv.snapshot.company.address.line,
+          gstin: inv.snapshot.company.gstin,
+          phone: inv.snapshot.company.phone,
+        }
+      : undefined,
     snapshot_lines: inv.snapshot?.lines.map(lineToDto),
   };
 }
