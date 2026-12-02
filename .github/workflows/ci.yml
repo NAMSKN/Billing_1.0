@@ -1,0 +1,44 @@
+# Checks every push and pull request: type checks, lint, unit/integration
+# tests and the production build. Runs on Windows because the app is
+# Windows-first (paths, PDF, native SQLite module).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # postinstall rebuilds better-sqlite3 for Electron; `npm test` rebuilds it
+      # for Node before running Vitest.
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

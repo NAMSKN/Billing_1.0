@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Truck, Search, Copy, Ban, Eye, Trash2, Plus } from 'lucide-react';
 import type { ChallanDto } from '@shared/challanDto';
 import { InvoiceStatus } from '@shared/domain/enums';
 import { CHALLAN_DIRECTION_LABEL } from '@shared/domain/challan';
-import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { unwrap, ApiError } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -23,25 +24,20 @@ export function ChallanHistory({
 }) {
   const toast = useToast();
   const askConfirm = useConfirm();
-  const [challans, setChallans] = useState<ChallanDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<ChallanDto | null>(null);
 
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      setChallans(await unwrap(window.api.challans.listSummaries()));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Delivery challans could not be loaded.'));
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const {
+    data,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(
+    () => unwrap<ChallanDto[]>(window.api.challans.listSummaries()),
+    [],
+    'Delivery challans could not be loaded.',
+  );
+  const challans = useMemo(() => data ?? [], [data]);
 
   const filtered = useMemo(
     () =>

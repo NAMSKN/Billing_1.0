@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FileText, Search, Copy, Ban, Eye, Trash2, Plus, Share2 } from 'lucide-react';
 import type { InvoiceDto } from '@shared/dto';
 import { InvoiceStatus, InvoiceKind } from '@shared/domain/enums';
 import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
@@ -25,25 +26,20 @@ export function InvoiceHistory({
   const toast = useToast();
   const askConfirm = useConfirm();
   const online = useOnlineMode();
-  const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [cancelling, setCancelling] = useState<InvoiceDto | null>(null);
 
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      setInvoices(await unwrap(window.api.invoices.listSummaries()));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Invoices could not be loaded.'));
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const {
+    data,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(
+    () => unwrap<InvoiceDto[]>(window.api.invoices.listSummaries()),
+    [],
+    'Invoices could not be loaded.',
+  );
+  const invoices = useMemo(() => data ?? [], [data]);
 
   const filtered = useMemo(
     () =>

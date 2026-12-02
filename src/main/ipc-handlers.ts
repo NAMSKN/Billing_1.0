@@ -11,12 +11,14 @@ import {
 } from './ipcSecurity';
 import { DuplicateCostCentreError } from './db/costCentreRepository';
 import { nullLogger, type Logger } from './logger';
+import * as v from './ipcValidate';
+import { IpcValidationError, publicErrorMessage } from './ipcValidate';
 import { parseCostCentreInput } from '@shared/domain/costCentres';
 import { parseCashEntryInput } from '@shared/domain/cashBook';
 import { AppLockError, AppLockThrottledError } from './app/appLockService';
 import { PdfService } from './pdf/pdfService';
 import { BackupService, type TrustedScope } from './backup/backupService';
-import { PaymentStatus, type InvoiceCopyType } from '@shared/domain/enums';
+import { InvoiceCopyType, PaymentStatus } from '@shared/domain/enums';
 import { blockingIssues, warningIssues } from '@shared/domain/validation';
 import type { CalcPreviewRequest, CompanyDto, CustomerDto, InvoiceDto } from '@shared/dto';
 import { buildApplication, type Application } from './app/composition';
@@ -55,7 +57,7 @@ import {
   PaymentFinalizeError,
   AllocationError,
 } from './app/paymentService';
-import type { VoucherDirection } from '@shared/domain/payment';
+import { PaymentMode, VoucherDirection } from '@shared/domain/payment';
 import { PaymentPdfService } from './pdf/paymentPdfService';
 import { PartyValidationError, DuplicatePartyError } from './app/partyService';
 import { partyToDto, partyInputFromDto, groupToDto } from './app/partyDtoMappers';
@@ -74,7 +76,7 @@ import { productToDto, productInputFromDto, productGroupToDto } from './app/prod
 import { ProductExcelImporter, type ProductImportPreview } from './product/excelImport';
 import { ProductExcelExporter } from './product/excelExport';
 import { StockExcel } from './product/stockExcel';
-import { Money } from '@shared/domain/money';
+import { Money, type MoneyValue } from '@shared/domain/money';
 import type {
   ProductDto,
   ProductExportRequest,
@@ -102,7 +104,7 @@ export function registerIpcHandlers(
 
   // Render errors caught by the renderer's ErrorBoundary, for diagnostics.
   handle(IpcChannel.LogRendererError, async (payload) => {
-    const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+    const p = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
     const message = typeof p.message === 'string' ? p.message.slice(0, 500) : 'unknown error';
     const stack = typeof p.stack === 'string' ? p.stack.slice(0, 4000) : undefined;
     log.error(`Renderer error: ${message}`, stack);
@@ -130,14 +132,14 @@ export function registerIpcHandlers(
     platform: process.platform,
   }));
   handle(IpcChannel.ClipboardWrite, async (payload) => {
-    const text = (payload as { text?: string }).text ?? '';
+    const text = v.optionalText(v.record(payload).text, 'Clipboard text', 100_000) ?? '';
     clipboard.writeText(text);
     return { ok: true };
   });
 
   // --- Calculation preview (pure) ---
   handle(IpcChannel.CalcPreview, async (payload) =>
-    computePreview(payload as CalcPreviewRequest),
+    computePreview(v.record(payload, 'Calculation request') as unknown as CalcPreviewRequest),
   );
 
   // --- Company / settings ---
@@ -146,7 +148,7 @@ export function registerIpcHandlers(
     return c ? companyToDto(c) : null;
   });
   handle(IpcChannel.CompanySave, async (payload) => {
-    const company = companyFromDto(payload as CompanyDto);
+    const company = companyFromDto(v.record(payload, 'Company') as unknown as CompanyDto);
     if (!company.id) {
       company.id = crypto.randomUUID();
     }
@@ -160,34 +162,36 @@ export function registerIpcHandlers(
     defaults: settingsService.getDefaults(),
   }));
   handle(IpcChannel.SettingsSave, async (payload) => {
-    const p = payload as {
-      tax: ReturnType<typeof taxConfigToDto>;
-      numbering: ReturnType<typeof settingsService.getNumberingConfig>;
-      defaults: SettingsDefaults;
-    };
-    settingsService.saveTaxRateConfig(taxConfigFromDto(p.tax));
-    settingsService.saveNumberingConfig(p.numbering);
-    settingsService.saveDefaults(p.defaults);
+    const p = v.record(payload, 'Settings');
+    const tax = v.record(p.tax, 'Tax settings') as unknown as ReturnType<typeof taxConfigToDto>;
+    const numbering = v.record(p.numbering, 'Numbering settings') as unknown as ReturnType<
+      typeof settingsService.getNumberingConfig
+    >;
+    const defaults = v.record(p.defaults, 'Default settings') as unknown as SettingsDefaults;
+    settingsService.saveTaxRateConfig(taxConfigFromDto(tax));
+    settingsService.saveNumberingConfig(numbering);
+    settingsService.saveDefaults(defaults);
     return true;
   });
 
   // --- Customers ---
   handle(IpcChannel.CustomerList, async (payload) => {
-    const includeInactive = (payload as { includeInactive?: boolean } | undefined)?.includeInactive;
+    const p = v.optionalRecord(payload);
+    const includeInactive = v.optionalBool(p.includeInactive, 'Include inactive');
     return customerRepo.list(includeInactive).map(customerToDto);
   });
   handle(IpcChannel.CustomerGet, async (id) => {
-    const c = customerRepo.get(id as string);
+    const c = customerRepo.get(v.id(id, 'Customer id'));
     return c ? customerToDto(c) : null;
   });
   handle(IpcChannel.CustomerSave, async (payload) => {
-    const customer = customerFromDto(payload as CustomerDto);
+    const customer = customerFromDto(v.record(payload, 'Customer') as unknown as CustomerDto);
     if (!customer.id) customer.id = crypto.randomUUID();
     customerRepo.save(customer);
     return customerToDto(customer);
   });
   handle(IpcChannel.CustomerArchive, async (id) => {
-    customerRepo.archive(id as string);
+    customerRepo.archive(v.id(id, 'Customer id'));
     return true;
   });
 
@@ -195,7 +199,7 @@ export function registerIpcHandlers(
   handle(IpcChannel.InvoiceCreateDraft, async () => invoiceToDto(invoiceService.createDraft()));
 
   handle(IpcChannel.InvoiceSaveDraft, async (payload) => {
-    const invoice = invoiceFromDto(payload as InvoiceDto);
+    const invoice = invoiceFromDto(invoiceDto(payload));
     const result = invoiceService.saveDraft(invoice);
     return {
       invoice: invoiceToDto(invoiceService.get(invoice.id)!),
@@ -204,36 +208,49 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.InvoiceGet, async (id) => {
-    const inv = invoiceService.get(id as string);
+    const inv = invoiceService.get(v.id(id, 'Invoice id'));
     return inv ? invoiceToDto(inv) : null;
   });
 
-  handle(IpcChannel.InvoiceListSummaries, async () =>
-    invoiceService.listSummaries().map((inv) => {
+  handle(IpcChannel.InvoiceListSummaries, async () => {
+    // Draft names come from master data. Load each master list at most once
+    // per call instead of one lookup per draft (archived entries included).
+    let customerNames: Map<string, string> | null = null;
+    let partyNames: Map<string, string> | null = null;
+    const customerName = (customerId: string): string | undefined => {
+      customerNames ??= new Map(customerRepo.list(true).map((c) => [c.id.toLowerCase(), c.name]));
+      return customerNames.get(customerId.toLowerCase());
+    };
+    const partyName = (partyId: string): string | undefined => {
+      partyNames ??= new Map(
+        application.partyRepo.listAll(null, true).map((p) => [p.id.toLowerCase(), p.company_name]),
+      );
+      return partyNames.get(partyId.toLowerCase());
+    };
+
+    return invoiceService.listSummaries().map((inv) => {
       const dto = invoiceToDto(inv);
       // Finalized invoices already carry the name from their snapshot; resolve
       // drafts against the master data (customer for sales/job-work, party/
       // vendor for purchase invoices).
       if (!dto.party_name) {
-        if (inv.customer_id) {
-          dto.party_name = customerRepo.get(inv.customer_id)?.name;
-        }
-        if (!dto.party_name && inv.party_id) {
-          dto.party_name = application.partyRepo.get(inv.party_id)?.company_name;
-        }
+        if (inv.customer_id) dto.party_name = customerName(inv.customer_id);
+        if (!dto.party_name && inv.party_id) dto.party_name = partyName(inv.party_id);
       }
       // Authoritative balance from confirmed allocations, for aging and payables.
       const outstanding = paymentService.outstandingForInvoice(inv);
       if (outstanding) dto.outstanding = outstanding.toFixed(2);
       return dto;
-    }),
-  );
+    });
+  });
 
   handle(IpcChannel.InvoiceCheckReadiness, async (payload) => {
-    const p = payload as { invoice: InvoiceDto; invoiceDate: string; dueDate?: string | null };
-    const result = invoiceService.checkFinalizationReadiness(invoiceFromDto(p.invoice), {
-      invoiceDate: new Date(p.invoiceDate),
-      dueDate: p.dueDate ? new Date(p.dueDate) : null,
+    const p = v.record(payload);
+    const invoiceDate = v.dateText(p.invoiceDate, 'Invoice date');
+    const dueDate = v.optionalDateText(p.dueDate, 'Due date');
+    const result = invoiceService.checkFinalizationReadiness(invoiceFromDto(invoiceDto(p.invoice)), {
+      invoiceDate: new Date(invoiceDate),
+      dueDate: dueDate ? new Date(dueDate) : null,
       today: new Date(),
     });
     return {
@@ -243,11 +260,14 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.InvoiceFinalize, async (payload) => {
-    const p = payload as { id: string; invoiceDate: string; dueDate?: string | null };
+    const p = v.record(payload);
+    const invoiceId = v.id(p.id, 'Invoice id');
+    const invoiceDate = v.dateText(p.invoiceDate, 'Invoice date');
+    const dueDate = v.optionalDateText(p.dueDate, 'Due date');
     try {
-      const inv = invoiceService.finalize(p.id, {
-        invoiceDate: new Date(p.invoiceDate),
-        dueDate: p.dueDate ? new Date(p.dueDate) : null,
+      const inv = invoiceService.finalize(invoiceId, {
+        invoiceDate: new Date(invoiceDate),
+        dueDate: dueDate ? new Date(dueDate) : null,
         today: new Date(),
       });
       return invoiceToDto(inv);
@@ -262,30 +282,33 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.InvoiceCancel, async (payload) => {
-    const p = payload as { id: string; reason: string; replacementInvoiceId?: string | null };
+    const p = v.record(payload);
     return invoiceToDto(
-      invoiceService.cancel(p.id, p.reason, new Date(), p.replacementInvoiceId ?? null),
+      invoiceService.cancel(
+        v.id(p.id, 'Invoice id'),
+        v.text(p.reason, 'Cancellation reason', 500),
+        new Date(),
+        v.optionalId(p.replacementInvoiceId, 'Replacement invoice'),
+      ),
     );
   });
 
   handle(IpcChannel.InvoiceDuplicate, async (id) =>
-    invoiceToDto(invoiceService.duplicate(id as string)),
+    invoiceToDto(invoiceService.duplicate(v.id(id, 'Invoice id'))),
   );
 
   handle(IpcChannel.InvoiceSetPaymentStatus, async (payload) => {
-    const p = payload as { id: string; status: PaymentStatus };
-    return invoiceToDto(invoiceService.setPaymentStatus(p.id, p.status));
+    const p = v.record(payload);
+    const status = v.oneOf(p.status, Object.values(PaymentStatus), 'Payment status');
+    return invoiceToDto(invoiceService.setPaymentStatus(v.id(p.id, 'Invoice id'), status));
   });
 
   handle(IpcChannel.InvoiceSetCostCentre, async (payload) => {
-    const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
-    if (typeof p.id !== 'string') throw new IpcThrown('VALIDATION', 'Invoice id is missing');
-    const centre = p.costCentreId;
-    if (centre !== null && typeof centre !== 'string') {
-      throw new IpcThrown('VALIDATION', 'Cost centre is invalid');
-    }
+    const p = v.record(payload);
+    const invoiceId = v.id(p.id, 'Invoice id');
+    const centre = v.optionalId(p.costCentreId, 'Cost centre');
     try {
-      return invoiceToDto(invoiceService.setCostCentre(p.id, centre || null));
+      return invoiceToDto(invoiceService.setCostCentre(invoiceId, centre));
     } catch (err) {
       if (err instanceof InvoiceServiceError) throw new IpcThrown('VALIDATION', err.message);
       throw err;
@@ -293,7 +316,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.InvoiceDeleteDraft, async (id) => {
-    invoiceService.deleteDraft(id as string);
+    invoiceService.deleteDraft(v.id(id, 'Invoice id'));
     return true;
   });
 
@@ -301,10 +324,11 @@ export function registerIpcHandlers(
   // Preview renders a single chosen copy (default Original); the copy marker is
   // presentation-only and never changes invoice content (D-031).
   handle(IpcChannel.PdfPreview, async (payload) => {
-    const p =
-      typeof payload === 'string'
-        ? { id: payload, copyType: undefined as InvoiceCopyType | undefined }
-        : (payload as { id: string; copyType?: InvoiceCopyType });
+    const raw = typeof payload === 'string' ? { id: payload } : v.record(payload);
+    const p = {
+      id: v.id(raw.id, 'Invoice id'),
+      copyType: v.optionalOneOf(raw.copyType, COPY_TYPES, 'Copy type'),
+    };
     const invoice = invoiceService.get(p.id);
     if (invoice === null) throw new Error('invoice not found');
     const pdf = await pdfService.render(invoice, { copyType: p.copyType });
@@ -321,10 +345,14 @@ export function registerIpcHandlers(
   // Export supports one copy (a chosen type) or multiple copies in one PDF.
   handle(IpcChannel.PdfExport, async (payload) => {
     // The save location always comes from the main-process dialog, never the renderer.
-    const p = payload as {
-      id: string;
-      copyType?: InvoiceCopyType;
-      copies?: InvoiceCopyType[];
+    const raw = v.record(payload);
+    const p = {
+      id: v.id(raw.id, 'Invoice id'),
+      copyType: v.optionalOneOf(raw.copyType, COPY_TYPES, 'Copy type'),
+      copies:
+        raw.copies === undefined || raw.copies === null
+          ? undefined
+          : v.list(raw.copies, 'Copies', 3).map((c) => v.oneOf(c, COPY_TYPES, 'Copy type')),
     };
     const invoice = invoiceService.get(p.id);
     if (invoice === null) throw new Error('invoice not found');
@@ -344,13 +372,13 @@ export function registerIpcHandlers(
   handle(IpcChannel.ChallanCreateDraft, async () => challanToDto(challanService.createDraft()));
 
   handle(IpcChannel.ChallanSaveDraft, async (payload) => {
-    const challan = challanFromDto(payload as ChallanDto);
+    const challan = challanFromDto(v.record(payload, 'Challan') as unknown as ChallanDto);
     challanService.saveDraft(challan);
     return { challan: challanToDto(challanService.get(challan.id)!) };
   });
 
   handle(IpcChannel.ChallanGet, async (id) => {
-    const c = challanService.get(id as string);
+    const c = challanService.get(v.id(id, 'Challan id'));
     return c ? challanToDto(c) : null;
   });
 
@@ -359,10 +387,12 @@ export function registerIpcHandlers(
   );
 
   handle(IpcChannel.ChallanFinalize, async (payload) => {
-    const p = payload as { id: string; challanDate: string };
+    const p = v.record(payload);
+    const challanId = v.id(p.id, 'Challan id');
+    const challanDate = v.dateText(p.challanDate, 'Challan date');
     try {
-      const c = challanService.finalize(p.id, {
-        challanDate: new Date(p.challanDate),
+      const c = challanService.finalize(challanId, {
+        challanDate: new Date(challanDate),
         today: new Date(),
       });
       return challanToDto(c);
@@ -379,21 +409,27 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.ChallanCancel, async (payload) => {
-    const p = payload as { id: string; reason: string };
-    return challanToDto(challanService.cancel(p.id, p.reason, new Date()));
+    const p = v.record(payload);
+    return challanToDto(
+      challanService.cancel(
+        v.id(p.id, 'Challan id'),
+        v.text(p.reason, 'Cancellation reason', 500),
+        new Date(),
+      ),
+    );
   });
 
   handle(IpcChannel.ChallanDuplicate, async (id) =>
-    challanToDto(challanService.duplicate(id as string)),
+    challanToDto(challanService.duplicate(v.id(id, 'Challan id'))),
   );
 
   handle(IpcChannel.ChallanDeleteDraft, async (id) => {
-    challanService.deleteDraft(id as string);
+    challanService.deleteDraft(v.id(id, 'Challan id'));
     return true;
   });
 
   handle(IpcChannel.ChallanPdfPreview, async (id) => {
-    const challan = challanService.get(id as string);
+    const challan = challanService.get(v.id(id, 'Challan id'));
     if (challan === null) throw new Error('challan not found');
     const pdf = await challanPdfService.render(challan);
     const previewDir = join(paths.dataDir, 'previews');
@@ -407,8 +443,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.ChallanPdfExport, async (payload) => {
     // The save location always comes from the main-process dialog, never the renderer.
-    const p = payload as { id: string };
-    const challan = challanService.get(p.id);
+    const challan = challanService.get(v.id(v.record(payload).id, 'Challan id'));
     if (challan === null) throw new Error('challan not found');
     if (!challan.challan_number) throw new Error('only finalized challans can be exported');
 
@@ -429,13 +464,13 @@ export function registerIpcHandlers(
   handle(IpcChannel.OrderCreateDraft, async () => orderToDto(orderService.createDraft()));
 
   handle(IpcChannel.OrderSaveDraft, async (payload) => {
-    const order = orderFromDto(payload as OrderDto);
+    const order = orderFromDto(v.record(payload, 'Order') as unknown as OrderDto);
     orderService.saveDraft(order);
     return { order: orderToDto(orderService.get(order.id)!) };
   });
 
   handle(IpcChannel.OrderGet, async (id) => {
-    const o = orderService.get(id as string);
+    const o = orderService.get(v.id(id, 'Order id'));
     return o ? orderToDto(o) : null;
   });
 
@@ -444,9 +479,11 @@ export function registerIpcHandlers(
   );
 
   handle(IpcChannel.OrderConfirm, async (payload) => {
-    const p = payload as { id: string; orderDate: string };
+    const p = v.record(payload);
+    const orderId = v.id(p.id, 'Order id');
+    const orderDate = v.dateText(p.orderDate, 'Order date');
     try {
-      const o = orderService.confirm(p.id, { orderDate: new Date(p.orderDate), today: new Date() });
+      const o = orderService.confirm(orderId, { orderDate: new Date(orderDate), today: new Date() });
       return orderToDto(o);
     } catch (err) {
       if (err instanceof OrderConfirmError && err.issues?.length) {
@@ -465,7 +502,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.OrderComplete, async (id) => {
     try {
-      return orderToDto(orderService.complete(id as string));
+      return orderToDto(orderService.complete(v.id(id, 'Order id')));
     } catch (err) {
       if (err instanceof OrderTransitionError) {
         throw new IpcThrown('ORDER_TRANSITION_INVALID', err.message);
@@ -475,9 +512,11 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.OrderCancel, async (payload) => {
-    const p = payload as { id: string; reason: string };
+    const p = v.record(payload);
+    const orderId = v.id(p.id, 'Order id');
+    const reason = v.text(p.reason, 'Cancellation reason', 500);
     try {
-      return orderToDto(orderService.cancel(p.id, p.reason, new Date()));
+      return orderToDto(orderService.cancel(orderId, reason, new Date()));
     } catch (err) {
       if (err instanceof OrderTransitionError) {
         throw new IpcThrown('ORDER_TRANSITION_INVALID', err.message);
@@ -486,16 +525,19 @@ export function registerIpcHandlers(
     }
   });
 
-  handle(IpcChannel.OrderDuplicate, async (id) => orderToDto(orderService.duplicate(id as string)));
+  handle(IpcChannel.OrderDuplicate, async (id) =>
+    orderToDto(orderService.duplicate(v.id(id, 'Order id'))),
+  );
 
   handle(IpcChannel.OrderDeleteDraft, async (id) => {
-    orderService.deleteDraft(id as string);
+    orderService.deleteDraft(v.id(id, 'Order id'));
     return true;
   });
 
   handle(IpcChannel.OrderConvertToInvoice, async (id) => {
+    const orderId = v.id(id, 'Order id');
     try {
-      const invoice = orderService.convertToInvoice(id as string);
+      const invoice = orderService.convertToInvoice(orderId);
       return { invoiceId: invoice.id };
     } catch (err) {
       if (err instanceof OrderServiceError) {
@@ -506,7 +548,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.OrderPdfPreview, async (id) => {
-    const order = orderService.get(id as string);
+    const order = orderService.get(v.id(id, 'Order id'));
     if (order === null) throw new Error('order not found');
     const pdf = await orderPdfService.render(order);
     const previewDir = join(paths.dataDir, 'previews');
@@ -520,8 +562,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.OrderPdfExport, async (payload) => {
     // The save location always comes from the main-process dialog, never the renderer.
-    const p = payload as { id: string };
-    const order = orderService.get(p.id);
+    const order = orderService.get(v.id(v.record(payload).id, 'Order id'));
     if (order === null) throw new Error('order not found');
     if (!order.order_number) throw new Error('only confirmed orders can be exported');
 
@@ -537,14 +578,16 @@ export function registerIpcHandlers(
 
   // --- Receipt / Payment vouchers ---
   handle(IpcChannel.PaymentCreateDraft, async (payload) => {
-    const direction = payload as VoucherDirection;
+    const direction = v.oneOf(payload, DIRECTIONS, 'Voucher type');
     return paymentToDto(paymentService.createDraft(direction));
   });
 
   handle(IpcChannel.PaymentSaveDraft, async (payload) => {
-    const p = payload as { id: string; input: PaymentDraftInputDto };
+    const p = v.record(payload);
+    const voucherId = v.id(p.id, 'Voucher id');
+    const input = paymentDraftInput(p.input);
     try {
-      const voucher = paymentService.saveDraft(p.id, p.input);
+      const voucher = paymentService.saveDraft(voucherId, input);
       return paymentToDto(voucher);
     } catch (err) {
       if (err instanceof PaymentTransitionError) throw new Error(err.message);
@@ -553,8 +596,8 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PaymentGet, async (id) => {
-    const v = paymentService.get(id as string);
-    return v ? paymentToDto(v) : null;
+    const voucher = paymentService.get(v.id(id, 'Voucher id'));
+    return voucher ? paymentToDto(voucher) : null;
   });
 
   handle(IpcChannel.PaymentListSummaries, async () =>
@@ -562,9 +605,11 @@ export function registerIpcHandlers(
   );
 
   handle(IpcChannel.PaymentFinalize, async (payload) => {
-    const p = payload as { id: string; paymentDate: string };
+    const p = v.record(payload);
+    const voucherId = v.id(p.id, 'Voucher id');
+    const paymentDate = v.dateText(p.paymentDate, 'Payment date');
     try {
-      const voucher = paymentService.finalize(p.id, { paymentDate: new Date(p.paymentDate) });
+      const voucher = paymentService.finalize(voucherId, { paymentDate: new Date(paymentDate) });
       return paymentToDto(voucher);
     } catch (err) {
       if (err instanceof PaymentFinalizeError) {
@@ -578,9 +623,11 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PaymentCancel, async (payload) => {
-    const p = payload as { id: string; reason: string };
+    const p = v.record(payload);
+    const voucherId = v.id(p.id, 'Voucher id');
+    const reason = v.text(p.reason, 'Cancellation reason', 500);
     try {
-      return paymentToDto(paymentService.cancel(p.id, p.reason, new Date()));
+      return paymentToDto(paymentService.cancel(voucherId, reason, new Date()));
     } catch (err) {
       if (err instanceof PaymentServiceError) throw new Error(err.message);
       throw err;
@@ -588,22 +635,24 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PaymentDeleteDraft, async (id) => {
-    paymentService.deleteDraft(id as string);
+    paymentService.deleteDraft(v.id(id, 'Voucher id'));
     return true;
   });
 
   handle(IpcChannel.PaymentDuplicate, async (id) =>
-    paymentToDto(paymentService.duplicate(id as string)),
+    paymentToDto(paymentService.duplicate(v.id(id, 'Voucher id'))),
   );
 
   handle(IpcChannel.PaymentAllocatableInvoices, async (id) =>
-    paymentService.allocatableInvoices(id as string),
+    paymentService.allocatableInvoices(v.id(id, 'Voucher id')),
   );
 
   handle(IpcChannel.PaymentSetDraftAllocations, async (payload) => {
-    const p = payload as { id: string; allocations: AllocationInputDto[] };
+    const p = v.record(payload);
+    const voucherId = v.id(p.id, 'Voucher id');
+    const allocations = allocationInputs(p.allocations);
     try {
-      return paymentToDto(paymentService.setDraftAllocations(p.id, p.allocations));
+      return paymentToDto(paymentService.setDraftAllocations(voucherId, allocations));
     } catch (err) {
       if (err instanceof AllocationError) throw new Error(err.message);
       throw err;
@@ -611,9 +660,11 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PaymentConfirmAllocations, async (payload) => {
-    const p = payload as { id: string; allocations: AllocationInputDto[] };
+    const p = v.record(payload);
+    const voucherId = v.id(p.id, 'Voucher id');
+    const allocations = allocationInputs(p.allocations);
     try {
-      return paymentToDto(paymentService.confirmAllocations(p.id, p.allocations));
+      return paymentToDto(paymentService.confirmAllocations(voucherId, allocations));
     } catch (err) {
       if (err instanceof AllocationError) throw new Error(err.message);
       throw err;
@@ -621,7 +672,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PaymentPdfPreview, async (id) => {
-    const voucher = paymentService.get(id as string);
+    const voucher = paymentService.get(v.id(id, 'Voucher id'));
     if (voucher === null) throw new Error('voucher not found');
     const pdf = await paymentPdfService.render(voucher);
     const previewDir = join(paths.dataDir, 'previews');
@@ -635,8 +686,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.PaymentPdfExport, async (payload) => {
     // The save location always comes from the main-process dialog, never the renderer.
-    const p = payload as { id: string };
-    const voucher = paymentService.get(p.id);
+    const voucher = paymentService.get(v.id(v.record(payload).id, 'Voucher id'));
     if (voucher === null) throw new Error('voucher not found');
     if (!voucher.payment_number) throw new Error('only finalized vouchers can be exported');
 
@@ -664,8 +714,7 @@ export function registerIpcHandlers(
   // Reveal a file or folder in the OS file manager (Explorer).
   // Only folders the app itself writes to (backups, exports) may be revealed.
   handle(IpcChannel.RevealPath, async (payload) => {
-    const target = (payload as { path?: unknown } | undefined)?.path;
-    if (typeof target !== 'string' || target === '') throw new Error('No path provided');
+    const target = v.requiredText(v.record(payload).path, 'Path', 1000);
     const caseInsensitive = process.platform === 'win32';
     const allowed = [paths.backupsDir, paths.exportsDir].some((root) =>
       isInsideDir(target, root, caseInsensitive),
@@ -717,7 +766,12 @@ export function registerIpcHandlers(
   }
 
   handle(IpcChannel.PartyList, async (payload) => {
-    const p = (payload as PartyListRequest) ?? { role: 'ALL', includeArchived: false };
+    const raw = v.optionalRecord(payload);
+    const p: PartyListRequest = {
+      role: v.optionalOneOf(raw.role, PARTY_ROLES, 'Party role') ?? 'ALL',
+      includeArchived: v.optionalBool(raw.includeArchived, 'Include archived'),
+      search: v.optionalText(raw.search, 'Search', 200),
+    };
     const parties = p.search
       ? partyService.search(p.search, roleOf(p.role), p.includeArchived)
       : partyService.list(roleOf(p.role), p.includeArchived);
@@ -725,12 +779,13 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PartyGet, async (id) => {
-    const party = partyService.get(id as string);
+    const party = partyService.get(v.id(id, 'Party id'));
     return party ? partyToDto(party) : null;
   });
 
   handle(IpcChannel.PartySave, async (payload) => {
-    const dto = payload as PartyDto;
+    const dto = v.record(payload, 'Party') as unknown as PartyDto;
+    if (dto.id) v.id(dto.id, 'Party id');
     const input = partyInputFromDto(dto);
     try {
       const saved = dto.id
@@ -753,19 +808,23 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PartyArchive, async (id) => {
-    return partyService.archive(id as string);
+    return partyService.archive(v.id(id, 'Party id'));
   });
 
   handle(IpcChannel.PartyGroupList, async () => partyGroupService.listGroups(false).map(groupToDto));
 
-  handle(IpcChannel.PartyGroupCreate, async (name) => groupToDto(partyGroupService.createGroup(name as string)));
+  handle(IpcChannel.PartyGroupCreate, async (name) =>
+    groupToDto(partyGroupService.createGroup(v.requiredText(name, 'Group name', 200))),
+  );
 
   // Import: buildPreview parses+validates; the parsed preview is held server-side
   // keyed by a token so commit reuses it without re-uploading.
   const importCache = new Map<string, ImportPreview>();
 
   handle(IpcChannel.PartyImportPreview, async (payload) => {
-    const p = payload as { importAs: ImportAsDto };
+    const p = {
+      importAs: v.oneOf(v.record(payload).importAs, PARTY_IMPORT_AS, 'Import type'),
+    };
     // Pick the file in the main process (the sandboxed renderer has no fs path).
     const picked = await dialog.showOpenDialog({
       title: 'Import Customers / Vendors from Excel',
@@ -796,16 +855,21 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.PartyImportCommit, async (token) => {
-    const preview = importCache.get(token as string);
+    const key = v.id(token, 'Import session');
+    const preview = importCache.get(key);
     if (!preview) throw new Error('import session expired; please re-open the file');
     const importer = new PartyExcelImporter(partyService);
     const result = importer.commit(preview);
-    importCache.delete(token as string);
+    importCache.delete(key);
     return result;
   });
 
   handle(IpcChannel.PartyExport, async (payload) => {
-    const req = payload as ExportRequest;
+    const raw = v.record(payload);
+    const req: ExportRequest = {
+      scope: v.oneOf(raw.scope, PARTY_EXPORT_SCOPES, 'Export scope'),
+      includeArchived: v.optionalBool(raw.includeArchived, 'Include archived'),
+    };
     const suggested = `parties_${req.scope.toLowerCase()}.xlsx`;
     const result = await dialog.showSaveDialog({
       title: 'Export Customers / Vendors',
@@ -825,7 +889,13 @@ export function registerIpcHandlers(
   }
 
   handle(IpcChannel.ProductList, async (payload) => {
-    const p = (payload as ProductListRequest) ?? { itemType: 'ALL', includeArchived: false };
+    const raw = v.optionalRecord(payload);
+    const p: ProductListRequest = {
+      itemType: v.optionalOneOf(raw.itemType, ITEM_TYPE_FILTERS, 'Item type') ?? 'ALL',
+      includeArchived: v.optionalBool(raw.includeArchived, 'Include archived'),
+      groupId: v.optionalId(raw.groupId, 'Product group'),
+      search: v.optionalText(raw.search, 'Search', 200),
+    };
     const query = {
       itemType: p.itemType === 'ALL' ? null : (p.itemType as ItemType),
       includeArchived: p.includeArchived,
@@ -839,14 +909,15 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.ProductGet, async (id) => {
-    const product = productService.get(id as string);
+    const product = productService.get(v.id(id, 'Product id'));
     if (!product) return null;
     const names = groupNameMap();
     return productToDto(product, product.product_group_id ? names.get(product.product_group_id) : undefined);
   });
 
   handle(IpcChannel.ProductSave, async (payload) => {
-    const dto = payload as ProductDto;
+    const dto = v.record(payload, 'Product') as unknown as ProductDto;
+    if (dto.id) v.id(dto.id, 'Product id');
     const input = productInputFromDto(dto);
     try {
       const saved = dto.id
@@ -866,7 +937,7 @@ export function registerIpcHandlers(
     }
   });
 
-  handle(IpcChannel.ProductArchive, async (id) => productService.archive(id as string));
+  handle(IpcChannel.ProductArchive, async (id) => productService.archive(v.id(id, 'Product id')));
 
   handle(IpcChannel.ProductSellable, async () => {
     const names = groupNameMap();
@@ -879,20 +950,27 @@ export function registerIpcHandlers(
     productGroupService.listGroups(false).map(productGroupToDto),
   );
   handle(IpcChannel.ProductGroupCreate, async (name) =>
-    productGroupToDto(productGroupService.createGroup(name as string)),
+    productGroupToDto(productGroupService.createGroup(v.requiredText(name, 'Group name', 200))),
   );
   handle(IpcChannel.ProductGroupRename, async (payload) => {
-    const p = payload as { id: string; name: string };
-    return productGroupToDto(productGroupService.renameGroup(p.id, p.name));
+    const p = v.record(payload);
+    return productGroupToDto(
+      productGroupService.renameGroup(
+        v.id(p.id, 'Product group'),
+        v.requiredText(p.name, 'Group name', 200),
+      ),
+    );
   });
   handle(IpcChannel.ProductGroupArchive, async (id) =>
-    productGroupToDto(productGroupService.archiveGroup(id as string)),
+    productGroupToDto(productGroupService.archiveGroup(v.id(id, 'Product group'))),
   );
 
   const productImportCache = new Map<string, ProductImportPreview>();
 
   handle(IpcChannel.ProductImportPreview, async (payload) => {
-    const p = payload as { importAs: ProductImportAsDto };
+    const p = {
+      importAs: v.oneOf(v.record(payload).importAs, PRODUCT_IMPORT_AS, 'Import type'),
+    };
     const picked = await dialog.showOpenDialog({
       title: 'Import Products / Services from Excel',
       properties: ['openFile'],
@@ -921,16 +999,21 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.ProductImportCommit, async (token) => {
-    const preview = productImportCache.get(token as string);
+    const key = v.id(token, 'Import session');
+    const preview = productImportCache.get(key);
     if (!preview) throw new Error('import session expired; please re-open the file');
     const importer = new ProductExcelImporter(productService, productGroupService);
     const result = importer.commit(preview);
-    productImportCache.delete(token as string);
+    productImportCache.delete(key);
     return result;
   });
 
   handle(IpcChannel.ProductExport, async (payload) => {
-    const req = payload as ProductExportRequest;
+    const raw = v.record(payload);
+    const req: ProductExportRequest = {
+      scope: v.oneOf(raw.scope, PRODUCT_EXPORT_SCOPES, 'Export scope'),
+      includeArchived: v.optionalBool(raw.includeArchived, 'Include archived'),
+    };
     const result = await dialog.showSaveDialog({
       title: 'Export Products / Services',
       defaultPath: join(paths.exportsDir, `products_${req.scope.toLowerCase()}.xlsx`),
@@ -961,7 +1044,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.InventoryGet, async () => settingsService.isInventoryEnabled());
   handle(IpcChannel.InventorySet, async (enabled) => {
-    settingsService.setInventoryEnabled(Boolean(enabled));
+    settingsService.setInventoryEnabled(v.bool(enabled, 'Inventory'));
     return settingsService.isInventoryEnabled();
   });
 
@@ -989,20 +1072,14 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.StockAdjust, async (payload) => {
-    const p = payload as { product_id: string; final_qty: string; remarks: string };
-    const r = stockService.adjustToFinal(p.product_id, new Money(p.final_qty || '0'), p.remarks ?? '');
+    const e = stockAdjustment(payload);
+    const r = stockService.adjustToFinal(e.productId, e.finalQty, e.remarks);
     return { adjusted: r.changed ? 1 : 0, unchanged: r.changed ? 0 : 1 };
   });
 
   handle(IpcChannel.StockAdjustMany, async (payload) => {
-    const p = payload as { entries: { product_id: string; final_qty: string; remarks: string }[] };
-    const results = stockService.adjustMany(
-      p.entries.map((e) => ({
-        productId: e.product_id,
-        finalQty: new Money(e.final_qty || '0'),
-        remarks: e.remarks ?? '',
-      })),
-    );
+    const entries = v.list(v.record(payload).entries, 'Stock entries').map(stockAdjustment);
+    const results = stockService.adjustMany(entries);
     return {
       adjusted: results.filter((r) => r.changed).length,
       unchanged: results.filter((r) => !r.changed).length,
@@ -1010,7 +1087,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.StockLog, async (payload) => {
-    const p = payload as { product_id: string; from?: string; to?: string };
+    const p = stockLogRequest(payload);
     const product = productService.get(p.product_id);
     const movements = stockService.movementsFor(p.product_id, { from: p.from, to: p.to });
     const entries = movements.map((m) => {
@@ -1039,7 +1116,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.StockLogExport, async (payload) => {
-    const p = payload as { product_id: string; from?: string; to?: string };
+    const p = stockLogRequest(payload);
     const product = productService.get(p.product_id);
     if (!product) throw new Error('product not found');
     const movements = stockService.movementsFor(p.product_id, { from: p.from, to: p.to });
@@ -1109,11 +1186,12 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.StockBulkImportCommit, async (token) => {
-    const preview = stockImportCache.get(token as string);
+    const key = v.id(token, 'Import session');
+    const preview = stockImportCache.get(key);
     if (!preview) throw new Error('import session expired; please re-open the file');
     const excel = new StockExcel(productService, productGroupService, stockService);
     const result = excel.commit(preview);
-    stockImportCache.delete(token as string);
+    stockImportCache.delete(key);
     return result;
   });
 
@@ -1121,23 +1199,28 @@ export function registerIpcHandlers(
   const { manufacturingService } = application;
 
   handle(IpcChannel.ManufacturingGetBom, async (productId) => {
-    return manufacturingService.getBom(productId as string);
+    return manufacturingService.getBom(v.id(productId, 'Product id'));
   });
 
   handle(IpcChannel.ManufacturingSaveBom, async (payload) => {
-    const { productId, lines } = payload as { productId: string; lines: Array<{ productId: string; qty: string | number }> };
+    const p = v.record(payload);
+    const productId = v.id(p.productId, 'Product id');
+    const lines = v.list(p.lines, 'BOM lines', 500).map((line) => {
+      const l = v.record(line, 'BOM line');
+      return { productId: v.id(l.productId, 'Component'), qty: v.quantity(l.qty, 'Quantity') };
+    });
     manufacturingService.saveBom(productId, lines);
     return true;
   });
 
   handle(IpcChannel.ManufacturingRecordProduction, async (payload) => {
-    const { productId, quantity, date, note } = payload as {
-      productId: string;
-      quantity: number;
-      date: string;
-      note?: string;
-    };
-    return manufacturingService.recordProduction({ productId, quantity, date, note });
+    const p = v.record(payload);
+    return manufacturingService.recordProduction({
+      productId: v.id(p.productId, 'Product id'),
+      quantity: v.finiteNumber(p.quantity, 'Quantity'),
+      date: v.dateText(p.date, 'Production date'),
+      note: v.optionalText(p.note, 'Note', 500),
+    });
   });
 
   handle(IpcChannel.ManufacturingListBatches, async () => {
@@ -1145,7 +1228,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.ManufacturingDeleteBatch, async (id) => {
-    return manufacturingService.deleteProduction(id as string);
+    return manufacturingService.deleteProduction(v.id(id, 'Production batch'));
   });
 
   // Cash Book
@@ -1161,8 +1244,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.CashBookDelete, async (id) => {
-    if (typeof id !== 'string') throw new IpcThrown('VALIDATION', 'Cash entry id is invalid.');
-    return application.cashBookRepo.delete(id);
+    return application.cashBookRepo.delete(v.id(id, 'Cash entry id'));
   });
 
   // Cost Centres
@@ -1183,7 +1265,7 @@ export function registerIpcHandlers(
   });
 
   handle(IpcChannel.CostCentreArchive, async (id) => {
-    return application.costCentreRepo.archive(id as string);
+    return application.costCentreRepo.archive(v.id(id, 'Cost centre id'));
   });
 
   // App Lock & Security
@@ -1192,8 +1274,7 @@ export function registerIpcHandlers(
   });
 
   const pinField = (payload: unknown, key: 'pin' | 'currentPin'): string | undefined => {
-    const v = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
-    return typeof v[key] === 'string' ? (v[key] as string) : undefined;
+    return v.optionalText(v.optionalRecord(payload)[key], 'PIN', 64);
   };
   const lockCall = async <T>(fn: () => Promise<T>): Promise<T> => {
     try {
@@ -1229,7 +1310,7 @@ export function registerIpcHandlers(
 
   handle(IpcChannel.AppLockSetAutoLock, async (payload) =>
     lockCall(async () => {
-      const minutes = (payload as { minutes?: unknown } | undefined)?.minutes;
+      const minutes = v.optionalRecord(payload).minutes;
       if (typeof minutes !== 'number') throw new IpcThrown('VALIDATION', 'Choose an auto-lock time');
       application.appLockService.setAutoLockMinutes(minutes);
       return true;
@@ -1241,6 +1322,76 @@ export function registerIpcHandlers(
   );
 
   return application;
+}
+
+// --- Payload shapes (see ipcValidate.ts) ---
+
+const COPY_TYPES = Object.values(InvoiceCopyType);
+const DIRECTIONS = Object.values(VoucherDirection);
+const PAYMENT_MODES = Object.values(PaymentMode);
+const PARTY_ROLES = ['ALL', ...Object.values(PartyType)] as const;
+const PARTY_IMPORT_AS: readonly ImportAsDto[] = ['FILE', 'CUSTOMER', 'VENDOR', 'CUSTOMER_VENDOR'];
+const PARTY_EXPORT_SCOPES: readonly ExportRequest['scope'][] = ['CUSTOMERS', 'VENDORS', 'BOTH'];
+const ITEM_TYPE_FILTERS = ['ALL', ...Object.values(ItemType)] as const;
+const PRODUCT_IMPORT_AS: readonly ProductImportAsDto[] = [
+  'FILE',
+  'PRODUCT',
+  'SERVICE',
+  'ADDITIONAL_CHARGES',
+];
+const PRODUCT_EXPORT_SCOPES: readonly ProductExportRequest['scope'][] = [
+  'PRODUCTS',
+  'SERVICES',
+  'ADDITIONAL_CHARGES',
+  'ALL',
+];
+
+/** An invoice DTO must at least be an object; field rules live in invoiceFromDto and the service. */
+function invoiceDto(value: unknown): InvoiceDto {
+  const dto = v.record(value, 'Invoice') as unknown as InvoiceDto;
+  v.id(dto.id, 'Invoice id');
+  return dto;
+}
+
+function paymentDraftInput(value: unknown): PaymentDraftInputDto {
+  const p = v.record(value, 'Voucher');
+  return {
+    direction: v.oneOf(p.direction, DIRECTIONS, 'Voucher type'),
+    party_id: v.optionalId(p.party_id, 'Party'),
+    payment_date: v.text(p.payment_date ?? '', 'Payment date', 40),
+    amount: v.text(p.amount ?? '', 'Amount', 30),
+    mode: v.oneOf(p.mode, PAYMENT_MODES, 'Payment mode'),
+    reference_no: v.text(p.reference_no ?? '', 'Reference no.', 100),
+    remarks: v.text(p.remarks ?? '', 'Remarks', 1000),
+  };
+}
+
+function allocationInputs(value: unknown): AllocationInputDto[] {
+  return v.list(value, 'Allocations', 1000).map((item) => {
+    const a = v.record(item, 'Allocation');
+    return {
+      invoice_id: v.id(a.invoice_id, 'Allocated invoice'),
+      amount: v.text(a.amount, 'Allocated amount', 30),
+    };
+  });
+}
+
+function stockAdjustment(value: unknown): { productId: string; finalQty: MoneyValue; remarks: string } {
+  const e = v.record(value, 'Stock entry');
+  return {
+    productId: v.id(e.product_id, 'Product id'),
+    finalQty: new Money(v.decimalText(e.final_qty ?? '', 'Final quantity', '0')),
+    remarks: v.text(e.remarks ?? '', 'Remarks', 500),
+  };
+}
+
+function stockLogRequest(value: unknown): { product_id: string; from?: string; to?: string } {
+  const p = v.record(value);
+  return {
+    product_id: v.id(p.product_id, 'Product id'),
+    from: v.optionalDateText(p.from, 'From date'),
+    to: v.optionalDateText(p.to, 'To date'),
+  };
 }
 
 /** Render integer millis as a trimmed decimal-3 string (for stock in/out cells). */
@@ -1312,8 +1463,12 @@ async function runHandler<T>(
     if (err instanceof IpcThrown) {
       return { ok: false, error: { code: err.code, message: err.message, issues: err.issues } };
     }
-    const message = err instanceof Error ? err.message : 'unexpected error';
-    if (!USER_CANCELLED.test(message)) log.error(`IPC ${channel} failed`, err);
-    return { ok: false, error: { code: 'HANDLER_ERROR', message } };
+    if (err instanceof IpcValidationError) {
+      log.warn(`IPC ${channel} rejected: ${err.message}`);
+      return { ok: false, error: { code: err.code, message: err.message } };
+    }
+    const raw = err instanceof Error ? err.message : '';
+    if (!USER_CANCELLED.test(raw)) log.error(`IPC ${channel} failed`, err);
+    return { ok: false, error: { code: 'HANDLER_ERROR', message: publicErrorMessage(err) } };
   }
 }

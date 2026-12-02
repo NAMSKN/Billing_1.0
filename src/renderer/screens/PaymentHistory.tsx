@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Wallet, Search, Ban, Eye, Trash2, Plus, Printer, Copy } from 'lucide-react';
 import type { PaymentDto } from '@shared/paymentDto';
 import {
@@ -7,7 +7,8 @@ import {
   PAYMENT_MODE_LABEL,
 } from '@shared/domain/payment';
 import { InvoiceStatus } from '@shared/domain/enums';
-import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { unwrap, ApiError } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -39,26 +40,21 @@ export function PaymentHistory({
 }) {
   const toast = useToast();
   const askConfirm = useConfirm();
-  const [rows, setRows] = useState<PaymentDto[]>([]);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const noun = VOUCHER_DIRECTION_LABEL[direction]; // "Receipt" / "Payment"
 
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      setRows(await unwrap(window.api.payments.listSummaries()));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Vouchers could not be loaded.'));
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const {
+    data,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(
+    () => unwrap<PaymentDto[]>(window.api.payments.listSummaries()),
+    [],
+    'Vouchers could not be loaded.',
+  );
+  const rows = useMemo(() => data ?? [], [data]);
 
   const filtered = useMemo(
     () =>

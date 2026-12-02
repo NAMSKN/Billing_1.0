@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ClipboardList, Search, Ban, Eye, Trash2, FileText, Plus, Copy } from 'lucide-react';
 import type { OrderDto } from '@shared/orderDto';
 import {
@@ -7,7 +7,8 @@ import {
   ORDER_TYPE_LABEL,
   ORDER_STATUS_LABEL,
 } from '@shared/domain/order';
-import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { unwrap, ApiError } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
@@ -35,25 +36,20 @@ export function OrderHistory({
 }) {
   const toast = useToast();
   const askConfirm = useConfirm();
-  const [orders, setOrders] = useState<OrderDto[]>([]);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      setOrders(await unwrap(window.api.orders.listSummaries()));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Orders could not be loaded.'));
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const {
+    data,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(
+    () => unwrap<OrderDto[]>(window.api.orders.listSummaries()),
+    [],
+    'Orders could not be loaded.',
+  );
+  const orders = useMemo(() => data ?? [], [data]);
 
   const filtered = useMemo(
     () =>
