@@ -1,7 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import electron from 'vite-plugin-electron';
-import renderer from 'vite-plugin-electron-renderer';
 import { resolve } from 'node:path';
 import { cpSync, mkdirSync } from 'node:fs';
 
@@ -47,7 +46,8 @@ export default defineConfig({
         vite: {
           build: {
             outDir: 'dist-electron/main',
-            rollupOptions: {
+            // Vite 8 bundles with Rolldown (rolldownOptions replaces rollupOptions).
+            rolldownOptions: {
               // Only the native module stays external. pdfkit/qrcode are pure JS
               // and are bundled into the main chunk so there are no runtime
               // require() resolutions inside the asar (avoids hoisting issues).
@@ -69,7 +69,7 @@ export default defineConfig({
         vite: {
           build: {
             outDir: 'dist-electron/preload',
-            rollupOptions: {
+            rolldownOptions: {
               external: ['electron'],
             },
           },
@@ -79,7 +79,8 @@ export default defineConfig({
         },
       },
     ]),
-    renderer(),
+    // No vite-plugin-electron-renderer: the renderer is sandboxed with no Node
+    // access and reaches the main process only through window.api (preload).
   ],
   build: {
     outDir: 'dist',
