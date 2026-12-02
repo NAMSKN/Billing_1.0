@@ -26,10 +26,17 @@ jobs:
           node-version: 22
           cache: npm
 
-      # postinstall rebuilds better-sqlite3 for Electron; `npm test` rebuilds it
-      # for Node before running Vitest.
+      # better-sqlite3 13+ is an N-API module: one prebuilt binary serves both
+      # Node (tests) and Electron (the app), so no rebuild step is needed.
       - name: Install
         run: npm ci
+
+      # Electron 42+ no longer downloads its binary in postinstall.
+      - name: Download Electron
+        run: npx install-electron --no
+
+      - name: Native module loads in Electron
+        run: npm run check:native
 
       - name: Type check
         run: npm run typecheck

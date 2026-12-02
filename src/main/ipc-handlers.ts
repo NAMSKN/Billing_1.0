@@ -141,7 +141,8 @@ export function registerIpcHandlers(
   }));
   handle(IpcChannel.ClipboardWrite, async (payload) => {
     const text = v.optionalText(v.record(payload).text, 'Clipboard text', 100_000) ?? '';
-    clipboard.writeText(text);
+    // Electron 44+: writeText is asynchronous (W3C Clipboard API alignment).
+    await clipboard.writeText(text);
     return { ok: true };
   });
 
