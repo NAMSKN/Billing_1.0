@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { InvoiceKind, InvoiceStatus, TaxType } from '@shared/domain/enums';
+import { InvoiceKind, InvoiceStatus, type TaxType } from '@shared/domain/enums';
 import type {
   Address,
   Company,
@@ -36,9 +36,9 @@ import {
 import { amountInWords } from '@shared/domain/amountWords';
 import type { NumberingConfig } from '@shared/domain/numbering';
 import { withImmediateTransaction } from './unitOfWork';
-import { NumberingService } from './numberingService';
-import { SettingsService } from './settingsService';
-import { InvoiceService } from './invoiceService';
+import { type NumberingService } from './numberingService';
+import { type SettingsService } from './settingsService';
+import { type InvoiceService } from './invoiceService';
 import type { Clock, IdGenerator } from './clock';
 import { systemClock, uuid4Generator } from './clock';
 
@@ -364,7 +364,7 @@ export class OrderService {
       kind,
       invoice_number: null,
       status: InvoiceStatus.DRAFT,
-      payment_status: 'UNPAID' as Invoice['payment_status'],
+      payment_status: 'UNPAID',
       invoice_date: '',
       company_id: null,
       // SALES/JOB_WORK bill a customer; PURCHASE bills a vendor (party_id).

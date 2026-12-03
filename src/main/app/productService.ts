@@ -1,8 +1,8 @@
 import type Decimal from 'decimal.js';
 import {
-  CessType,
-  DiscountType,
-  ItemType,
+  type CessType,
+  type DiscountType,
+  type ItemType,
   StockType,
   tracksStock,
   type Product,

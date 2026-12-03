@@ -30,10 +30,15 @@ export function describe(detail: unknown): string {
   if (detail === undefined) return '';
   if (detail instanceof Error) return (detail.stack || `${detail.name}: ${detail.message}`).slice(0, MAX_DETAIL);
   if (typeof detail === 'string') return detail.slice(0, MAX_DETAIL);
+  if (typeof detail === 'number' || typeof detail === 'boolean' || typeof detail === 'bigint') {
+    return String(detail);
+  }
   try {
-    return JSON.stringify(detail).slice(0, MAX_DETAIL);
+    // JSON.stringify returns undefined for functions and symbols.
+    return (JSON.stringify(detail) ?? typeof detail).slice(0, MAX_DETAIL);
   } catch {
-    return String(detail).slice(0, MAX_DETAIL);
+    // Circular or otherwise unserializable: record only its type tag.
+    return Object.prototype.toString.call(detail);
   }
 }
 

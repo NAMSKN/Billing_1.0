@@ -17,6 +17,16 @@ import {
 
 export type { ProductionBatchDto } from '@shared/domain/manufacturing';
 
+/** The stored materials list of a batch; unreadable JSON is treated as none. */
+function parseMaterials(json: string): MaterialRequirement[] {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as MaterialRequirement[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export class ManufacturingService {
   constructor(
     private readonly db: Database.Database,
@@ -161,12 +171,7 @@ export class ManufacturingService {
   listBatches(): ProductionBatchDto[] {
     const rows = this.repo.listBatches();
     return rows.map((r) => {
-      let materials: MaterialRequirement[] = [];
-      try {
-        materials = JSON.parse(r.materials_json);
-      } catch {
-        materials = [];
-      }
+      const materials = parseMaterials(r.materials_json);
       return {
         id: r.id,
         productId: r.product_id,
@@ -187,12 +192,7 @@ export class ManufacturingService {
       const batch = this.repo.getBatch(id);
       if (!batch) return false;
 
-      let materials: MaterialRequirement[] = [];
-      try {
-        materials = JSON.parse(batch.materials_json);
-      } catch {
-        materials = [];
-      }
+      const materials = parseMaterials(batch.materials_json);
 
       // Reverse raw materials: credit them back
       for (const m of materials) {

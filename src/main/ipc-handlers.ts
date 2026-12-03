@@ -941,7 +941,7 @@ export function registerIpcHandlers(
       search: v.optionalText(raw.search, 'Search', 200),
     };
     const query = {
-      itemType: p.itemType === 'ALL' ? null : (p.itemType as ItemType),
+      itemType: p.itemType === 'ALL' ? null : (p.itemType),
       includeArchived: p.includeArchived,
       groupId: p.groupId ?? null,
     };

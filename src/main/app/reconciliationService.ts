@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { withImmediateTransaction } from './unitOfWork';
-import { NumberingService } from './numberingService';
+import { type NumberingService } from './numberingService';
 import type { TrustedScope } from '../backup/backupService';
 
 /**

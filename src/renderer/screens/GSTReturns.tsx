@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
   Download,
   Upload,
@@ -59,23 +59,33 @@ export function GSTReturns() {
   const [recoFilter, setRecoFilter] = useState<'all' | 'matched' | 'amount_mismatch' | 'books_only' | 'two_b_only'>('all');
   const [recoSearch, setRecoSearch] = useState('');
 
+  const fetchData = () =>
+    Promise.all([
+      unwrap<InvoiceDto[]>(window.api.invoices.listSummaries()),
+      unwrap<CompanyDto | null>(window.api.company.get()),
+    ]);
+  const applyData = ([invList, comp]: [InvoiceDto[], CompanyDto | null]) => {
+    setInvoices(invList);
+    if (comp?.gstin) setCompanyGstin(comp.gstin);
+  };
+  const loadFailed = () => toast.error('Failed to load data for GST returns');
+
+  /** Refresh button. */
   const loadData = async () => {
     try {
-      const [invList, comp] = await Promise.all([
-        unwrap<InvoiceDto[]>(window.api.invoices.listSummaries()),
-        unwrap<CompanyDto | null>(window.api.company.get()),
-      ]);
-      setInvoices(invList);
-      if (comp?.gstin) {
-        setCompanyGstin(comp.gstin);
-      }
+      applyData(await fetchData());
     } catch {
-      toast.error('Failed to load data for GST returns');
+      loadFailed();
     }
   };
 
+  // Initial load; state is set only in the request's callbacks.
+  const loadOnOpen = useEffectEvent(() => {
+    fetchData().then(applyData, loadFailed);
+  });
+
   useEffect(() => {
-    void loadData();
+    loadOnOpen();
   }, []);
 
   // Return period MMYYYY, e.g. "082026".
@@ -187,7 +197,9 @@ export function GSTReturns() {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const text = String(event.target?.result || '');
+        // readAsText always yields a string; guard the ArrayBuffer/null cases.
+        const result = event.target?.result;
+        const text = typeof result === 'string' ? result : '';
         setTwoBJson(text);
         toast.success(`Loaded GSTR-2B file: ${file.name}`);
       } catch {
@@ -205,7 +217,7 @@ export function GSTReturns() {
   const recoResult: ReconciliationResult | null = useMemo(() => {
     if (!twoBJson) return null;
     try {
-      const parsed = JSON.parse(twoBJson);
+      const parsed: unknown = JSON.parse(twoBJson);
       const twoBItems = parseGstr2bJson(parsed);
 
       return reconcileGstr2b(purchaseBooks.records, twoBItems);

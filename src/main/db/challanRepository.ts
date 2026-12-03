@@ -1,9 +1,9 @@
 import type Database from 'better-sqlite3';
-import { InvoiceStatus, TaxTreatment } from '@shared/domain/enums';
+import { type InvoiceStatus, type TaxTreatment } from '@shared/domain/enums';
 import type { InvoiceTotals } from '@shared/domain/models';
 import {
-  ChallanDirection,
-  ChallanType,
+  type ChallanDirection,
+  type ChallanType,
   type Challan,
   type ChallanLine,
 } from '@shared/domain/challan';

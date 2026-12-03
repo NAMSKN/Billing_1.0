@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
 import { Button, Card, Input } from '../components/ui';
 import { rupees } from '../lib/format';
@@ -6,9 +7,9 @@ import {
   periodMonths,
   buildPartyOutstanding,
   getFinancialYearStart,
-  MonthColumn,
-  PartyOutstandingRow,
-  OutstandingEntry,
+  type MonthColumn,
+  type PartyOutstandingRow,
+  type OutstandingEntry,
 } from '../../shared/domain/partyOutstanding';
 import { outstandingEntries as buildOutstandingEntries } from '@shared/domain/invoiceReports';
 import type { InvoiceDto } from '@shared/dto';
@@ -34,11 +35,11 @@ export const PartyOutstandingReportScreen: React.FC = () => {
       ]);
 
       if (invRes.ok) {
-        setInvoices(invRes.data as InvoiceDto[]);
+        setInvoices(invRes.data);
       }
       // parties.list returns an array of PartyDto.
       if (partyRes.ok) {
-        setParties(partyRes.data as PartyDto[]);
+        setParties(partyRes.data);
       }
     } finally {
       setLoading(false);
@@ -46,7 +47,7 @@ export const PartyOutstandingReportScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const partyMap = useMemo(() => {

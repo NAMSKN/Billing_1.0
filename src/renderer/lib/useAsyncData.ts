@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type DependencyList } from 'react';
 import { errorMessage } from './api';
 
 export interface AsyncData<T> {
@@ -7,8 +7,19 @@ export interface AsyncData<T> {
   error: string | null;
   /** True until the first load finishes, and while a reload is running. */
   loading: boolean;
-  /** Load again with the current inputs. */
+  /** Load again with the current inputs; resolves when that load has finished. */
   reload: () => Promise<void>;
+}
+
+interface Settled<T> {
+  /** The inputs (plus reload count) this result was loaded for. */
+  key: readonly unknown[];
+  data: T | undefined;
+  error: string | null;
+}
+
+function sameKey(a: readonly unknown[], b: readonly unknown[]): boolean {
+  return a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 }
 
 /**
@@ -16,9 +27,10 @@ export interface AsyncData<T> {
  *
  * - Runs `load` on mount and whenever `deps` change.
  * - Only the latest request may update state: a slow earlier response (e.g.
- *   from a previous search term) can never overwrite a newer one.
- * - Nothing is set after the component unmounts.
- * - Failures become a user-facing `error` instead of an unhandled rejection.
+ *   from a previous search term) is ignored, and nothing is set after unmount.
+ * - Failures become a user-facing `error`; the last good `data` is kept.
+ * - `loading` is derived (the stored result is for older inputs), so no state
+ *   is set synchronously inside the effect.
  *
  * `load` may change every render; the latest one is always used, so callers
  * don't need useCallback. Pass the values it reads in `deps`.
@@ -28,45 +40,55 @@ export function useAsyncData<T>(
   deps: DependencyList,
   fallbackError = 'Data could not be loaded.',
 ): AsyncData<T> {
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [reloads, setReloads] = useState(0);
+  const [settled, setSettled] = useState<Settled<T> | null>(null);
+  const waiters = useRef<(() => void)[]>([]);
 
-  const loadRef = useRef(load);
-  loadRef.current = load;
-  const fallbackRef = useRef(fallbackError);
-  fallbackRef.current = fallbackError;
-  const requestId = useRef(0);
-  const mounted = useRef(true);
-
-  const run = useCallback(async () => {
-    const id = ++requestId.current;
-    setLoading(true);
-    try {
-      const result = await loadRef.current();
-      if (!mounted.current || id !== requestId.current) return;
-      setData(result);
-      setError(null);
-    } catch (err) {
-      if (!mounted.current || id !== requestId.current) return;
-      setError(errorMessage(err, fallbackRef.current));
-    } finally {
-      if (mounted.current && id === requestId.current) setLoading(false);
-    }
-  }, []);
+  const key = [...deps, reloads];
+  const runLoad = useEffectEvent(() => load());
+  const toMessage = useEffectEvent((err: unknown) => errorMessage(err, fallbackError));
 
   useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
+    let cancelled = false;
+    const forKey = key;
+    const finish = (next: (prev: Settled<T> | null) => Settled<T>) => {
+      if (cancelled) return;
+      setSettled(next);
+      const done = waiters.current.splice(0);
+      done.forEach((resolve) => resolve());
     };
-  }, []);
-
-  useEffect(() => {
-    void run();
-    // `deps` is the caller's list of inputs; `run` is stable.
+    runLoad().then(
+      (data) => finish(() => ({ key: forKey, data, error: null })),
+      (err: unknown) => {
+        // Resolve the message here: state updaters run during render, where an
+        // effect event may not be called.
+        const error = toMessage(err);
+        finish((prev) => ({ key: forKey, data: prev?.data, error }));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+    // `key` is the caller's dependency list plus the reload count; the hook
+    // cannot list the caller's values statically.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, key);
 
-  return { data, error, loading, reload: run };
+  const reload = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        waiters.current.push(resolve);
+        setReloads((n) => n + 1);
+      }),
+    [],
+  );
+
+  const current = settled !== null && sameKey(settled.key, key);
+  return {
+    data: settled?.data,
+    // Like the data, the last error stays visible until the next load settles.
+    error: settled?.error ?? null,
+    loading: !current,
+    reload,
+  };
 }

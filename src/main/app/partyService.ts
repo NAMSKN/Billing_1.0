@@ -2,8 +2,8 @@ import type Decimal from 'decimal.js';
 import { Money } from '@shared/domain/money';
 import {
   BalanceType,
-  PartyType,
-  RegistrationType,
+  type PartyType,
+  type RegistrationType,
   isCustomerType,
   type OpeningBalance,
   type Party,

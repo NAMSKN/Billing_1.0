@@ -1,10 +1,10 @@
 import type Database from 'better-sqlite3';
 import {
-  InvoiceKind,
-  InvoiceStatus,
-  LineItemType,
-  PaymentStatus,
-  TaxTreatment,
+  type InvoiceKind,
+  type InvoiceStatus,
+  type LineItemType,
+  type PaymentStatus,
+  type TaxTreatment,
 } from '@shared/domain/enums';
 import { emptyReferences } from '@shared/domain/models';
 import type { Invoice, InvoiceLine, InvoiceTotals } from '@shared/domain/models';

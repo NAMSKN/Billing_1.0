@@ -1,9 +1,9 @@
 import type Database from 'better-sqlite3';
 import type { InvoiceStatus } from '@shared/domain/enums';
 import {
-  AllocationStatus,
-  PaymentMode,
-  VoucherDirection,
+  type AllocationStatus,
+  type PaymentMode,
+  type VoucherDirection,
   type Payment,
   type PaymentAllocation,
 } from '@shared/domain/payment';

@@ -3,7 +3,7 @@ import type { OrderRenderDTO, RenderParty } from './orderRenderDto';
 import {
   CONTENT_WIDTH,
   COLOR,
-  Doc,
+  type Doc,
   drawCancelledWatermark,
   drawFooters,
   ensureSpace,

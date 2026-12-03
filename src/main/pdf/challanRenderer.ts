@@ -3,7 +3,7 @@ import type { ChallanRenderDTO, RenderParty } from './challanRenderDto';
 import {
   CONTENT_WIDTH,
   COLOR,
-  Doc,
+  type Doc,
   drawCancelledWatermark,
   drawFooters,
   FONT,

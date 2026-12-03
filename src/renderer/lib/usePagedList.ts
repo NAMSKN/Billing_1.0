@@ -53,11 +53,12 @@ export function usePagedList<T>(
     fallbackError,
   );
 
-  useEffect(() => {
-    if (data && data.rows.length === 0 && data.total > 0 && offset > 0) {
-      setOffset(Math.floor((data.total - 1) / pageSize) * pageSize);
-    }
-  }, [data, offset, pageSize]);
+  // The settled page for the current offset came back empty while rows still
+  // exist (e.g. its last row was deleted): step back to the last page with
+  // rows. Adjusted during render; `loading` turns true at once, so this runs once.
+  if (!loading && data && data.rows.length === 0 && data.total > 0 && offset > 0) {
+    setOffset(Math.floor((data.total - 1) / pageSize) * pageSize);
+  }
 
   const rows = useMemo(() => data?.rows ?? [], [data]);
   return {

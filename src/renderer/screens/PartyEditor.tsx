@@ -179,7 +179,11 @@ export function PartyEditor({
               />
             </Field>
             <Field label="Company Name *" className="col-span-2">
-              <Input value={draft.company_name} onChange={(e) => set({ company_name: e.target.value })} autoFocus />
+              <Input
+                value={draft.company_name}
+                onChange={(e) => set({ company_name: e.target.value })}
+                data-autofocus
+              />
             </Field>
             <Field label="Contact Person">
               <Input value={draft.contact_person} onChange={(e) => set({ contact_person: e.target.value })} />

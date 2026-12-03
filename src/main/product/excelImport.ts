@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import * as fs from 'node:fs';
 import type Decimal from 'decimal.js';
+import { cellText } from '../excelCell';
 import { Money } from '@shared/domain/money';
 import {
   CessType,
@@ -74,10 +75,7 @@ const CESS_ALIASES: Record<string, CessType> = {
   perunit: CessType.PER_UNIT,
 };
 
-function text(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
-}
+const text = cellText;
 
 /** Tolerant numeric parse: strips ₹, %, commas, whitespace. */
 function parseOptionalDecimal(value: unknown, label: string): [Decimal | null, string | null] {
@@ -138,7 +136,7 @@ export class ProductExcelImporter {
       preview.header_errors.push('The file is empty.');
       return preview;
     }
-    const header = (matrix[0] as unknown[]).map((h) => text(h));
+    const header = (matrix[0]).map((h) => text(h));
     const headerIndex = new Map<string, number>();
     header.forEach((name, i) => {
       if (name) headerIndex.set(name, i);
@@ -151,7 +149,7 @@ export class ProductExcelImporter {
 
     // Groups are auto-created during preview so a name resolves to an id.
     for (let r = 1; r < matrix.length; r++) {
-      const cells = matrix[r] as unknown[];
+      const cells = matrix[r];
       if (cells.every((v) => text(v) === '')) continue;
       const get = (col: string): unknown => {
         const idx = headerIndex.get(col);

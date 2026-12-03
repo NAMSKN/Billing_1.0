@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { ScrollText, Download } from 'lucide-react';
 import type { ProductDto } from '@shared/productDto';
 import type { StockLogResponse } from '@shared/stockDto';
@@ -11,7 +11,7 @@ import {
 } from '@shared/domain/product';
 import { unwrap, ApiError } from '../lib/api';
 import { rupees, formatDate, todayIso } from '../lib/format';
-import { Button, Input } from '../components/ui';
+import { Button, Field, Input } from '../components/ui';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -139,21 +139,27 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
   const [to, setTo] = useState('');
   const [data, setData] = useState<StockLogResponse | null>(null);
 
+  const fetchLog = () =>
+    unwrap<StockLogResponse>(
+      window.api.stock.log({ product_id: product.id, from: from || undefined, to: to || undefined }),
+    );
+  const showLoadError = (err: unknown) =>
+    toast.error(err instanceof ApiError ? err.message : 'Could not load log');
+
   const search = async () => {
     try {
-      const res = await unwrap<StockLogResponse>(
-        window.api.stock.log({ product_id: product.id, from: from || undefined, to: to || undefined }),
-      );
-      setData(res);
+      setData(await fetchLog());
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Could not load log');
+      showLoadError(err);
     }
   };
 
-  useEffect(() => {
-    void search();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Initial load for the whole history (no date filter yet); later loads come
+  // from the Search button. State is set only in the request's callbacks.
+  const loadOnOpen = useEffectEvent(() => {
+    fetchLog().then(setData, showLoadError);
+  });
+  useEffect(() => loadOnOpen(), []);
 
   const exportLog = async () => {
     try {
@@ -183,14 +189,12 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
       }
     >
       <div className="mb-4 flex items-end gap-2">
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">From Date</label>
+        <Field label="From Date" labelClassName="mb-1 block text-xs text-muted-foreground">
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} max={todayIso()} />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">To Date</label>
+        </Field>
+        <Field label="To Date" labelClassName="mb-1 block text-xs text-muted-foreground">
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} max={todayIso()} />
-        </div>
+        </Field>
         <Button onClick={() => void search()}>Search</Button>
       </div>
 

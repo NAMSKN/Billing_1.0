@@ -1,10 +1,10 @@
 import type Database from 'better-sqlite3';
-import { TaxTreatment } from '@shared/domain/enums';
+import { type TaxTreatment } from '@shared/domain/enums';
 import type { InvoiceTotals } from '@shared/domain/models';
 import {
-  OrderLineItemType,
-  OrderStatus,
-  OrderType,
+  type OrderLineItemType,
+  type OrderStatus,
+  type OrderType,
   type Order,
   type OrderLine,
 } from '@shared/domain/order';

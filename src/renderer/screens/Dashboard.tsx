@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   FileText,
   IndianRupee,
@@ -22,7 +21,8 @@ import {
   CartesianGrid,
 } from 'recharts';
 import type { DashboardReport } from '@shared/reportDto';
-import { unwrap, errorMessage } from '../lib/api';
+import { unwrap } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatMoneyString } from '../lib/format';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Badge } from '../components/ui';
@@ -38,25 +38,17 @@ const MUTED = '#94a3b8';
  * states render gracefully until real data exists.
  */
 export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
-  const [report, setReport] = useState<DashboardReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      setReport(await unwrap<DashboardReport>(window.api.dashboard.report()));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'The dashboard report could not be built.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
+  const {
+    data,
+    loading,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(
+    () => unwrap<DashboardReport>(window.api.dashboard.report()),
+    [],
+    'The dashboard report could not be built.',
+  );
+  const report = data ?? null;
 
   if (loadError && !loading) {
     return (

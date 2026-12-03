@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Wand2, Eye } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Button, Card, Input, Select } from '../components/ui';
 import { StatusBadge, PaymentBadge } from '../components/badges';
 import { rupees, formatDate } from '../lib/format';
 import { BillOcrModal } from './BillOcrModal';
-import { ParsedBill, CatalogProduct } from '../../shared/domain/purchaseOcr';
+import { type ParsedBill, type CatalogProduct } from '../../shared/domain/purchaseOcr';
 import { invoiceTax, isPurchase, purchaseSummary } from '@shared/domain/invoiceReports';
 import type { InvoiceDto } from '@shared/dto';
-import type { ProductDto } from '@shared/productDto';
 import type { PartyDto } from '@shared/partyDto';
 import { unwrap, errorMessage } from '../lib/api';
 import { purchaseDraftFromOcr } from '../lib/invoiceDraft';
@@ -35,12 +35,12 @@ export const PurchaseBillsScreen: React.FC<{
       ]);
 
       if (invRes.ok) {
-        setInvoices((invRes.data as InvoiceDto[]).filter((i) => isPurchase(i)));
+        setInvoices((invRes.data).filter((i) => isPurchase(i)));
       }
 
       // products.list returns an array of ProductDto.
       if (prodRes.ok) {
-        const prods = (prodRes.data as ProductDto[]).map((p) => ({
+        const prods = prodRes.data.map((p) => ({
           id: p.id,
           name: p.name,
           hsn: p.hsn_sac_code,
@@ -54,7 +54,7 @@ export const PurchaseBillsScreen: React.FC<{
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const filteredPurchases = useMemo(() => {

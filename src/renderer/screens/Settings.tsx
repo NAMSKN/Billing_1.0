@@ -578,17 +578,18 @@ function AppLockCard() {
   const [busy, setBusy] = useState(false);
   const digits = (v: string) => v.replace(/\D/g, '').slice(0, 8);
 
-  const loadStatus = async () => {
-    const res = await window.api.appLock.getStatus();
+  const applyStatus = (res: Awaited<ReturnType<typeof window.api.appLock.getStatus>>) => {
     if (res.ok) {
       setEnabled(res.data.enabled);
       setPinLength(res.data.length || 4);
       setAutoLockMinutes(res.data.autoLockMinutes);
     }
   };
+  const loadStatus = async () => applyStatus(await window.api.appLock.getStatus());
 
   useEffect(() => {
-    void loadStatus();
+    // State is set only in the request's callback.
+    void window.api.appLock.getStatus().then(applyStatus);
   }, []);
 
   const handleAutoLock = async (minutes: number) => {

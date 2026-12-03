@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { Button, Card, Input, Select } from '../components/ui';
+import { Button, Card, Field, Input, Select } from '../components/ui';
+import { Modal } from '../components/Modal';
+
+const FORM_LABEL = 'mb-1 block text-xs font-semibold uppercase text-muted-foreground';
 import { rupees, todayIso } from '../lib/format';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
 import { fromPaise, toPaise } from '../../shared/domain/money';
 import {
-  CashEntry,
-  type CashEntryRecord,
-  CashLine,
+  type CashEntry,
+  type CashLine,
   CASH_CATEGORIES,
   cashBookView,
   cashSummary,
@@ -39,7 +42,7 @@ export const CashBookScreen: React.FC = () => {
       const res = await window.api.cashBook.list();
       if (res.ok) {
         // Map DB rows to domain CashEntry
-        const items: CashEntry[] = ((res.data || []) as CashEntryRecord[]).map((r) => ({
+        const items: CashEntry[] = ((res.data || [])).map((r) => ({
           id: r.id,
           type: r.type,
           amount: fromPaise(r.amount_paise ?? 0).toNumber(),
@@ -57,7 +60,7 @@ export const CashBookScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   // Local calendar day (toISOString would give the UTC day, i.e. yesterday before 05:30 IST).
@@ -377,124 +380,108 @@ export const CashBookScreen: React.FC = () => {
         </div>
       </Card>
 
-      {/* Record Cash In/Out Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md p-6 space-y-4">
-            <h3 className="text-lg font-bold text-foreground">Record Cash Entry</h3>
+      {/* Record Cash In/Out dialog (Modal focuses the first field, traps Tab, closes on Escape). */}
+      <Modal
+        open={isModalOpen}
+        onClose={() => {
+          if (!submitting) setIsModalOpen(false);
+        }}
+        title="Record Cash Entry"
+        width="max-w-md"
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          {/* Type selector: a pair of toggle buttons. */}
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Entry type">
+            <button
+              type="button"
+              aria-pressed={formType === 'in'}
+              onClick={() => setFormType('in')}
+              className={`py-2 text-sm font-semibold rounded-md border ${
+                formType === 'in'
+                  ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500 ring-2 ring-emerald-500/20'
+                  : 'bg-surface text-muted-foreground border-border'
+              }`}
+            >
+              + Cash In (Receipt)
+            </button>
+            <button
+              type="button"
+              aria-pressed={formType === 'out'}
+              onClick={() => setFormType('out')}
+              className={`py-2 text-sm font-semibold rounded-md border ${
+                formType === 'out'
+                  ? 'bg-rose-500/10 text-rose-600 border-rose-500 ring-2 ring-rose-500/20'
+                  : 'bg-surface text-muted-foreground border-border'
+              }`}
+            >
+              - Cash Out (Payment)
+            </button>
+          </div>
 
-            {/* Type selector */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setFormType('in')}
-                className={`py-2 text-sm font-semibold rounded-md border ${
-                  formType === 'in'
-                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500 ring-2 ring-emerald-500/20'
-                    : 'bg-surface text-muted-foreground border-border'
-                }`}
-              >
-                + Cash In (Receipt)
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormType('out')}
-                className={`py-2 text-sm font-semibold rounded-md border ${
-                  formType === 'out'
-                    ? 'bg-rose-500/10 text-rose-600 border-rose-500 ring-2 ring-rose-500/20'
-                    : 'bg-surface text-muted-foreground border-border'
-                }`}
-              >
-                - Cash Out (Payment)
-              </button>
-            </div>
+          <Field label="Amount (₹) *" labelClassName={FORM_LABEL}>
+            <Input
+              type="number"
+              step="0.01"
+              required
+              placeholder="0.00"
+              value={formAmount}
+              onChange={(e) => setFormAmount(e.target.value)}
+              className="text-lg font-bold"
+            />
+          </Field>
 
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                  Amount (₹) *
-                </label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  required
-                  autoFocus
-                  placeholder="0.00"
-                  value={formAmount}
-                  onChange={(e) => setFormAmount(e.target.value)}
-                  className="text-lg font-bold"
-                />
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Date *" labelClassName={FORM_LABEL}>
+              <Input
+                type="date"
+                required
+                value={formDate}
+                onChange={(e) => setFormDate(e.target.value)}
+              />
+            </Field>
+            <Field label="Category" labelClassName={FORM_LABEL}>
+              <Select value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
+                {CASH_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                    Date *
-                  </label>
-                  <Input
-                    type="date"
-                    required
-                    value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                    Category
-                  </label>
-                  <Select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value)}
-                  >
-                    {CASH_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
+          <Field label="Party / Person Name" labelClassName={FORM_LABEL}>
+            <Input
+              type="text"
+              placeholder="e.g. Ramesh Hardware, Tea vendor, etc."
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+            />
+          </Field>
 
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                  Party / Person Name
-                </label>
-                <Input
-                  type="text"
-                  placeholder="e.g. Ramesh Hardware, Tea vendor, etc."
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                />
-              </div>
+          <Field label="Remarks / Note" labelClassName={FORM_LABEL}>
+            <Input
+              placeholder="Reason, voucher ref, etc."
+              value={formNote}
+              onChange={(e) => setFormNote(e.target.value)}
+            />
+          </Field>
 
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                  Remarks / Note
-                </label>
-                <Input
-                  placeholder="Reason, voucher ref, etc."
-                  value={formNote}
-                  onChange={(e) => setFormNote(e.target.value)}
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={submitting}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" disabled={submitting}>
-                  {submitting ? 'Saving...' : 'Save Cash Entry'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsModalOpen(false)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
+              {submitting ? 'Saving...' : 'Save Cash Entry'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

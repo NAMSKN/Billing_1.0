@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { InvoiceStatus, TaxType } from '@shared/domain/enums';
+import { InvoiceStatus, type TaxType } from '@shared/domain/enums';
 import type { Company, Address, InvoiceTotals } from '@shared/domain/models';
 import type { CompanyRepository } from '@shared/domain/repositories';
 import type { ChallanRepository } from '@shared/domain/repositories';
@@ -27,8 +27,8 @@ import {
 import { amountInWords } from '@shared/domain/amountWords';
 import type { NumberingConfig } from '@shared/domain/numbering';
 import { withImmediateTransaction } from './unitOfWork';
-import { NumberingService } from './numberingService';
-import { SettingsService } from './settingsService';
+import { type NumberingService } from './numberingService';
+import { type SettingsService } from './settingsService';
 import type { Clock, IdGenerator } from './clock';
 import { systemClock, uuid4Generator } from './clock';
 

@@ -1,4 +1,4 @@
-import Decimal from 'decimal.js';
+import type Decimal from 'decimal.js';
 import { Money, quantizeMoney, roundToRupee } from './money';
 import { TaxType, TaxTreatment } from './enums';
 import type { InvoiceTotals, TaxRateConfig, TaxSummaryRow } from './models';

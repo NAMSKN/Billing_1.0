@@ -136,11 +136,14 @@ export function Field({
   error,
   children,
   className,
+  labelClassName,
 }: {
-  label?: string;
+  label?: ReactNode;
   error?: string;
   children: ReactNode;
   className?: string;
+  /** Replaces (does not extend) the default label classes, for compact layouts. */
+  labelClassName?: string;
 }) {
   const autoId = useId();
   const errorId = `${autoId}-error`;
@@ -157,7 +160,14 @@ export function Field({
 
   return (
     <div className={className}>
-      {label && <Label htmlFor={controlId}>{label}</Label>}
+      {label &&
+        (labelClassName !== undefined ? (
+          <label htmlFor={controlId} className={labelClassName}>
+            {label}
+          </label>
+        ) : (
+          <Label htmlFor={controlId}>{label}</Label>
+        ))}
       {control}
       {error && (
         <p id={errorId} role="alert" className="mt-1 text-xs text-danger">

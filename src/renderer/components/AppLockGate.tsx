@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import type React from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Lock, AlertCircle } from 'lucide-react';
 import { Button, Card, Input } from './ui';
 import { useToast } from './Toast';
@@ -46,28 +47,38 @@ export const AppLockGate: React.FC<{ children: React.ReactNode }> = ({ children 
   const inputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
 
+  const applyStatus = (res: Awaited<ReturnType<typeof window.api.appLock.getStatus>>) => {
+    if (res.ok) {
+      setStatus(res.data);
+      setStatusError('');
+    } else {
+      setStatusError(res.error.message);
+    }
+  };
+  const statusFailed = () => setStatusError('Could not read the lock status.');
+
   const checkStatus = async () => {
     try {
-      const res = await window.api.appLock.getStatus();
-      if (res.ok) {
-        setStatus(res.data);
-        setStatusError('');
-      } else {
-        setStatusError(res.error.message);
-      }
+      applyStatus(await window.api.appLock.getStatus());
     } catch {
-      setStatusError('Could not read the lock status.');
+      statusFailed();
     }
   };
 
-  useEffect(() => {
+  // State is set only from the request's callback, never during the effect.
+  const loadInitialStatus = useEffectEvent(() => {
+    window.api.appLock.getStatus().then(applyStatus, statusFailed);
+  });
+  const onLockedByMain = useEffectEvent(() => {
+    setInputPin('');
+    setErrorMsg('');
     void checkStatus();
+  });
+
+  useEffect(() => {
+    loadInitialStatus();
     // Main locks the app by itself on idle timeout, Windows lock or sleep.
-    return window.api.appLock.onLocked(() => {
-      setInputPin('');
-      setErrorMsg('');
-      void checkStatus();
-    });
+    return window.api.appLock.onLocked(() => onLockedByMain());
   }, []);
 
   const pinLength = status?.length || 4;
@@ -99,9 +110,8 @@ export const AppLockGate: React.FC<{ children: React.ReactNode }> = ({ children 
     if (val.length === pinLength) void handleVerify(val);
   };
 
-  useEffect(() => {
-    if (status?.unlocked) setHasUnlocked(true);
-  }, [status?.unlocked]);
+  // Remember the first unlock (adjusted during render; runs once).
+  if (status?.unlocked && !hasUnlocked) setHasUnlocked(true);
 
   const lock = async () => {
     const res = await window.api.appLock.lock();
@@ -204,6 +214,9 @@ function LockScreen({
               ref={inputRef}
               type="password"
               inputMode="numeric"
+              // The PIN box is the only control on the full-screen lock, so
+              // focusing it on show is the expected behaviour.
+              // eslint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               aria-label="Security PIN"
               placeholder={'•'.repeat(pinLength)}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Trash2,
@@ -153,32 +153,35 @@ export function InvoiceEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoiceId]);
 
-  // Live totals preview whenever lines / place of supply / config change.
-  const requestPreview = useCallback(async () => {
-    if (!invoice || !taxConfig) return;
-    try {
-      const res = await unwrap<CalcPreviewResponse>(
-        window.api.calcPreview({
-          companyStateCode,
-          placeOfSupplyStateCode: invoice.place_of_supply.state_code,
-          taxConfig,
-          lines: invoice.lines.map((l) => ({
-            hsn_sac: l.hsn_sac,
-            quantity: l.quantity,
-            rate: l.rate,
-            discount_percent: l.discount_percent,
-          })),
-        }),
-      );
-      setPreview(res);
-    } catch {
-      setPreview(null);
-    }
-  }, [invoice, taxConfig, companyStateCode]);
-
+  // Live totals preview whenever lines / place of supply / config change. An
+  // older response that arrives late is ignored so totals match the current lines.
   useEffect(() => {
-    void requestPreview();
-  }, [requestPreview]);
+    if (!invoice || !taxConfig) return;
+    let cancelled = false;
+    unwrap(
+      window.api.calcPreview({
+        companyStateCode,
+        placeOfSupplyStateCode: invoice.place_of_supply.state_code,
+        taxConfig,
+        lines: invoice.lines.map((l) => ({
+          hsn_sac: l.hsn_sac,
+          quantity: l.quantity,
+          rate: l.rate,
+          discount_percent: l.discount_percent,
+        })),
+      }),
+    ).then(
+      (res) => {
+        if (!cancelled) setPreview(res);
+      },
+      () => {
+        if (!cancelled) setPreview(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [invoice, taxConfig, companyStateCode]);
 
   if (loading || !invoice) {
     return (
@@ -805,7 +808,6 @@ function ProductPickerModal({
           placeholder="Search products, services, HSN/SAC…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          autoFocus
         />
       </div>
       {loading ? (

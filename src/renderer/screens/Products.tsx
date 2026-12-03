@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Plus, Package, Search, Pencil, Archive, Upload, Download, Layers, Trash2, Eye } from 'lucide-react';
 import type {
   ProductDto,
@@ -127,11 +127,14 @@ export function Products() {
   const columns = useColumnPrefs('products', PRODUCT_COLUMNS);
 
   // A failed group list only affects the group filter, so it is reported, not blocking.
+  const fetchGroups = () => unwrap<ProductGroupDto[]>(window.api.products.groupList());
+  const groupsFailed = (err: unknown) =>
+    toast.error(errorMessage(err, 'Product groups could not be loaded.'));
   const loadGroups = async () => {
     try {
-      setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+      setGroups(await fetchGroups());
     } catch (err) {
-      toast.error(errorMessage(err, 'Product groups could not be loaded.'));
+      groupsFailed(err);
     }
   };
 
@@ -139,7 +142,7 @@ export function Products() {
   const list = useAsyncData(
     () => {
       const req: ProductListRequest = {
-        itemType: itemFilter === 'ALL' ? 'ALL' : (itemFilter as ItemType),
+        itemType: itemFilter === 'ALL' ? 'ALL' : (itemFilter),
         includeArchived: showArchived,
         groupId: groupFilter === 'ALL' ? null : groupFilter,
         search: query.trim() || undefined,
@@ -154,11 +157,12 @@ export function Products() {
   const loadError = list.error;
   const load = list.reload;
 
-  useEffect(() => {
-    void loadGroups();
-    // Groups load once on open; loadGroups only depends on stable toast.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Groups load once on open (later reloads come from the actions below).
+  // State is set only in the request's callbacks.
+  const loadGroupsOnOpen = useEffectEvent(() => {
+    fetchGroups().then(setGroups, groupsFailed);
+  });
+  useEffect(() => loadGroupsOnOpen(), []);
 
   const archive = async (p: ProductDto) => {
     const ok = await askConfirm({
@@ -381,16 +385,21 @@ function ManageGroupsModal({ onClose }: { onClose: () => void }) {
   const [groups, setGroups] = useState<ProductGroupDto[]>([]);
   const [newName, setNewName] = useState('');
 
+  const fetchGroups = () => unwrap<ProductGroupDto[]>(window.api.products.groupList());
+  const groupsFailed = (err: unknown) =>
+    toast.error(errorMessage(err, 'Product groups could not be loaded.'));
   const load = async () => {
     try {
-      setGroups(await unwrap<ProductGroupDto[]>(window.api.products.groupList()));
+      setGroups(await fetchGroups());
     } catch (err) {
-      toast.error(errorMessage(err, 'Product groups could not be loaded.'));
+      groupsFailed(err);
     }
   };
-  useEffect(() => {
-    void load();
-  }, []);
+  // State is set only in the request's callbacks.
+  const loadOnOpen = useEffectEvent(() => {
+    fetchGroups().then(setGroups, groupsFailed);
+  });
+  useEffect(() => loadOnOpen(), []);
 
   const create = async () => {
     if (!newName.trim()) return;

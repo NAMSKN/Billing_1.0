@@ -270,7 +270,6 @@ function CancelModal({
         placeholder="Reason for cancellation"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        autoFocus
       />
     </Modal>
   );

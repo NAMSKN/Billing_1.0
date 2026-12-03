@@ -13,3 +13,7 @@ release/
 *.sqlite3
 /backups/
 /exports/
+
+# Tool output
+coverage/
+lint-result.json

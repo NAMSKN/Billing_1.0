@@ -1,9 +1,9 @@
 import type Database from 'better-sqlite3';
 import { Money } from '@shared/domain/money';
 import {
-  BalanceType,
+  type BalanceType,
   PartyType,
-  RegistrationType,
+  type RegistrationType,
   isCustomerType,
   isVendorType,
   type Party,

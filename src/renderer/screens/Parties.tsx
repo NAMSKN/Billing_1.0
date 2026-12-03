@@ -93,7 +93,7 @@ export function Parties() {
   const list = useAsyncData(
     () => {
       const req: PartyListRequest = {
-        role: role === 'ALL' ? 'ALL' : (role as PartyType),
+        role: role === 'ALL' ? 'ALL' : (role),
         includeArchived: showArchived,
         search: query.trim() || undefined,
       };

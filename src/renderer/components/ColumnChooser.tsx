@@ -17,7 +17,8 @@ export function ColumnChooser({ prefs }: { prefs: ColumnPrefs }) {
       </Button>
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          {/* Decorative click-away layer; the Columns button also closes the popover. */}
+          <div role="presentation" className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-border bg-surface p-2 shadow-card">
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

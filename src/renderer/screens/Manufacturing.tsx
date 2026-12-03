@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
   Factory,
   Plus,
@@ -10,7 +10,9 @@ import {
 import type { ProductDto } from '@shared/productDto';
 import { unwrap } from '../lib/api';
 import { rupees } from '../lib/format';
-import { Button, Card, Input, Select } from '../components/ui';
+import { Button, Card, Field, Input, Select } from '../components/ui';
+
+const MAKE_LABEL = 'block mb-1 font-medium text-muted-foreground';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -49,7 +51,6 @@ export function Manufacturing() {
   // BOM Editor state
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [currentBom, setCurrentBom] = useState<BomLine[]>([]);
-  const [loadingBom, setLoadingBom] = useState(false);
 
   // Make Modal state
   const [makeModalOpen, setMakeModalOpen] = useState(false);
@@ -62,48 +63,65 @@ export function Manufacturing() {
   // Batch Detail Modal
   const [viewBatch, setViewBatch] = useState<ProductionBatch | null>(null);
 
+  const fetchData = () =>
+    Promise.all([
+      unwrap<ProductDto[]>(window.api.products.list({ includeArchived: false })),
+      unwrap<ProductionBatch[]>(window.api.manufacturing.listBatches()),
+    ]);
+  const applyData = ([prods, batchList]: [ProductDto[], ProductionBatch[]]) => {
+    setProducts(prods);
+    setBatches(batchList);
+
+    // Fetch stock for all products
+    const sMap = new Map<string, number>();
+    for (const p of prods) {
+      sMap.set(p.id, Number(p.opening_qty) || 0); // fallback or derived
+    }
+    setStockMap(sMap);
+
+    if (prods.length > 0 && !selectedProductId) {
+      setSelectedProductId(prods[0].id);
+    }
+  };
+  const loadFailed = () => toast.error('Failed to load manufacturing data');
   const loadData = async () => {
     try {
-      const [prods, batchList] = await Promise.all([
-        unwrap<ProductDto[]>(window.api.products.list({ includeArchived: false })),
-        unwrap<ProductionBatch[]>(window.api.manufacturing.listBatches()),
-      ]);
-      setProducts(prods);
-      setBatches(batchList);
-
-      // Fetch stock for all products
-      const sMap = new Map<string, number>();
-      for (const p of prods) {
-        sMap.set(p.id, Number(p.opening_qty) || 0); // fallback or derived
-      }
-      setStockMap(sMap);
-
-      if (prods.length > 0 && !selectedProductId) {
-        setSelectedProductId(prods[0].id);
-      }
+      applyData(await fetchData());
     } catch {
-      toast.error('Failed to load manufacturing data');
+      loadFailed();
     }
   };
 
-  useEffect(() => {
-    void loadData();
-  }, []);
+  // Initial load; state is set only in the request's callbacks.
+  const loadOnOpen = useEffectEvent(() => {
+    fetchData().then(applyData, loadFailed);
+  });
+  useEffect(() => loadOnOpen(), []);
 
-  // When selected product changes in recipe editor, load its BOM
+  // When the selected product changes in the recipe editor, load its BOM. The
+  // spinner is derived from which product's BOM was last loaded, and a late
+  // response for a previously selected product is ignored.
+  const [bomLoadedFor, setBomLoadedFor] = useState('');
+  const loadingBom = selectedProductId !== '' && bomLoadedFor !== selectedProductId;
   useEffect(() => {
     if (!selectedProductId) return;
-    setLoadingBom(true);
+    let cancelled = false;
     window.api.manufacturing
       .getBom(selectedProductId)
       .then((res) => {
-        if (res.ok) {
-          setCurrentBom(res.data || []);
-        }
+        if (cancelled) return;
+        if (res.ok) setCurrentBom(res.data || []);
+        setBomLoadedFor(selectedProductId);
       })
-      .catch(() => toast.error('Failed to load recipe'))
-      .finally(() => setLoadingBom(false));
-  }, [selectedProductId]);
+      .catch(() => {
+        if (cancelled) return;
+        toast.error('Failed to load recipe');
+        setBomLoadedFor(selectedProductId);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProductId, toast]);
 
   // Transform products for manufacturing domain functions
   const catalogWithBoms: ProductWithBom[] = useMemo(() => {
@@ -175,17 +193,32 @@ export function Manufacturing() {
     [products, makeProductId],
   );
 
-  const [makeBom, setMakeBom] = useState<BomLine[]>([]);
+  // The BOM of the product chosen in the Make dialog. Stored with the product
+  // it belongs to, so a stale or missing result reads as "no BOM" (empty).
+  const [makeBomState, setMakeBomState] = useState<{ productId: string; lines: BomLine[] }>({
+    productId: '',
+    lines: [],
+  });
+  const makeBom = useMemo(
+    () => (makeBomState.productId === makeProductId ? makeBomState.lines : []),
+    [makeBomState, makeProductId],
+  );
 
   useEffect(() => {
-    if (!makeProductId) {
-      setMakeBom([]);
-      return;
-    }
-    window.api.manufacturing.getBom(makeProductId).then((res) => {
-      if (res.ok) setMakeBom(res.data || []);
-    });
-  }, [makeProductId]);
+    if (!makeProductId) return;
+    let cancelled = false;
+    window.api.manufacturing.getBom(makeProductId).then(
+      (res) => {
+        if (!cancelled && res.ok) setMakeBomState({ productId: makeProductId, lines: res.data || [] });
+      },
+      () => {
+        if (!cancelled) toast.error('Failed to load the recipe for this product');
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [makeProductId, toast]);
 
   const makeRequirements = useMemo(() => {
     if (!makeProduct || makeBom.length === 0) return [];
@@ -514,8 +547,7 @@ export function Manufacturing() {
         >
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block mb-1 font-medium text-muted-foreground">Product to Manufacture</label>
+              <Field label="Product to Manufacture" labelClassName={MAKE_LABEL}>
                 <Select
                   value={makeProductId}
                   onChange={(e) => setMakeProductId(e.target.value)}
@@ -527,10 +559,9 @@ export function Manufacturing() {
                     </option>
                   ))}
                 </Select>
-              </div>
+              </Field>
 
-              <div>
-                <label className="block mb-1 font-medium text-muted-foreground">Quantity to Make</label>
+              <Field label="Quantity to Make" labelClassName={MAKE_LABEL}>
                 <Input
                   type="number"
                   min="1"
@@ -539,29 +570,27 @@ export function Manufacturing() {
                   onChange={(e) => setMakeQty(e.target.value)}
                   className="h-9 text-xs"
                 />
-              </div>
+              </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block mb-1 font-medium text-muted-foreground">Production Date</label>
+              <Field label="Production Date" labelClassName={MAKE_LABEL}>
                 <Input
                   type="date"
                   value={makeDate}
                   onChange={(e) => setMakeDate(e.target.value)}
                   className="h-9 text-xs"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="block mb-1 font-medium text-muted-foreground">Notes / Order Ref</label>
+              <Field label="Notes / Order Ref" labelClassName={MAKE_LABEL}>
                 <Input
                   placeholder="e.g. For client PO-441"
                   value={makeNote}
                   onChange={(e) => setMakeNote(e.target.value)}
                   className="h-9 text-xs"
                 />
-              </div>
+              </Field>
             </div>
 
             {/* Shortage alert */}

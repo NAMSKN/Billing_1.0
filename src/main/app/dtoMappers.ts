@@ -5,7 +5,6 @@ import type {
   Customer,
   Invoice,
   InvoiceLine,
-  InvoiceReferences,
   InvoiceTotals,
   TaxRateConfig,
   TaxSummaryRow,
@@ -187,7 +186,7 @@ export function invoiceFromDto(d: InvoiceDto): Invoice {
     customer_id: d.customer_id,
     party_id: d.party_id,
     place_of_supply: d.place_of_supply,
-    references: d.references as InvoiceReferences,
+    references: d.references,
     lines: d.lines.map(lineFromDto),
     totals: null, // totals are engine-computed at finalize, never trusted from the UI
     payment_terms: d.payment_terms,

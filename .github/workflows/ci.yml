@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       # better-sqlite3 13+ is an N-API module: one prebuilt binary serves both
@@ -37,6 +37,9 @@ jobs:
 
       - name: Native module loads in Electron
         run: npm run check:native
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Type check
         run: npm run typecheck

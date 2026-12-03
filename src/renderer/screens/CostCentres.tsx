@@ -1,16 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { Button, Card, Input } from '../components/ui';
+import { Button, Card, Field, Input } from '../components/ui';
+import { Modal } from '../components/Modal';
+
+const FORM_LABEL = 'mb-1 block text-xs font-semibold uppercase text-muted-foreground';
 import { rupees } from '../lib/format';
 import {
-  CostCentre,
-  CostCentreReportResult,
+  type CostCentre,
+  type CostCentreReportResult,
   costCentreReport,
 } from '../../shared/domain/costCentres';
 import { costCentreSources } from '@shared/domain/invoiceReports';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
-import type { CostCentreRecord } from '@shared/domain/costCentres';
 import type { InvoiceDto } from '@shared/dto';
 
 export const CostCentresScreen: React.FC = () => {
@@ -35,7 +38,7 @@ export const CostCentresScreen: React.FC = () => {
       ]);
 
       if (ccRes.ok) {
-        const centres: CostCentre[] = (ccRes.data as CostCentreRecord[]).map((r) => ({
+        const centres: CostCentre[] = (ccRes.data).map((r) => ({
           id: r.id,
           name: r.name,
           code: r.code,
@@ -45,7 +48,7 @@ export const CostCentresScreen: React.FC = () => {
         setCostCentres(centres);
       }
       if (invRes.ok) {
-        setInvoices(invRes.data as InvoiceDto[]);
+        setInvoices(invRes.data);
       }
     } finally {
       setLoading(false);
@@ -53,7 +56,7 @@ export const CostCentresScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -258,57 +261,51 @@ export const CostCentresScreen: React.FC = () => {
         </div>
       </Card>
 
-      {/* New Cost Centre Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md p-6 space-y-4">
-            <h3 className="text-lg font-bold text-foreground">Add Cost Centre / Machine</h3>
+      {/* New Cost Centre dialog (Modal focuses the first field, traps Tab, closes on Escape). */}
+      <Modal
+        open={isModalOpen}
+        onClose={() => {
+          if (!submitting) setIsModalOpen(false);
+        }}
+        title="Add Cost Centre / Machine"
+        width="max-w-md"
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <Field label="Name / Identifier *" labelClassName={FORM_LABEL}>
+            <Input
+              type="text"
+              required
+              placeholder="e.g. VMC 850, Gun Drilling, Lathe-02"
+              value={formName}
+              onChange={(e) => setFormName(e.target.value)}
+            />
+          </Field>
 
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                  Name / Identifier *
-                </label>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  placeholder="e.g. VMC 850, Gun Drilling, Lathe-02"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                />
-              </div>
+          <Field label="Code (optional)" labelClassName={FORM_LABEL}>
+            <Input
+              type="text"
+              placeholder="e.g. VMC1, GUNDR, LAT02"
+              value={formCode}
+              onChange={(e) => setFormCode(e.target.value)}
+              className="font-mono uppercase"
+            />
+          </Field>
 
-              <div>
-                <label className="block text-xs font-semibold text-muted-foreground uppercase mb-1">
-                  Code (optional)
-                </label>
-                <Input
-                  type="text"
-                  placeholder="e.g. VMC1, GUNDR, LAT02"
-                  value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
-                  className="font-mono uppercase"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setIsModalOpen(false)}
-                  disabled={submitting}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" disabled={submitting}>
-                  {submitting ? 'Creating...' : 'Create Cost Centre'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsModalOpen(false)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
+              {submitting ? 'Creating...' : 'Create Cost Centre'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

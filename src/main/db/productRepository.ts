@@ -1,10 +1,10 @@
 import type Database from 'better-sqlite3';
 import { Money } from '@shared/domain/money';
 import {
-  CessType,
-  DiscountType,
-  ItemType,
-  StockType,
+  type CessType,
+  type DiscountType,
+  type ItemType,
+  type StockType,
   type Product,
 } from '@shared/domain/product';
 import { normalizeName } from '@shared/domain/productValidation';

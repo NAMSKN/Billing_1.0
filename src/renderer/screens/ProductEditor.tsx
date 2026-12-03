@@ -149,7 +149,7 @@ export function ProductEditor({
               </Select>
             </Field>
             <Field label="Name *" className="col-span-2">
-              <Input value={draft.name} onChange={(e) => set({ name: e.target.value })} autoFocus />
+              <Input value={draft.name} onChange={(e) => set({ name: e.target.value })} data-autofocus />
             </Field>
             <Field label="HSN/SAC Code">
               <Input value={draft.hsn_sac_code} onChange={(e) => set({ hsn_sac_code: e.target.value })} />

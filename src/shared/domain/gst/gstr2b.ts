@@ -77,6 +77,13 @@ export function normalizeInvoiceNumber(num: string): string {
     .replace(/[^A-Z0-9]/g, '');
 }
 
+/** A text field from portal JSON: strings and numbers as written, anything else empty. */
+function jsonText(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number') return String(value);
+  return '';
+}
+
 /** Parses raw GSTR-2B JSON string or object from the GST Portal. */
 export function parseGstr2bJson(jsonData: unknown): TwoBItem[] {
   const items: TwoBItem[] = [];
@@ -88,14 +95,14 @@ export function parseGstr2bJson(jsonData: unknown): TwoBItem[] {
 
   for (const rawSup of b2bList) {
     const sup = (rawSup && typeof rawSup === 'object') ? (rawSup as Record<string, unknown>) : {};
-    const ctin = String(sup.ctin || '').trim();
-    const cname = String(sup.cname || sup.trdnm || '').trim();
+    const ctin = jsonText(sup.ctin);
+    const cname = jsonText(sup.cname) || jsonText(sup.trdnm);
     const invList = Array.isArray(sup.inv) ? sup.inv : [];
 
     for (const rawInv of invList) {
       const inv = (rawInv && typeof rawInv === 'object') ? (rawInv as Record<string, unknown>) : {};
-      const inum = String(inv.inum || '').trim();
-      const idt = String(inv.idt || '').trim();
+      const inum = jsonText(inv.inum);
+      const idt = jsonText(inv.idt);
       const val = Number(inv.val) || 0;
       const itcavl = inv.itcavl === 'N' ? 'N' : 'Y';
 

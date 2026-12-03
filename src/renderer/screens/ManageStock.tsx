@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Boxes, Search, Save, Upload, Download, RotateCcw } from 'lucide-react';
 import type {
   StockRowDto,
   StockImportPreviewDto,
   StockImportResultDto,
 } from '@shared/stockDto';
-import { unwrap, ApiError, errorMessage } from '../lib/api';
+import { unwrap, ApiError } from '../lib/api';
+import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { Button, Card, Input, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
@@ -25,30 +26,23 @@ interface RowEdit {
 
 export function ManageStock() {
   const toast = useToast();
-  const [rows, setRows] = useState<StockRowDto[]>([]);
   const [edits, setEdits] = useState<Record<string, RowEdit>>({});
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const [importResult, setImportResult] = useState<StockImportPreviewDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    data,
+    loading,
+    error: loadError,
+    reload: load,
+  } = useAsyncData(() => unwrap<StockRowDto[]>(window.api.stock.list()), [], 'Stock could not be loaded.');
+  const rows = useMemo(() => data ?? [], [data]);
 
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      setRows(await unwrap<StockRowDto[]>(window.api.stock.list()));
-      setEdits({});
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(errorMessage(err, 'Stock could not be loaded.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
+  /** Reload after saved changes; pending edits were applied, so drop them. */
+  const refreshAfterSave = () => {
+    setEdits({});
     void load();
-  }, []);
+  };
 
   const filtered = useMemo(() => {
     const n = query.trim().toLowerCase();
@@ -88,7 +82,7 @@ export function ManageStock() {
         window.api.stock.adjustMany({ entries: dirtyEntries }),
       );
       toast.success(`Updated stock for ${r.adjusted} product(s)`);
-      void load();
+      refreshAfterSave();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to save stock');
     } finally {
@@ -225,7 +219,7 @@ export function ManageStock() {
           onClose={() => setImportResult(null)}
           onCommitted={(r) => {
             setImportResult(null);
-            void load();
+            refreshAfterSave();
             toast.success(`Stock updated: ${r.adjusted} adjusted, ${r.unchanged} unchanged, ${r.skipped} skipped.`);
           }}
         />

@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import * as fs from 'node:fs';
 import type Decimal from 'decimal.js';
+import { cellText } from '../excelCell';
 import { Money } from '@shared/domain/money';
 
 // SheetJS's ESM build needs Node's fs bound explicitly for readFile.
@@ -76,10 +77,7 @@ const BALANCE_ALIASES: Record<string, BalanceType> = {
   cr: BalanceType.CREDIT,
 };
 
-function text(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
-}
+const text = cellText;
 
 function resolveCompanyType(value: unknown, importAs: ImportAs): [PartyType, string | null] {
   if (importAs === 'CUSTOMER') return [PartyType.CUSTOMER, null];
@@ -173,7 +171,7 @@ export class PartyExcelImporter {
       return preview;
     }
 
-    const header = (matrix[0] as unknown[]).map((h) => text(h));
+    const header = (matrix[0]).map((h) => text(h));
     const headerIndex = new Map<string, number>();
     header.forEach((name, i) => {
       if (name) headerIndex.set(name, i);
@@ -186,7 +184,7 @@ export class PartyExcelImporter {
     }
 
     for (let r = 1; r < matrix.length; r++) {
-      const cells = matrix[r] as unknown[];
+      const cells = matrix[r];
       if (isBlankRow(cells)) continue;
       const get = (col: string): unknown => {
         const idx = headerIndex.get(col);

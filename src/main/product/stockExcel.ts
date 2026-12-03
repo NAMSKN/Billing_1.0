@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import * as fs from 'node:fs';
 import type Decimal from 'decimal.js';
+import { cellText } from '../excelCell';
 import { Money } from '@shared/domain/money';
 import { tracksStock } from '@shared/domain/product';
 import type { ProductService } from '../app/productService';
@@ -51,10 +52,8 @@ export interface StockImportResult {
   skipped: number;
 }
 
-function text(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  return String(v).trim();
-}
+const text = cellText;
+
 function parseQty(v: unknown): Decimal | null {
   const raw = text(v).replace(/[,\s]/g, '');
   if (!raw) return null;
@@ -115,7 +114,7 @@ export class StockExcel {
       preview.header_errors.push('The file is empty.');
       return preview;
     }
-    const header = (matrix[0] as unknown[]).map(text);
+    const header = (matrix[0]).map(text);
     const idx = new Map<string, number>();
     header.forEach((h, i) => h && idx.set(h, i));
     const missing = REQUIRED.filter((h) => !idx.has(h));
@@ -130,7 +129,7 @@ export class StockExcel {
 
     // Match by barcode first (if present), else by name.
     for (let r = 1; r < matrix.length; r++) {
-      const cells = matrix[r] as unknown[];
+      const cells = matrix[r];
       if (cells.every((v) => text(v) === '')) continue;
       const get = (col: string) => {
         const i = idx.get(col);

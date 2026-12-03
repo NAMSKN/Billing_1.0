@@ -1,0 +1,19 @@
+# Build output and dependencies
+dist/
+dist-electron/
+release/
+build/
+coverage/
+node_modules/
+package-lock.json
+
+# Vendored third-party OCR runtime
+public/tesseract/
+
+# Generated / local tool state
+.git/
+.kiro/
+.agents/
+.worktrees/
+lint-result.json
+*.tsbuildinfo

@@ -32,14 +32,15 @@ let log: Logger = nullLogger;
 // leaves the process in an unknown state, so log it, tell the user in plain
 // words (no stack trace), and close. Saved data is safe: every write runs in a
 // transaction. Unhandled rejections are logged; the app keeps running.
-process.on('uncaughtException', (err) => {
-  log.error('Uncaught exception in the main process', err);
+function exitAfterFatalError(what: string, err: unknown): void {
+  log.error(what, err);
   dialog.showErrorBox(
     'Moulder Billing has to close',
     'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
   );
   app.exit(1);
-});
+}
+process.on('uncaughtException', (err) => exitAfterFatalError('Uncaught exception in the main process', err));
 process.on('unhandledRejection', (reason) => {
   log.error('Unhandled promise rejection in the main process', reason);
 });
@@ -227,7 +228,10 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(onlineModeEnabled);
   });
-});
+})
+  // A start-up failure (e.g. the database cannot be opened or migrated) would
+  // otherwise leave a running process with no window. Treat it as fatal.
+  .catch((err: unknown) => exitAfterFatalError('Start-up failed', err));
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

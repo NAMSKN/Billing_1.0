@@ -25,8 +25,8 @@ import { isCustomerType, isVendorType, type Party, type PartyAddress } from '@sh
 import { emptyAddress, type Address } from '@shared/domain/models';
 import type { PartyRepository } from '../db/partyRepository';
 import { withImmediateTransaction } from './unitOfWork';
-import { NumberingService } from './numberingService';
-import { SettingsService } from './settingsService';
+import { type NumberingService } from './numberingService';
+import { type SettingsService } from './settingsService';
 import type { Clock, IdGenerator } from './clock';
 import { systemClock, uuid4Generator } from './clock';
 

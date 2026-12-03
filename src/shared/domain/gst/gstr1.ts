@@ -130,7 +130,7 @@ export function stripEmpty<T>(value: T): T | undefined {
   }
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       const s = stripEmpty(v);
       if (s !== undefined) out[k] = s;
     }

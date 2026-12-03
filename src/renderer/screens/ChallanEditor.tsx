@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Trash2,
@@ -166,31 +166,35 @@ export function ChallanEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [challanId]);
 
-  const requestPreview = useCallback(async () => {
-    if (!challan || !taxConfig) return;
-    try {
-      const res = await unwrap<CalcPreviewResponse>(
-        window.api.calcPreview({
-          companyStateCode,
-          placeOfSupplyStateCode: challan.place_of_supply.state_code,
-          taxConfig,
-          lines: challan.lines.map((l) => ({
-            hsn_sac: l.hsn_sac,
-            quantity: l.quantity,
-            rate: l.rate,
-            discount_percent: l.discount_percent,
-          })),
-        }),
-      );
-      setPreview(res);
-    } catch {
-      setPreview(null);
-    }
-  }, [challan, taxConfig, companyStateCode]);
-
+  // Live totals preview. Each edit starts a new request; an older response that
+  // arrives late is ignored so the totals always match the current lines.
   useEffect(() => {
-    void requestPreview();
-  }, [requestPreview]);
+    if (!challan || !taxConfig) return;
+    let cancelled = false;
+    unwrap(
+      window.api.calcPreview({
+        companyStateCode,
+        placeOfSupplyStateCode: challan.place_of_supply.state_code,
+        taxConfig,
+        lines: challan.lines.map((l) => ({
+          hsn_sac: l.hsn_sac,
+          quantity: l.quantity,
+          rate: l.rate,
+          discount_percent: l.discount_percent,
+        })),
+      }),
+    ).then(
+      (res) => {
+        if (!cancelled) setPreview(res);
+      },
+      () => {
+        if (!cancelled) setPreview(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [challan, taxConfig, companyStateCode]);
 
   if (loading || !challan) {
     return (
@@ -685,6 +689,9 @@ export function ChallanEditor({
   );
 }
 
+/** Compact caption style for the fields inside a line-item row. */
+const LINE_LABEL = 'mb-1 block text-[10px] uppercase text-muted-foreground';
+
 function TotalRow({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex items-center justify-between text-muted-foreground">
@@ -747,25 +754,21 @@ function LineRow({
             disabled={readOnly}
           />
         </div>
-        <div className="col-span-3">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">HSN/SAC</label>
+        <Field className="col-span-3" label="HSN/SAC" labelClassName={LINE_LABEL}>
           <Input value={line.hsn_sac} onChange={(e) => onChange({ hsn_sac: e.target.value })} disabled={readOnly} />
-        </div>
-        <div className="col-span-2">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">Qty</label>
+        </Field>
+        <Field className="col-span-2" label="Qty" labelClassName={LINE_LABEL}>
           <Input
             inputMode="decimal"
             value={line.quantity}
             onChange={(e) => onChange({ quantity: e.target.value })}
             disabled={readOnly}
           />
-        </div>
-        <div className="col-span-2">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">UOM</label>
+        </Field>
+        <Field className="col-span-2" label="UOM" labelClassName={LINE_LABEL}>
           <UnitSelect value={line.unit} onChange={(unit) => onChange({ unit })} disabled={readOnly} />
-        </div>
-        <div className="col-span-2">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">Price</label>
+        </Field>
+        <Field className="col-span-2" label="Price" labelClassName={LINE_LABEL}>
           <Input
             ref={rateRef}
             inputMode="decimal"
@@ -774,26 +777,24 @@ function LineRow({
             onKeyDown={(e) => e.key === 'Enter' && onEnter()}
             disabled={readOnly}
           />
-        </div>
-        <div className="col-span-3">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">Discount %</label>
+        </Field>
+        <Field className="col-span-3" label="Discount %" labelClassName={LINE_LABEL}>
           <Input
             inputMode="decimal"
             value={line.discount_percent}
             onChange={(e) => onChange({ discount_percent: e.target.value })}
             disabled={readOnly}
           />
-        </div>
+        </Field>
+        {/* Read-only amounts: plain captions, not form labels. */}
         <div className="col-span-4">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">
-            {interState ? 'IGST' : 'GST'}
-          </label>
+          <span className={LINE_LABEL}>{interState ? 'IGST' : 'GST'}</span>
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm tabular-nums text-muted-foreground">
             {rupees(taxDisplay)}
           </div>
         </div>
         <div className="col-span-8">
-          <label className="mb-1 block text-[10px] uppercase text-muted-foreground">Total</label>
+          <span className={LINE_LABEL}>Total</span>
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-right text-sm font-medium tabular-nums">
             {rupees(amount)}
           </div>
@@ -844,7 +845,6 @@ function ProductPickerModal({
           placeholder="Search products, services, HSN/SAC…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          autoFocus
         />
       </div>
       {loading ? (

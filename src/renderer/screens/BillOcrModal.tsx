@@ -1,11 +1,15 @@
-import React, { useEffect, useState, useRef } from 'react';
+import type React from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Upload, Wand2, X, AlertTriangle, Loader2, Sparkles } from 'lucide-react';
-import { Button, Input } from '../components/ui';
+import { Button, Field, Input } from '../components/ui';
+
+/** Caption style for the extracted-bill fields (keeps the modal's compact look). */
+const OCR_LABEL = 'text-[11px] font-semibold text-muted-foreground';
 import { rupees } from '../lib/format';
 import {
   heuristicParseBill,
-  ParsedBill,
-  CatalogProduct,
+  type ParsedBill,
+  type CatalogProduct,
 } from '../../shared/domain/purchaseOcr';
 
 interface BillOcrModalProps {
@@ -22,13 +26,25 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [parsed, setParsed] = useState<ParsedBill | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
 
-  // Release the last preview URL when the dialog closes.
-  const previewRef = useRef('');
-  previewRef.current = previewUrl;
-  useEffect(() => () => {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  // Escape closes the dialog, like the shared Modal.
+  const requestClose = useEffectEvent(() => onClose());
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  // Release each preview URL when it is replaced and when the dialog closes.
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -39,11 +55,8 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
       return;
     }
     setFile(f);
-    // Release the previous preview before creating a new one.
-    setPreviewUrl((old) => {
-      if (old) URL.revokeObjectURL(old);
-      return URL.createObjectURL(f);
-    });
+    // The previous URL is released by the effect above.
+    setPreviewUrl(URL.createObjectURL(f));
     setStatus('idle');
     setParsed(null);
     setProgress(0);
@@ -92,7 +105,12 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/40">
           <div className="flex items-center gap-2">
@@ -100,24 +118,28 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
               <Wand2 className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground text-base">Inward Purchase Bill OCR</h3>
+              <h2 id={titleId} className="font-semibold text-foreground text-base">
+                Inward Purchase Bill OCR
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Offline AI text recognition directly from vendor invoice scan/photo
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="h-5 w-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {!file && (
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-border hover:border-accent rounded-xl p-12 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-3 bg-muted/10 hover:bg-muted/20"
-            >
+            <>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -125,14 +147,21 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                 className="hidden"
                 onChange={handleFileChange}
               />
-              <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
-                <Upload className="h-6 w-6" />
-              </div>
-              <div className="font-medium text-foreground">Click to upload supplier tax invoice image</div>
-              <p className="text-xs text-muted-foreground max-w-sm">
-                Supports JPG, PNG, WebP. Optical recognition runs 100% offline with zero cloud latency.
-              </p>
-            </div>
+              {/* A real button, so the upload area works from the keyboard too. */}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full border-2 border-dashed border-border hover:border-accent rounded-xl p-12 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-3 bg-muted/10 hover:bg-muted/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <span className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                  <Upload className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="font-medium text-foreground">Click to upload supplier tax invoice image</span>
+                <span className="text-xs text-muted-foreground max-w-sm">
+                  Supports JPG, PNG, WebP. Optical recognition runs 100% offline with zero cloud latency.
+                </span>
+              </button>
+            </>
           )}
 
           {file && (
@@ -198,53 +227,47 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                 ) : (
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Supplier Name</label>
+                      <Field label="Supplier Name" labelClassName={OCR_LABEL}>
                         <Input
                           value={parsed.supplierName}
                           onChange={(e) => setParsed({ ...parsed, supplierName: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Supplier GSTIN</label>
+                      </Field>
+                      <Field label="Supplier GSTIN" labelClassName={OCR_LABEL}>
                         <Input
                           value={parsed.supplierGstin}
                           onChange={(e) => setParsed({ ...parsed, supplierGstin: e.target.value })}
                           className="font-mono uppercase"
                         />
-                      </div>
+                      </Field>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Bill / Invoice No.</label>
+                      <Field label="Bill / Invoice No." labelClassName={OCR_LABEL}>
                         <Input
                           value={parsed.invoiceNumber}
                           onChange={(e) => setParsed({ ...parsed, invoiceNumber: e.target.value })}
                         />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Bill Date</label>
+                      </Field>
+                      <Field label="Bill Date" labelClassName={OCR_LABEL}>
                         <Input
                           type="date"
                           value={parsed.date}
                           onChange={(e) => setParsed({ ...parsed, date: e.target.value })}
                         />
-                      </div>
+                      </Field>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Grand Total (₹)</label>
+                      <Field label="Grand Total (₹)" labelClassName={OCR_LABEL}>
                         <Input
                           type="number"
                           value={parsed.grandTotal || ''}
                           onChange={(e) => setParsed({ ...parsed, grandTotal: Number(e.target.value) })}
                           className="font-bold text-accent"
                         />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground">Taxable Value (₹)</label>
+                      </Field>
+                      <Field label="Taxable Value (₹)" labelClassName={OCR_LABEL}>
                         <Input
                           type="number"
                           value={parsed.taxBreakdown.taxableValue || ''}
@@ -255,15 +278,15 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                             })
                           }
                         />
-                      </div>
+                      </Field>
                     </div>
 
                     {/* Extracted items */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[11px] font-semibold text-muted-foreground uppercase">
+                        <h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
                           Detected Line Items ({parsed.items.length})
-                        </label>
+                        </h4>
                       </div>
                       <div className="border border-border rounded-lg max-h-48 overflow-y-auto divide-y divide-border text-xs">
                         {parsed.items.length === 0 ? (

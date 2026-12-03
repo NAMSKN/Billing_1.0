@@ -3,7 +3,7 @@ import type { PaymentRenderDTO, RenderVoucherParty } from './paymentRenderDto';
 import {
   CONTENT_WIDTH,
   COLOR,
-  Doc,
+  type Doc,
   drawCancelledWatermark,
   drawFooters,
   eyebrow,

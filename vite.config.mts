@@ -4,6 +4,9 @@ import electron from 'vite-plugin-electron';
 import { resolve } from 'node:path';
 import { cpSync, mkdirSync } from 'node:fs';
 
+/** Project root (this file's folder). */
+const root = import.meta.dirname;
+
 // PDFKit reads its built-in font metric files (Helvetica.afm, etc.) at runtime
 // via `fs.readFileSync(__dirname + '/data/<font>.afm')`. When the main process
 // is bundled into dist-electron/main (and later into app.asar), __dirname points
@@ -14,8 +17,8 @@ function copyPdfkitFontData(): Plugin {
   return {
     name: 'copy-pdfkit-font-data',
     closeBundle() {
-      const from = resolve(__dirname, 'node_modules/pdfkit/js/data');
-      const to = resolve(__dirname, 'dist-electron/main/data');
+      const from = resolve(root, 'node_modules/pdfkit/js/data');
+      const to = resolve(root, 'dist-electron/main/data');
       try {
         mkdirSync(to, { recursive: true });
         cpSync(from, to, { recursive: true });
@@ -33,8 +36,8 @@ function copyPdfkitFontData(): Plugin {
 export default defineConfig({
   resolve: {
     alias: {
-      '@shared': resolve(__dirname, 'src/shared'),
-      '@renderer': resolve(__dirname, 'src/renderer'),
+      '@shared': resolve(root, 'src/shared'),
+      '@renderer': resolve(root, 'src/renderer'),
     },
   },
   plugins: [
@@ -56,7 +59,7 @@ export default defineConfig({
           },
           plugins: [copyPdfkitFontData()],
           resolve: {
-            alias: { '@shared': resolve(__dirname, 'src/shared') },
+            alias: { '@shared': resolve(root, 'src/shared') },
           },
         },
       },
@@ -74,7 +77,7 @@ export default defineConfig({
             },
           },
           resolve: {
-            alias: { '@shared': resolve(__dirname, 'src/shared') },
+            alias: { '@shared': resolve(root, 'src/shared') },
           },
         },
       },
