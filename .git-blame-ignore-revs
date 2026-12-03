@@ -1,0 +1,6 @@
+# Formatting-only commits that `git blame` should skip.
+# GitHub uses this file automatically; locally run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the codebase with Prettier
+63397fe9edbd7b9066b5673438e546d2c02dbbb2
