@@ -135,19 +135,18 @@ function drawCard(doc: Doc): void {
 
 /** Horizontal divider spanning the inner card width. */
 function innerRule(doc: Doc, y: number): void {
-  doc
-    .moveTo(INNER_X, y)
-    .lineTo(INNER_RIGHT, y)
-    .lineWidth(0.75)
-    .strokeColor(COLOR.line)
-    .stroke();
+  doc.moveTo(INNER_X, y).lineTo(INNER_RIGHT, y).lineWidth(0.75).strokeColor(COLOR.line).stroke();
 }
 
 function drawHeader(doc: Doc, dto: ChallanRenderDTO): void {
   const top = CARD.y + PAD;
-  doc.fillColor(COLOR.ink).font(FONT.bold).fontSize(SIZE.companyName).text(dto.company.name, INNER_X, top, {
-    width: INNER_W * 0.55,
-  });
+  doc
+    .fillColor(COLOR.ink)
+    .font(FONT.bold)
+    .fontSize(SIZE.companyName)
+    .text(dto.company.name, INNER_X, top, {
+      width: INNER_W * 0.55,
+    });
   doc.font(FONT.regular).fontSize(CSIZE.body).fillColor(COLOR.muted);
   const companyLines = [...dto.company.address_lines];
   if (dto.company.state) companyLines.push(dto.company.state);
@@ -155,10 +154,14 @@ function drawHeader(doc: Doc, dto: ChallanRenderDTO): void {
   doc.text(companyLines.join('\n'), INNER_X, doc.y + SP.xs, { width: INNER_W * 0.52, lineGap: 2 });
   const leftBottom = doc.y;
 
-  doc.font(FONT.bold).fontSize(SIZE.title).fillColor(COLOR.accent).text('DELIVERY CHALLAN', INNER_X, top, {
-    width: INNER_W,
-    align: 'right',
-  });
+  doc
+    .font(FONT.bold)
+    .fontSize(SIZE.title)
+    .fillColor(COLOR.accent)
+    .text('DELIVERY CHALLAN', INNER_X, top, {
+      width: INNER_W,
+      align: 'right',
+    });
   const meta: Array<[string, string]> = [
     ['Challan No', dto.challan_number],
     ['Date', dto.challan_date],
@@ -193,10 +196,14 @@ function drawMetaTable(doc: Doc, rows: Array<[string, string]>, top: number): vo
       width: labelW,
       align: 'right',
     });
-    doc.font(FONT.bold).fontSize(CSIZE.meta).fillColor(COLOR.ink).text(value, x + labelW + SP.md, y, {
-      width: valueW,
-      align: 'right',
-    });
+    doc
+      .font(FONT.bold)
+      .fontSize(CSIZE.meta)
+      .fillColor(COLOR.ink)
+      .text(value, x + labelW + SP.md, y, {
+        width: valueW,
+        align: 'right',
+      });
     y = doc.y + 4;
   }
   doc.y = y;
@@ -247,9 +254,20 @@ function measureParty(doc: Doc, party: RenderParty, w: number, cpad: number): nu
   return h;
 }
 
-function partyBlock(doc: Doc, label: string, party: RenderParty, x: number, y: number, w: number): void {
+function partyBlock(
+  doc: Doc,
+  label: string,
+  party: RenderParty,
+  x: number,
+  y: number,
+  w: number,
+): void {
   challanEyebrow(doc, label, x, y, w);
-  doc.font(FONT.bold).fontSize(CSIZE.partyName).fillColor(COLOR.ink).text(party.name, x, doc.y + SP.xs, { width: w });
+  doc
+    .font(FONT.bold)
+    .fontSize(CSIZE.partyName)
+    .fillColor(COLOR.ink)
+    .text(party.name, x, doc.y + SP.xs, { width: w });
   doc.font(FONT.regular).fontSize(CSIZE.body).fillColor(COLOR.body);
   const lines = [...party.address_lines];
   if (party.state) lines.push(party.state);
@@ -274,7 +292,10 @@ function challanEyebrow(doc: Doc, text: string, x: number, y: number, width: num
 function drawDispatch(doc: Doc, dto: ChallanRenderDTO): void {
   const top = doc.y;
   const bandH = 66;
-  doc.roundedRect(INNER_X, top, INNER_W, bandH, 6).lineWidth(0.9).fillAndStroke(CCOLOR.dispatchBg, CCOLOR.dispatchEdge);
+  doc
+    .roundedRect(INNER_X, top, INNER_W, bandH, 6)
+    .lineWidth(0.9)
+    .fillAndStroke(CCOLOR.dispatchBg, CCOLOR.dispatchEdge);
   doc.fillColor(COLOR.ink);
 
   const cpad = CCOLOR.cardPad;
@@ -293,21 +314,33 @@ function drawDispatch(doc: Doc, dto: ChallanRenderDTO): void {
 
   // label + prominent value; optional muted sub-line beneath the value.
   const column = (label: string, value: string, sub: string, x: number) => {
-    doc.font(FONT.bold).fontSize(CSIZE.dispatchLabel).fillColor(COLOR.muted).text(label.toUpperCase(), x, top + SP.md, {
-      width: colW,
-      characterSpacing: 0.6,
-    });
-    doc.font(FONT.bold).fontSize(CSIZE.dispatchValue).fillColor(COLOR.ink).text(value || '—', x, top + SP.md + 13, {
-      width: colW,
-      ellipsis: true,
-      lineBreak: false,
-    });
-    if (sub) {
-      doc.font(FONT.regular).fontSize(CSIZE.eyebrow).fillColor(COLOR.muted).text(sub, x, top + SP.md + 32, {
+    doc
+      .font(FONT.bold)
+      .fontSize(CSIZE.dispatchLabel)
+      .fillColor(COLOR.muted)
+      .text(label.toUpperCase(), x, top + SP.md, {
+        width: colW,
+        characterSpacing: 0.6,
+      });
+    doc
+      .font(FONT.bold)
+      .fontSize(CSIZE.dispatchValue)
+      .fillColor(COLOR.ink)
+      .text(value || '—', x, top + SP.md + 13, {
         width: colW,
         ellipsis: true,
         lineBreak: false,
       });
+    if (sub) {
+      doc
+        .font(FONT.regular)
+        .fontSize(CSIZE.eyebrow)
+        .fillColor(COLOR.muted)
+        .text(sub, x, top + SP.md + 32, {
+          width: colW,
+          ellipsis: true,
+          lineBreak: false,
+        });
     }
   };
 
@@ -339,7 +372,12 @@ const HEAD_H = 24;
  * panel below. `bodyBottom` is the overflow threshold — when the next row would
  * cross it, the table continues on a new page.
  */
-function drawLineItems(doc: Doc, dto: ChallanRenderDTO, tableStart: number, bodyBottom: number): void {
+function drawLineItems(
+  doc: Doc,
+  dto: ChallanRenderDTO,
+  tableStart: number,
+  bodyBottom: number,
+): void {
   doc.y = tableStart;
   drawLineHeader(doc);
   let tableTop = doc.y;
@@ -372,18 +410,27 @@ function drawRow(doc: Doc, line: ChallanRenderDTO['lines'][number], y: number): 
   doc.font(FONT.regular).fontSize(CSIZE.table);
   doc.fillColor(COLOR.muted).text(String(line.serial), x, cy, { width: COLS.sn - SP.md });
   x += COLS.sn;
-  doc.fillColor(COLOR.ink).text(line.description, x, cy, { width: COLS.desc - SP.md, ellipsis: true, lineBreak: false });
+  doc
+    .fillColor(COLOR.ink)
+    .text(line.description, x, cy, { width: COLS.desc - SP.md, ellipsis: true, lineBreak: false });
   x += COLS.desc;
   doc.fillColor(COLOR.ink).text(line.hsn_sac, x, cy, { width: COLS.hsn - SP.md });
   x += COLS.hsn;
-  doc.fillColor(COLOR.ink).font(FONT.bold).text(`${line.quantity} ${line.unit}`, x, cy, { width: COLS.qty - SP.md });
+  doc
+    .fillColor(COLOR.ink)
+    .font(FONT.bold)
+    .text(`${line.quantity} ${line.unit}`, x, cy, { width: COLS.qty - SP.md });
   doc.font(FONT.regular);
 }
 
 /** Draw the vertical column separators and the enclosing table bottom border. */
 function finishTableFrame(doc: Doc, headTop: number, bottom: number, drawVerticals: boolean): void {
   if (drawVerticals) {
-    const xs = [INNER_X + COLS.sn, INNER_X + COLS.sn + COLS.desc, INNER_X + COLS.sn + COLS.desc + COLS.hsn];
+    const xs = [
+      INNER_X + COLS.sn,
+      INNER_X + COLS.sn + COLS.desc,
+      INNER_X + COLS.sn + COLS.desc + COLS.hsn,
+    ];
     doc.lineWidth(0.4).strokeColor(COLOR.hair);
     for (const vx of xs) {
       doc.moveTo(vx, headTop).lineTo(vx, bottom).stroke();
@@ -398,7 +445,10 @@ function drawLineHeader(doc: Doc): void {
   const h = HEAD_H;
   // Neutral, understated header: light gray fill, muted bold labels — no
   // accent/indigo. Keeps the table quiet and un-invoice-like.
-  doc.roundedRect(INNER_X, y, INNER_W, h, 3).lineWidth(0.8).fillAndStroke(CCOLOR.tableHeadFill, CCOLOR.tableHeadEdge);
+  doc
+    .roundedRect(INNER_X, y, INNER_W, h, 3)
+    .lineWidth(0.8)
+    .fillAndStroke(CCOLOR.tableHeadFill, CCOLOR.tableHeadEdge);
   doc.fillColor(CCOLOR.tableHeadText).font(FONT.bold).fontSize(CSIZE.tableHead);
   let x = INNER_X + SP.md;
   const head = (label: string, w: number) => {
@@ -433,21 +483,34 @@ const ACK_H = 66;
  * `top`, and the acknowledgement / signature row starting at `ackTop`. Nothing
  * here depends on the number of line items.
  */
-function drawLowerRegion(doc: Doc, dto: ChallanRenderDTO, top: number, remarksH: number, ackTop: number): void {
+function drawLowerRegion(
+  doc: Doc,
+  dto: ChallanRenderDTO,
+  top: number,
+  remarksH: number,
+  ackTop: number,
+): void {
   const cpad = CCOLOR.cardPad;
   const remarksTop = top;
 
   // --- Remarks (large soft-gray panel) ---
   const remarks = [dto.notes, dto.terms].filter(Boolean).join('\n');
-  doc.roundedRect(INNER_X, remarksTop, INNER_W, remarksH, 6).lineWidth(0.9).fillAndStroke(CCOLOR.cardFill, CCOLOR.cardEdge);
+  doc
+    .roundedRect(INNER_X, remarksTop, INNER_W, remarksH, 6)
+    .lineWidth(0.9)
+    .fillAndStroke(CCOLOR.cardFill, CCOLOR.cardEdge);
   challanEyebrow(doc, 'Remarks', INNER_X + cpad, remarksTop + cpad, INNER_W - cpad * 2);
   if (remarks) {
-    doc.font(FONT.regular).fontSize(CSIZE.body).fillColor(COLOR.body).text(remarks, INNER_X + cpad, remarksTop + cpad + 16, {
-      width: INNER_W - cpad * 2,
-      height: remarksH - cpad * 2 - 16,
-      lineGap: 2,
-      ellipsis: true,
-    });
+    doc
+      .font(FONT.regular)
+      .fontSize(CSIZE.body)
+      .fillColor(COLOR.body)
+      .text(remarks, INNER_X + cpad, remarksTop + cpad + 16, {
+        width: INNER_W - cpad * 2,
+        height: remarksH - cpad * 2 - 16,
+        lineGap: 2,
+        ellipsis: true,
+      });
   }
 
   // --- Acknowledgement row: Received By | For <Company> / Authorised Signatory ---
@@ -465,20 +528,38 @@ function drawLowerRegion(doc: Doc, dto: ChallanRenderDTO, top: number, remarksH:
 
   // Received by (left)
   challanEyebrow(doc, 'Received in good condition', INNER_X, ackTop, colW);
-  doc.lineWidth(0.6).strokeColor(COLOR.faint).moveTo(INNER_X, sigLineY).lineTo(INNER_X + colW - SP.lg, sigLineY).stroke();
-  doc.font(FONT.regular).fontSize(CSIZE.eyebrow).fillColor(COLOR.muted).text('Receiver Signature / Date', INNER_X, sigLineY + 3, {
-    width: colW - SP.lg,
-  });
+  doc
+    .lineWidth(0.6)
+    .strokeColor(COLOR.faint)
+    .moveTo(INNER_X, sigLineY)
+    .lineTo(INNER_X + colW - SP.lg, sigLineY)
+    .stroke();
+  doc
+    .font(FONT.regular)
+    .fontSize(CSIZE.eyebrow)
+    .fillColor(COLOR.muted)
+    .text('Receiver Signature / Date', INNER_X, sigLineY + 3, {
+      width: colW - SP.lg,
+    });
 
   // For company (right)
   const rightX = INNER_X + colW + gap;
   challanEyebrow(doc, `For ${dto.company.name}`, rightX, ackTop, colW);
-  doc.lineWidth(0.6).strokeColor(COLOR.faint).moveTo(rightX + SP.lg, sigLineY).lineTo(INNER_RIGHT, sigLineY).stroke();
+  doc
+    .lineWidth(0.6)
+    .strokeColor(COLOR.faint)
+    .moveTo(rightX + SP.lg, sigLineY)
+    .lineTo(INNER_RIGHT, sigLineY)
+    .stroke();
   const sigLabel = dto.authorized_signatory
     ? `${dto.authorized_signatory} — Authorized Signatory`
     : 'Authorized Signatory';
-  doc.font(FONT.regular).fontSize(CSIZE.eyebrow).fillColor(COLOR.muted).text(sigLabel, rightX, sigLineY + 3, {
-    width: colW,
-    align: 'right',
-  });
+  doc
+    .font(FONT.regular)
+    .fontSize(CSIZE.eyebrow)
+    .fillColor(COLOR.muted)
+    .text(sigLabel, rightX, sigLineY + 3, {
+      width: colW,
+      align: 'right',
+    });
 }

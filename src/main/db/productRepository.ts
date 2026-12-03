@@ -139,7 +139,10 @@ const COLUMNS = [
 export class SqliteProductRepository implements ProductRepository {
   constructor(private readonly db: Database.Database) {}
 
-  private buildWhere(opts: ProductQuery, extra?: { clause: string; params: unknown[] }): {
+  private buildWhere(
+    opts: ProductQuery,
+    extra?: { clause: string; params: unknown[] },
+  ): {
     where: string;
     params: unknown[];
   } {
@@ -164,8 +167,7 @@ export class SqliteProductRepository implements ProductRepository {
 
   get(id: string): Product | null {
     const row = this.db.prepare('SELECT * FROM products WHERE id = ?').get(toCanonicalUuid(id)) as
-      | ProductRow
-      | undefined;
+      ProductRow | undefined;
     return row ? rowToProduct(row) : null;
   }
 
@@ -235,7 +237,9 @@ export class SqliteProductRepository implements ProductRepository {
         stock_type: product.stock_type,
         opening_qty: product.opening_qty ? product.opening_qty.toString() : null,
         low_stock_alert: product.low_stock_alert ? product.low_stock_alert.toString() : null,
-        product_group_id: product.product_group_id ? toCanonicalUuid(product.product_group_id) : null,
+        product_group_id: product.product_group_id
+          ? toCanonicalUuid(product.product_group_id)
+          : null,
         image_asset_id: product.image_asset_id ? toCanonicalUuid(product.image_asset_id) : null,
         is_manufactured: product.is_manufactured ? 1 : 0,
         is_sellable: product.is_sellable ? 1 : 0,

@@ -1,10 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Boxes, Search, Save, Upload, Download, RotateCcw } from 'lucide-react';
-import type {
-  StockRowDto,
-  StockImportPreviewDto,
-  StockImportResultDto,
-} from '@shared/stockDto';
+import type { StockRowDto, StockImportPreviewDto, StockImportResultDto } from '@shared/stockDto';
 import { unwrap, ApiError } from '../lib/api';
 import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
@@ -35,7 +31,11 @@ export function ManageStock() {
     loading,
     error: loadError,
     reload: load,
-  } = useAsyncData(() => unwrap<StockRowDto[]>(window.api.stock.list()), [], 'Stock could not be loaded.');
+  } = useAsyncData(
+    () => unwrap<StockRowDto[]>(window.api.stock.list()),
+    [],
+    'Stock could not be loaded.',
+  );
   const rows = useMemo(() => data ?? [], [data]);
 
   /** Reload after saved changes; pending edits were applied, so drop them. */
@@ -50,15 +50,24 @@ export function ManageStock() {
   }, [rows, query]);
 
   const setFinal = (row: StockRowDto, value: string) =>
-    setEdits((e) => ({ ...e, [row.product_id]: { final: value, remarks: e[row.product_id]?.remarks ?? '' } }));
+    setEdits((e) => ({
+      ...e,
+      [row.product_id]: { final: value, remarks: e[row.product_id]?.remarks ?? '' },
+    }));
   const setChange = (row: StockRowDto, value: string) => {
     // Change input: final = current + change.
     const change = Number(value || '0');
     const final = Number.isFinite(change) ? (Number(row.current) + change).toString() : '';
-    setEdits((e) => ({ ...e, [row.product_id]: { final, remarks: e[row.product_id]?.remarks ?? '' } }));
+    setEdits((e) => ({
+      ...e,
+      [row.product_id]: { final, remarks: e[row.product_id]?.remarks ?? '' },
+    }));
   };
   const setRemarks = (row: StockRowDto, value: string) =>
-    setEdits((e) => ({ ...e, [row.product_id]: { final: e[row.product_id]?.final ?? '', remarks: value } }));
+    setEdits((e) => ({
+      ...e,
+      [row.product_id]: { final: e[row.product_id]?.final ?? '', remarks: value },
+    }));
 
   const dirtyEntries = useMemo(
     () =>
@@ -128,7 +137,8 @@ export function ManageStock() {
               <Upload className="h-4 w-4" /> Bulk Edit Stock
             </Button>
             <Button onClick={() => void save()} disabled={saving || dirtyEntries.length === 0}>
-              <Save className="h-4 w-4" /> {saving ? 'Saving…' : `Save${dirtyEntries.length ? ` (${dirtyEntries.length})` : ''}`}
+              <Save className="h-4 w-4" />{' '}
+              {saving ? 'Saving…' : `Save${dirtyEntries.length ? ` (${dirtyEntries.length})` : ''}`}
             </Button>
           </div>
         }
@@ -136,7 +146,12 @@ export function ManageStock() {
 
       <div className="mb-4 relative max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Search products…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Input
+          className="pl-9"
+          placeholder="Search products…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </div>
 
       {loadError ? (
@@ -177,7 +192,8 @@ export function ManageStock() {
                     </td>
                     <td className="px-4 py-2.5 text-muted-foreground">{row.group_name || '—'}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">
-                      {row.current} <span className="text-xs text-muted-foreground">{row.unit}</span>
+                      {row.current}{' '}
+                      <span className="text-xs text-muted-foreground">{row.unit}</span>
                     </td>
                     <td className="px-4 py-2.5">
                       <Input
@@ -220,7 +236,9 @@ export function ManageStock() {
           onCommitted={(r) => {
             setImportResult(null);
             refreshAfterSave();
-            toast.success(`Stock updated: ${r.adjusted} adjusted, ${r.unchanged} unchanged, ${r.skipped} skipped.`);
+            toast.success(
+              `Stock updated: ${r.adjusted} adjusted, ${r.unchanged} unchanged, ${r.skipped} skipped.`,
+            );
           }}
         />
       )}
@@ -242,7 +260,9 @@ function BulkImportModal({
   const commit = async () => {
     setBusy(true);
     try {
-      const r = await unwrap<StockImportResultDto>(window.api.stock.bulkImportCommit(preview.token));
+      const r = await unwrap<StockImportResultDto>(
+        window.api.stock.bulkImportCommit(preview.token),
+      );
       onCommitted(r);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Import failed');
@@ -258,7 +278,9 @@ function BulkImportModal({
       title="Bulk Stock Update Preview"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
           <Button onClick={() => void commit()} disabled={busy || preview.adjust_count === 0}>
             {busy ? 'Applying…' : `Apply ${preview.adjust_count} change(s)`}
           </Button>
@@ -267,7 +289,9 @@ function BulkImportModal({
     >
       <div className="mb-3 flex gap-3">
         <Badge tone="success">{preview.adjust_count} to adjust</Badge>
-        {preview.unchanged_count > 0 && <Badge tone="neutral">{preview.unchanged_count} unchanged</Badge>}
+        {preview.unchanged_count > 0 && (
+          <Badge tone="neutral">{preview.unchanged_count} unchanged</Badge>
+        )}
         {preview.error_count > 0 && <Badge tone="danger">{preview.error_count} with errors</Badge>}
       </div>
       <div className="max-h-80 overflow-y-auto rounded-md border border-border">
@@ -303,7 +327,8 @@ function BulkImportModal({
         </table>
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <RotateCcw className="h-3 w-3" /> The "Updated Stock" column is the target current stock; the change is computed automatically.
+        <RotateCcw className="h-3 w-3" /> The "Updated Stock" column is the target current stock;
+        the change is computed automatically.
       </p>
     </Modal>
   );

@@ -30,11 +30,32 @@ afterEach(() => {
 
 /** The exact 26-column header order the client's file uses. */
 const DUMMY_HEADER = [
-  'ITEM TYPE', 'NAME', 'PRODUCT NOTE', 'BARCODE NO.', 'HSN/SAC CODE', 'UNIT OF MEASUREMENT',
-  'TAX', 'CESS %', 'CESS TYPE', 'CESS AMOUNT', 'NO-ITC', 'SELL PRICE', 'SELL PRICE (INCL. TAX)',
-  'SALE DISCOUNT TYPE', 'SALE DISCOUNT', 'PURCHASE PRICE', 'PURCHASE PRICE (INCL. TAX)',
-  'PURCHASE DISCOUNT TYPE', 'PURCHASE DISCOUNT', 'STOCK TYPE', 'AVAILABLE QTY', 'LOW STOCK ALERT',
-  'PRODUCT GROUP', 'MANUFACTURING', 'NON-SELLABLE', 'VISIBLE ON DOCUMENT',
+  'ITEM TYPE',
+  'NAME',
+  'PRODUCT NOTE',
+  'BARCODE NO.',
+  'HSN/SAC CODE',
+  'UNIT OF MEASUREMENT',
+  'TAX',
+  'CESS %',
+  'CESS TYPE',
+  'CESS AMOUNT',
+  'NO-ITC',
+  'SELL PRICE',
+  'SELL PRICE (INCL. TAX)',
+  'SALE DISCOUNT TYPE',
+  'SALE DISCOUNT',
+  'PURCHASE PRICE',
+  'PURCHASE PRICE (INCL. TAX)',
+  'PURCHASE DISCOUNT TYPE',
+  'PURCHASE DISCOUNT',
+  'STOCK TYPE',
+  'AVAILABLE QTY',
+  'LOW STOCK ALERT',
+  'PRODUCT GROUP',
+  'MANUFACTURING',
+  'NON-SELLABLE',
+  'VISIBLE ON DOCUMENT',
 ];
 
 async function writeXlsx(headers: string[], rows: Record<string, unknown>[]): Promise<string> {
@@ -51,19 +72,39 @@ describe('product Excel import', () => {
   it('imports the exact client header + rows (regression for the dummy file)', async () => {
     const path = await writeXlsx(DUMMY_HEADER, [
       {
-        'ITEM TYPE': 'Product', NAME: 'MS Hex Bolt M10', 'HSN/SAC CODE': '73181500',
-        'UNIT OF MEASUREMENT': 'PCS', TAX: '18', 'CESS TYPE': 'Per Unit', 'CESS AMOUNT': '0.00',
-        'NO-ITC': 'No', 'SELL PRICE': '12.50', 'SELL PRICE (INCL. TAX)': '14.75',
-        'SALE DISCOUNT TYPE': 'Percentage', 'SALE DISCOUNT': '5.00', 'PURCHASE PRICE': '8.50',
-        'PURCHASE PRICE (INCL. TAX)': '10.03', 'PURCHASE DISCOUNT TYPE': 'Percentage',
-        'PURCHASE DISCOUNT': '2.00', 'STOCK TYPE': 'Normal', 'AVAILABLE QTY': '500.00',
-        'LOW STOCK ALERT': '50.00', 'PRODUCT GROUP': 'Fasteners', MANUFACTURING: 'No',
-        'NON-SELLABLE': 'No', 'VISIBLE ON DOCUMENT': 'Yes',
+        'ITEM TYPE': 'Product',
+        NAME: 'MS Hex Bolt M10',
+        'HSN/SAC CODE': '73181500',
+        'UNIT OF MEASUREMENT': 'PCS',
+        TAX: '18',
+        'CESS TYPE': 'Per Unit',
+        'CESS AMOUNT': '0.00',
+        'NO-ITC': 'No',
+        'SELL PRICE': '12.50',
+        'SELL PRICE (INCL. TAX)': '14.75',
+        'SALE DISCOUNT TYPE': 'Percentage',
+        'SALE DISCOUNT': '5.00',
+        'PURCHASE PRICE': '8.50',
+        'PURCHASE PRICE (INCL. TAX)': '10.03',
+        'PURCHASE DISCOUNT TYPE': 'Percentage',
+        'PURCHASE DISCOUNT': '2.00',
+        'STOCK TYPE': 'Normal',
+        'AVAILABLE QTY': '500.00',
+        'LOW STOCK ALERT': '50.00',
+        'PRODUCT GROUP': 'Fasteners',
+        MANUFACTURING: 'No',
+        'NON-SELLABLE': 'No',
+        'VISIBLE ON DOCUMENT': 'Yes',
       },
       {
-        'ITEM TYPE': 'Service', NAME: 'Installation', TAX: '18',
-        'SELL PRICE': '1,500.00', 'SALE DISCOUNT TYPE': 'Rupee', 'SALE DISCOUNT': '0',
-        'NON-SELLABLE': 'No', 'VISIBLE ON DOCUMENT': 'Yes',
+        'ITEM TYPE': 'Service',
+        NAME: 'Installation',
+        TAX: '18',
+        'SELL PRICE': '1,500.00',
+        'SALE DISCOUNT TYPE': 'Rupee',
+        'SALE DISCOUNT': '0',
+        'NON-SELLABLE': 'No',
+        'VISIBLE ON DOCUMENT': 'Yes',
       },
     ]);
     const importer = new ProductExcelImporter(app.productService, app.productGroupService);
@@ -80,7 +121,9 @@ describe('product Excel import', () => {
     expect(bolt.sell_price.toFixed(2)).toBe('12.50');
     expect(bolt.opening_qty!.toString()).toBe('500');
     // Group auto-created.
-    expect(app.productGroupService.listGroups(false).some((g) => g.name === 'Fasteners')).toBe(true);
+    expect(app.productGroupService.listGroups(false).some((g) => g.name === 'Fasteners')).toBe(
+      true,
+    );
 
     const svc = app.productService.search('Installation')[0];
     expect(svc.item_type).toBe(ItemType.SERVICE);
@@ -96,9 +139,10 @@ describe('product Excel import', () => {
   });
 
   it('NON-SELLABLE=Yes makes the product non-sellable', async () => {
-    const path = await writeXlsx([PCOL.NAME, PCOL.UOM, PCOL.NON_SELLABLE], [
-      { NAME: 'Internal Item', 'UNIT OF MEASUREMENT': 'PCS', 'NON-SELLABLE': 'Yes' },
-    ]);
+    const path = await writeXlsx(
+      [PCOL.NAME, PCOL.UOM, PCOL.NON_SELLABLE],
+      [{ NAME: 'Internal Item', 'UNIT OF MEASUREMENT': 'PCS', 'NON-SELLABLE': 'Yes' }],
+    );
     const importer = new ProductExcelImporter(app.productService, app.productGroupService);
     const preview = await importer.buildPreview(path, 'PRODUCT');
     importer.commit(preview);
@@ -107,15 +151,17 @@ describe('product Excel import', () => {
   });
 
   it('detects a duplicate by barcode and skips', async () => {
-    const path1 = await writeXlsx([PCOL.NAME, PCOL.UOM, PCOL.BARCODE], [
-      { NAME: 'Bolt', 'UNIT OF MEASUREMENT': 'PCS', 'BARCODE NO.': 'BC1' },
-    ]);
+    const path1 = await writeXlsx(
+      [PCOL.NAME, PCOL.UOM, PCOL.BARCODE],
+      [{ NAME: 'Bolt', 'UNIT OF MEASUREMENT': 'PCS', 'BARCODE NO.': 'BC1' }],
+    );
     const imp = new ProductExcelImporter(app.productService, app.productGroupService);
     imp.commit(await imp.buildPreview(path1, 'PRODUCT'));
 
-    const path2 = await writeXlsx([PCOL.NAME, PCOL.UOM, PCOL.BARCODE], [
-      { NAME: 'Bolt dup', 'UNIT OF MEASUREMENT': 'PCS', 'BARCODE NO.': 'BC1' },
-    ]);
+    const path2 = await writeXlsx(
+      [PCOL.NAME, PCOL.UOM, PCOL.BARCODE],
+      [{ NAME: 'Bolt dup', 'UNIT OF MEASUREMENT': 'PCS', 'BARCODE NO.': 'BC1' }],
+    );
     const preview2 = await imp.buildPreview(path2, 'PRODUCT');
     expect(preview2.rows[0].duplicate_of_id).not.toBeNull();
     expect(imp.commit(preview2).skipped).toBe(1);
@@ -160,7 +206,11 @@ describe('product Excel export', () => {
 
     const wb = XLSX.readFile(out);
     const sheet = wb.Sheets[wb.SheetNames[0]];
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false });
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: '',
+      raw: false,
+    });
     expect(matrix[0] as string[]).toEqual(PRODUCT_EXPORT_COLUMNS);
     const row = matrix[1] as string[];
     expect(row).toContain('Exportable');

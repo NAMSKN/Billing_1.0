@@ -33,6 +33,7 @@ Every trading partner is registered as a **Party** with one or more operational 
 # 3. Statutory & Tax Identification Rules
 
 ### 3.1 GSTIN (Goods and Services Tax Identification Number)
+
 - Format: Exactly 15 alphanumeric characters matching regex `^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$`.
 - **State Code:** Characters 1–2 represent the 2-digit Indian State/UT census code.
 - **PAN Extraction:** Characters 3–12 represent the 10-character Permanent Account Number (PAN).
@@ -40,6 +41,7 @@ Every trading partner is registered as a **Party** with one or more operational 
 - **Unregistered Entities:** Entities without GSTIN must be explicitly flagged as `UNREGISTERED` / `CONSUMER`. The State of supply must still be explicitly provided.
 
 ### 3.2 PAN (Permanent Account Number)
+
 - Extracted automatically when GSTIN is provided.
 - For unregistered vendors/customers, manual PAN entry is permitted with regex `^[A-Z]{5}[0-9]{4}[A-Z]{1}$`.
 

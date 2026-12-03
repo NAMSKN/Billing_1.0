@@ -37,7 +37,10 @@ export class CostCentreRepository {
       stmt.run(toCanonicalUuid(row.id), row.name, row.code, row.created_at);
     } catch (err) {
       // ux_cost_centres_name: one active centre per name.
-      if (err instanceof Error && /UNIQUE constraint failed: cost_centres\.name/.test(err.message)) {
+      if (
+        err instanceof Error &&
+        /UNIQUE constraint failed: cost_centres\.name/.test(err.message)
+      ) {
         throw new DuplicateCostCentreError(row.name);
       }
       throw err;

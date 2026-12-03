@@ -1,5 +1,16 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { Plus, Package, Search, Pencil, Archive, Upload, Download, Layers, Trash2, Eye } from 'lucide-react';
+import {
+  Plus,
+  Package,
+  Search,
+  Pencil,
+  Archive,
+  Upload,
+  Download,
+  Layers,
+  Trash2,
+  Eye,
+} from 'lucide-react';
 import type {
   ProductDto,
   ProductGroupDto,
@@ -67,11 +78,17 @@ function productCell(
     case 'sell_price':
       return <span className="tabular-nums">{rupees(p.sell_price)}</span>;
     case 'sell_price_incl':
-      return <span className="tabular-nums text-muted-foreground">{rupees(p.sell_price_incl_tax)}</span>;
+      return (
+        <span className="tabular-nums text-muted-foreground">{rupees(p.sell_price_incl_tax)}</span>
+      );
     case 'purchase_price':
       return <span className="tabular-nums text-muted-foreground">{rupees(p.purchase_price)}</span>;
     case 'purchase_price_incl':
-      return <span className="tabular-nums text-muted-foreground">{rupees(p.purchase_price_incl_tax)}</span>;
+      return (
+        <span className="tabular-nums text-muted-foreground">
+          {rupees(p.purchase_price_incl_tax)}
+        </span>
+      );
     case 'tax':
       return <span className="tabular-nums">{p.tax_rate}%</span>;
     case 'stock':
@@ -89,7 +106,11 @@ function productCell(
     case 'barcode':
       return <span className="font-mono text-xs">{p.barcode_no || '—'}</span>;
     case 'status':
-      return p.is_active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Archived</Badge>;
+      return p.is_active ? (
+        <Badge tone="success">Active</Badge>
+      ) : (
+        <Badge tone="neutral">Archived</Badge>
+      );
     case 'actions':
       return (
         <div className="flex items-center justify-end gap-1">
@@ -142,7 +163,7 @@ export function Products() {
   const list = useAsyncData(
     () => {
       const req: ProductListRequest = {
-        itemType: itemFilter === 'ALL' ? 'ALL' : (itemFilter),
+        itemType: itemFilter === 'ALL' ? 'ALL' : itemFilter,
         includeArchived: showArchived,
         groupId: groupFilter === 'ALL' ? null : groupFilter,
         search: query.trim() || undefined,
@@ -178,7 +199,9 @@ export function Products() {
 
   const doExport = async (scope: 'PRODUCTS' | 'SERVICES' | 'ADDITIONAL_CHARGES' | 'ALL') => {
     try {
-      const path = await unwrap<string>(window.api.products.export({ scope, includeArchived: showArchived }));
+      const path = await unwrap<string>(
+        window.api.products.export({ scope, includeArchived: showArchived }),
+      );
       toast.success(`Exported to ${path}`);
     } catch (err) {
       if (err instanceof ApiError && err.message.includes('cancelled')) return;
@@ -188,7 +211,9 @@ export function Products() {
 
   const startImport = async (importAs: ProductImportAsDto) => {
     try {
-      const preview = await unwrap<ProductImportPreviewDto>(window.api.products.importPreview({ importAs }));
+      const preview = await unwrap<ProductImportPreviewDto>(
+        window.api.products.importPreview({ importAs }),
+      );
       if (preview.header_errors.length) {
         toast.error(preview.header_errors[0]);
         return;
@@ -211,18 +236,30 @@ export function Products() {
             <Button variant="outline" onClick={() => setManageGroups(true)}>
               <Layers className="h-4 w-4" /> Groups
             </Button>
-            <Dropdown label="Import Excel" icon={<Upload className="h-4 w-4" />} items={[
-              ['FILE', "Use file's Item Type"],
-              ['PRODUCT', 'Import all as Products'],
-              ['SERVICE', 'Import all as Services'],
-              ['ADDITIONAL_CHARGES', 'Import all as Additional Charges'],
-            ]} onPick={(v) => void startImport(v as ProductImportAsDto)} />
-            <Dropdown label="Export Excel" icon={<Download className="h-4 w-4" />} items={[
-              ['ALL', 'All items'],
-              ['PRODUCTS', 'Products only'],
-              ['SERVICES', 'Services only'],
-              ['ADDITIONAL_CHARGES', 'Additional charges'],
-            ]} onPick={(v) => void doExport(v as 'PRODUCTS' | 'SERVICES' | 'ADDITIONAL_CHARGES' | 'ALL')} />
+            <Dropdown
+              label="Import Excel"
+              icon={<Upload className="h-4 w-4" />}
+              items={[
+                ['FILE', "Use file's Item Type"],
+                ['PRODUCT', 'Import all as Products'],
+                ['SERVICE', 'Import all as Services'],
+                ['ADDITIONAL_CHARGES', 'Import all as Additional Charges'],
+              ]}
+              onPick={(v) => void startImport(v as ProductImportAsDto)}
+            />
+            <Dropdown
+              label="Export Excel"
+              icon={<Download className="h-4 w-4" />}
+              items={[
+                ['ALL', 'All items'],
+                ['PRODUCTS', 'Products only'],
+                ['SERVICES', 'Services only'],
+                ['ADDITIONAL_CHARGES', 'Additional charges'],
+              ]}
+              onPick={(v) =>
+                void doExport(v as 'PRODUCTS' | 'SERVICES' | 'ADDITIONAL_CHARGES' | 'ALL')
+              }
+            />
             <Button onClick={() => setEditing(emptyProduct())}>
               <Plus className="h-4 w-4" /> Add Product
             </Button>
@@ -231,24 +268,46 @@ export function Products() {
       />
 
       <div className="mb-4 flex items-center gap-3">
-        <Select className="w-40" value={itemFilter} onChange={(e) => setItemFilter(e.target.value as ItemFilter)}>
+        <Select
+          className="w-40"
+          value={itemFilter}
+          onChange={(e) => setItemFilter(e.target.value as ItemFilter)}
+        >
           <option value="ALL">All types</option>
           {Object.values(ItemType).map((t) => (
-            <option key={t} value={t}>{ITEM_TYPE_LABEL[t]}</option>
+            <option key={t} value={t}>
+              {ITEM_TYPE_LABEL[t]}
+            </option>
           ))}
         </Select>
-        <Select className="w-44" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+        <Select
+          className="w-44"
+          value={groupFilter}
+          onChange={(e) => setGroupFilter(e.target.value)}
+        >
           <option value="ALL">All groups</option>
           {groups.map((g) => (
-            <option key={g.id} value={g.id}>{g.name}</option>
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
           ))}
         </Select>
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search name, barcode, or HSN/SAC" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input
+            className="pl-9"
+            placeholder="Search name, barcode, or HSN/SAC"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="h-4 w-4 accent-accent" />
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+            className="h-4 w-4 accent-accent"
+          />
           Show archived
         </label>
       </div>
@@ -278,17 +337,32 @@ export function Products() {
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((p) => (
-                <tr key={p.id} className="cursor-pointer transition-colors hover:bg-muted/40" onDoubleClick={() => setEditing(p)}>
+                <tr
+                  key={p.id}
+                  className="cursor-pointer transition-colors hover:bg-muted/40"
+                  onDoubleClick={() => setEditing(p)}
+                >
                   {columns.visible.map((c) => (
-                    <td key={c.key} className={`px-4 py-3 ${c.key === 'actions' ? 'text-right' : ''}`}>
-                      {productCell(p, c.key, () => setEditing(p), () => void archive(p), () => setViewing(p))}
+                    <td
+                      key={c.key}
+                      className={`px-4 py-3 ${c.key === 'actions' ? 'text-right' : ''}`}
+                    >
+                      {productCell(
+                        p,
+                        c.key,
+                        () => setEditing(p),
+                        () => void archive(p),
+                        () => setViewing(p),
+                      )}
                     </td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">{rows.length} item(s).</div>
+          <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+            {rows.length} item(s).
+          </div>
         </Card>
       )}
 
@@ -335,7 +409,9 @@ export function Products() {
             setImportResult(null);
             void loadGroups();
             void load();
-            toast.success(`Imported: ${r.created} created, ${r.updated} updated, ${r.skipped} skipped.`);
+            toast.success(
+              `Imported: ${r.created} created, ${r.updated} updated, ${r.skipped} skipped.`,
+            );
           }}
         />
       )}
@@ -361,7 +437,10 @@ function Dropdown({
         {icon} {label}
       </Button>
       {open && (
-        <div className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-border bg-surface p-1 shadow-card" onMouseLeave={() => setOpen(false)}>
+        <div
+          className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-border bg-surface p-1 shadow-card"
+          onMouseLeave={() => setOpen(false)}
+        >
           {items.map(([value, text]) => (
             <button
               key={value}
@@ -418,9 +497,20 @@ function ManageGroupsModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Manage Product Groups" width="max-w-md" footer={<Button onClick={onClose}>Done</Button>}>
+    <Modal
+      open
+      onClose={onClose}
+      title="Manage Product Groups"
+      width="max-w-md"
+      footer={<Button onClick={onClose}>Done</Button>}
+    >
       <div className="mb-4 flex gap-2">
-        <Input placeholder="New group name" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void create()} />
+        <Input
+          placeholder="New group name"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void create()}
+        />
         <Button onClick={() => void create()}>
           <Plus className="h-4 w-4" /> Add
         </Button>
@@ -457,7 +547,9 @@ function ImportPreviewModal({
   const commit = async () => {
     setBusy(true);
     try {
-      const r = await unwrap<ProductImportResultDto>(window.api.products.importCommit(preview.token));
+      const r = await unwrap<ProductImportResultDto>(
+        window.api.products.importCommit(preview.token),
+      );
       onCommitted(r);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Import failed');
@@ -474,7 +566,9 @@ function ImportPreviewModal({
       title="Import Preview"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
           <Button onClick={() => void commit()} disabled={busy || preview.valid_count === 0}>
             {busy ? 'Importing…' : `Import ${preview.valid_count} item(s)`}
           </Button>
@@ -483,7 +577,9 @@ function ImportPreviewModal({
     >
       <div className="mb-3 flex gap-3">
         <Badge tone="success">{preview.valid_count} valid</Badge>
-        {preview.duplicate_count > 0 && <Badge tone="warning">{preview.duplicate_count} duplicate</Badge>}
+        {preview.duplicate_count > 0 && (
+          <Badge tone="warning">{preview.duplicate_count} duplicate</Badge>
+        )}
         {preview.error_count > 0 && <Badge tone="danger">{preview.error_count} with errors</Badge>}
       </div>
       <div className="max-h-80 overflow-y-auto rounded-md border border-border">

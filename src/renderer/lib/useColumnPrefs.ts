@@ -48,10 +48,7 @@ export interface ColumnPrefs {
 }
 
 export function useColumnPrefs(tableKey: string, columns: ColumnDef[]): ColumnPrefs {
-  const lockedKeys = useMemo(
-    () => columns.filter((c) => c.locked).map((c) => c.key),
-    [columns],
-  );
+  const lockedKeys = useMemo(() => columns.filter((c) => c.locked).map((c) => c.key), [columns]);
   const byKey = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
 
   const [prefs, setPrefs] = useState<StoredPrefs>(() => {

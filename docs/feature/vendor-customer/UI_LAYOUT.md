@@ -38,6 +38,7 @@ The **Vendor & Customer Management** screen is accessible from the primary deskt
 When clicking **+ New Party** or **Edit**, an editor dialog/sheet appears:
 
 ### Tab 1: General & Statutory
+
 - **Entity Type / Role:** Radio / Pill selector (`Customer`, `Vendor`, `Customer & Vendor`).
 - **Display Name:** Short business identifier (e.g. `DI-TECH MOULDS`).
 - **Legal Entity Name:** Registered firm name (e.g. `DI-TECH MOULDS PRIVATE LIMITED`).
@@ -46,12 +47,14 @@ When clicking **+ New Party** or **Edit**, an editor dialog/sheet appears:
 - **PAN:** Read-only auto-populated from GSTIN characters 3–12 (or editable for unregistered).
 
 ### Tab 2: Addresses
+
 - **Billing Address:** Line 1, Line 2, City, State, PIN Code.
 - **Same as Billing toggle:** Checkbox defaulting to true for Shipping Address.
 - **Shipping Address (Consignee):** Exposed when checkbox unchecked.
 - **Godown / Plant Notes:** Optional text area.
 
 ### Tab 3: Banking & Payment (Required for Vendors, Optional for Customers)
+
 - **Bank Name:** Free text or standard bank list.
 - **Account Number & Re-enter Account Number.**
 - **IFSC Code:** Uppercase 11-character input with auto-capitalization.
@@ -60,6 +63,7 @@ When clicking **+ New Party** or **Edit**, an editor dialog/sheet appears:
 ---
 
 # 3. Fast Keyboard Navigation
+
 - `Ctrl + N`: Open New Party dialog.
 - `Ctrl + F`: Focus quick search box.
 - `Enter`: Save and close (when inside modal).

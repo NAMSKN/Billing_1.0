@@ -87,7 +87,13 @@ describe('party round trip', () => {
   it('persists a distinct shipping address when present', () => {
     const repo = new SqlitePartyRepository(db);
     const p = party({
-      shipping_address: { ...emptyPartyAddress(), address1: 'Godown 5', state: 'Kerala', state_code: '32', city: 'Kochi' },
+      shipping_address: {
+        ...emptyPartyAddress(),
+        address1: 'Godown 5',
+        state: 'Kerala',
+        state_code: '32',
+        city: 'Kochi',
+      },
     });
     repo.save(p);
     const back = repo.get(p.id)!;
@@ -110,8 +116,18 @@ describe('role filter (CUSTOMER_VENDOR shows under both)', () => {
   it('filters by customer/vendor role', () => {
     const repo = new SqlitePartyRepository(db);
     repo.save(party({ id: uuidv4(), company_name: 'A Cust', company_type: PartyType.CUSTOMER }));
-    repo.save(party({ id: uuidv4(), company_name: 'B Vend', company_type: PartyType.VENDOR, gstin: '', registration_type: RegistrationType.UNREGISTERED }));
-    repo.save(party({ id: uuidv4(), company_name: 'C Both', company_type: PartyType.CUSTOMER_VENDOR }));
+    repo.save(
+      party({
+        id: uuidv4(),
+        company_name: 'B Vend',
+        company_type: PartyType.VENDOR,
+        gstin: '',
+        registration_type: RegistrationType.UNREGISTERED,
+      }),
+    );
+    repo.save(
+      party({ id: uuidv4(), company_name: 'C Both', company_type: PartyType.CUSTOMER_VENDOR }),
+    );
 
     const customers = repo.listAll(PartyType.CUSTOMER, false);
     const vendors = repo.listAll(PartyType.VENDOR, false);
@@ -171,7 +187,13 @@ describe('customer projection (D-034)', () => {
     // Billing state left blank, but GSTIN begins with 27 (Maharashtra).
     const p = party({
       gstin: '27AAACG1519K1ZP',
-      billing_address: { ...emptyPartyAddress(), address1: 'Wadala East', state: '', state_code: '', city: 'Mumbai' },
+      billing_address: {
+        ...emptyPartyAddress(),
+        address1: 'Wadala East',
+        state: '',
+        state_code: '',
+        city: 'Mumbai',
+      },
     });
     projection.syncFromParty(p);
     const mirrored = custRepo.get(p.id)!;
@@ -188,7 +210,13 @@ describe('customer projection (D-034)', () => {
     // GSTIN says 27 but the address explicitly says Karnataka (29): keep the entry.
     const p = party({
       gstin: '27AAACG1519K1ZP',
-      billing_address: { ...emptyPartyAddress(), address1: 'X', state: 'Karnataka', state_code: '29', city: 'Bengaluru' },
+      billing_address: {
+        ...emptyPartyAddress(),
+        address1: 'X',
+        state: 'Karnataka',
+        state_code: '29',
+        city: 'Bengaluru',
+      },
     });
     projection.syncFromParty(p);
     const mirrored = custRepo.get(p.id)!;
@@ -199,7 +227,11 @@ describe('customer projection (D-034)', () => {
   it('does NOT project a vendor-only party', () => {
     const custRepo = new SqliteCustomerRepository(db);
     const projection = new InvoiceCustomerProjection(custRepo);
-    const p = party({ company_type: PartyType.VENDOR, registration_type: RegistrationType.UNREGISTERED, gstin: '' });
+    const p = party({
+      company_type: PartyType.VENDOR,
+      registration_type: RegistrationType.UNREGISTERED,
+      gstin: '',
+    });
     projection.syncFromParty(p);
     expect(custRepo.get(p.id)).toBeNull();
   });

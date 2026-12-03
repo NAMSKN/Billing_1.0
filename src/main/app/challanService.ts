@@ -158,10 +158,7 @@ export class ChallanService {
     }
 
     const taxConfig = this.settings.getTaxRateConfig();
-    const taxType = determineTaxType(
-      company.address.state_code,
-      draft.place_of_supply.state_code,
-    );
+    const taxType = determineTaxType(company.address.state_code, draft.place_of_supply.state_code);
 
     const { computedLines, taxInputs } = this.computeLines(draft.lines, taxType, taxConfig);
     const totals = calculateInvoiceTotals(taxInputs);

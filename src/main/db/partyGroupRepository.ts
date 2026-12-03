@@ -23,9 +23,9 @@ export class SqlitePartyGroupRepository implements PartyGroupRepository {
   constructor(private readonly db: Database.Database) {}
 
   get(id: string): PartyGroup | null {
-    const row = this.db.prepare('SELECT * FROM party_groups WHERE id = ?').get(toCanonicalUuid(id)) as
-      | GroupRow
-      | undefined;
+    const row = this.db
+      .prepare('SELECT * FROM party_groups WHERE id = ?')
+      .get(toCanonicalUuid(id)) as GroupRow | undefined;
     return row ? toGroup(row) : null;
   }
 

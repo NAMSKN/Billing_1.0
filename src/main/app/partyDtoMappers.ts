@@ -8,12 +8,7 @@ import {
   type PartyAddress,
   type PartyGroup,
 } from '@shared/domain/party';
-import type {
-  OpeningBalanceDto,
-  PartyAddressDto,
-  PartyDto,
-  PartyGroupDto,
-} from '@shared/partyDto';
+import type { OpeningBalanceDto, PartyAddressDto, PartyDto, PartyGroupDto } from '@shared/partyDto';
 import type { PartyInput } from './partyService';
 
 /** Party <-> wire DTO conversions. Money crosses as decimal strings. */

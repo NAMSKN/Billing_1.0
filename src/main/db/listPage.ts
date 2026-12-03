@@ -17,7 +17,11 @@ export interface PageSql {
  * All values are bound as parameters; only fixed SQL fragments written in the
  * repositories are concatenated here.
  */
-export function runPage<Row>(db: Database.Database, sql: PageSql, filter: PageFilter): HeaderPage<Row> {
+export function runPage<Row>(
+  db: Database.Database,
+  sql: PageSql,
+  filter: PageFilter,
+): HeaderPage<Row> {
   const where = sql.where.length > 0 ? `WHERE ${sql.where.join(' AND ')}` : '';
   const total = (
     db.prepare(`SELECT COUNT(*) AS n FROM ${sql.from} ${where}`).get(sql.params) as { n: number }

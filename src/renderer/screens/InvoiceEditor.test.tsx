@@ -91,7 +91,9 @@ describe('InvoiceEditor finalize', () => {
             error: {
               code: 'FINALIZATION_BLOCKED',
               message: 'Invoice cannot be finalized',
-              issues: [{ field: 'customer', message: 'Select a customer', severity: 'blocking' as const }],
+              issues: [
+                { field: 'customer', message: 'Select a customer', severity: 'blocking' as const },
+              ],
             },
           }),
       },

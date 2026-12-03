@@ -23,7 +23,12 @@ function party(overrides: Partial<Party> = {}): Party {
     registration_type: RegistrationType.UNREGISTERED,
     gstin: '',
     pan: '',
-    billing_address: { ...emptyPartyAddress(), state: 'Karnataka', state_code: '29', city: 'Bengaluru' },
+    billing_address: {
+      ...emptyPartyAddress(),
+      state: 'Karnataka',
+      state_code: '29',
+      city: 'Bengaluru',
+    },
     shipping_address: null,
     distance_for_eway_bill_km: null,
     group_id: null,

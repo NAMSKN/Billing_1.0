@@ -52,11 +52,7 @@ export function CopyButton({
       aria-label={label}
       className={`inline-flex items-center justify-center p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${className}`}
     >
-      {copied ? (
-        <Check size={size} className="text-success" />
-      ) : (
-        <Copy size={size} />
-      )}
+      {copied ? <Check size={size} className="text-success" /> : <Copy size={size} />}
     </button>
   );
 }

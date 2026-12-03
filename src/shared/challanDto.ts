@@ -1,10 +1,6 @@
 import type { InvoiceStatus, TaxTreatment } from './domain/enums';
 import type { ChallanDirection, ChallanType } from './domain/challan';
-import type {
-  InvoiceTotalsDto,
-  PlaceOfSupplyDto,
-  TaxSummaryRowDto,
-} from './dto';
+import type { InvoiceTotalsDto, PlaceOfSupplyDto, TaxSummaryRowDto } from './dto';
 
 /**
  * Delivery Challan wire DTOs. Every monetary/quantity/percent value is a

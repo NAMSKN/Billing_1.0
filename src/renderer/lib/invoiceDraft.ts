@@ -127,8 +127,10 @@ export function purchaseDraftFromOcr(
 
   draft.supplier_bill_number = parsed.invoiceNumber.trim();
   draft.supplier_bill_date = parsed.date.trim();
-  if (!draft.supplier_bill_number) notes.push("Supplier bill number wasn't read; enter it from the bill.");
-  if (!draft.supplier_bill_date) notes.push("Supplier bill date wasn't read; enter it from the bill.");
+  if (!draft.supplier_bill_number)
+    notes.push("Supplier bill number wasn't read; enter it from the bill.");
+  if (!draft.supplier_bill_date)
+    notes.push("Supplier bill date wasn't read; enter it from the bill.");
 
   const gstin = parsed.supplierGstin.trim().toUpperCase();
   const vendor = gstin ? vendors.find((v) => v.gstin.trim().toUpperCase() === gstin) : undefined;
@@ -167,7 +169,8 @@ export function purchaseDraftFromOcr(
   }
   if (lines.length > 0) draft.lines = lines;
   if (parsed.items.length === 0) notes.push('No line items were read; add them from the bill.');
-  if (dropped > 0) notes.push(`${dropped} line(s) without a readable quantity or rate were left out.`);
+  if (dropped > 0)
+    notes.push(`${dropped} line(s) without a readable quantity or rate were left out.`);
 
   return { draft, notes };
 }

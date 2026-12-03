@@ -1,12 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import {
-  Download,
-  Upload,
-  AlertTriangle,
-  FileCheck,
-  RefreshCw,
-  HelpCircle,
-} from 'lucide-react';
+import { Download, Upload, AlertTriangle, FileCheck, RefreshCw, HelpCircle } from 'lucide-react';
 import type { InvoiceDto, CompanyDto } from '@shared/dto';
 import { unwrap } from '../lib/api';
 import { rupees } from '../lib/format';
@@ -56,7 +49,9 @@ export function GSTReturns() {
 
   // GSTR-2B state
   const [twoBJson, setTwoBJson] = useState<string | null>(null);
-  const [recoFilter, setRecoFilter] = useState<'all' | 'matched' | 'amount_mismatch' | 'books_only' | 'two_b_only'>('all');
+  const [recoFilter, setRecoFilter] = useState<
+    'all' | 'matched' | 'amount_mismatch' | 'books_only' | 'two_b_only'
+  >('all');
   const [recoSearch, setRecoSearch] = useState('');
 
   const fetchData = () =>
@@ -97,7 +92,10 @@ export function GSTReturns() {
   // Finalized invoices of any kind dated in the period. Compared on the stored
   // YYYY-MM-DD string so the local timezone cannot shift an invoice's month.
   const periodAllInvoices = useMemo(
-    () => invoices.filter((inv) => inv.status === 'FINALIZED' && returnPeriodOf(inv.invoice_date) === fp),
+    () =>
+      invoices.filter(
+        (inv) => inv.status === 'FINALIZED' && returnPeriodOf(inv.invoice_date) === fp,
+      ),
     [invoices, fp],
   );
 
@@ -181,7 +179,19 @@ export function GSTReturns() {
     for (const r of gstr1.b2bRows) {
       const pos = r.posName ? `${r.pos}-${r.posName}` : r.pos;
       rows.push(
-        toCsvLine([r.ctin, r.name, r.inum, r.idt, r.val.toFixed(2), pos, 'N', 'Regular', r.rt, r.txval.toFixed(2), '0']),
+        toCsvLine([
+          r.ctin,
+          r.name,
+          r.inum,
+          r.idt,
+          r.val.toFixed(2),
+          pos,
+          'N',
+          'Regular',
+          r.rt,
+          r.txval.toFixed(2),
+          '0',
+        ]),
       );
     }
 
@@ -241,8 +251,18 @@ export function GSTReturns() {
   }, [recoResult, recoFilter, recoSearch]);
 
   const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   return (
@@ -332,9 +352,7 @@ export function GSTReturns() {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <Card className="p-4">
               <div className="text-xs text-muted-foreground">Period Outward Bills</div>
-              <div className="text-xl font-bold mt-1 text-foreground">
-                {periodInvoices.length}
-              </div>
+              <div className="text-xl font-bold mt-1 text-foreground">{periodInvoices.length}</div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
                 Total Invoiced: {rupees(gstr1Data.grandTotal)}
               </div>
@@ -345,14 +363,14 @@ export function GSTReturns() {
               <div className="text-xl font-bold mt-1 text-foreground">
                 {rupees(gstr1Data.taxable)}
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">Outward Machining & Tooling</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">
+                Outward Machining & Tooling
+              </div>
             </Card>
 
             <Card className="p-4">
               <div className="text-xs text-muted-foreground">Total Output Tax</div>
-              <div className="text-xl font-bold mt-1 text-accent">
-                {rupees(gstr1Data.totalTax)}
-              </div>
+              <div className="text-xl font-bold mt-1 text-accent">{rupees(gstr1Data.totalTax)}</div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
                 IGST: {rupees(gstr1Data.igst)}
               </div>
@@ -447,11 +465,21 @@ export function GSTReturns() {
                         <td className="p-2.5">{inv.party_name || '—'}</td>
                         <td className="p-2.5 font-mono">{inv.party_gstin || 'Unregistered'}</td>
                         <td className="p-2.5">{inv.place_of_supply?.state_name || '—'}</td>
-                        <td className="p-2.5 text-right">{rupees(inv.totals?.total_taxable || '0')}</td>
-                        <td className="p-2.5 text-right">{rupees(inv.totals?.total_igst || '0')}</td>
-                        <td className="p-2.5 text-right">{rupees(inv.totals?.total_cgst || '0')}</td>
-                        <td className="p-2.5 text-right">{rupees(inv.totals?.total_sgst || '0')}</td>
-                        <td className="p-2.5 text-right font-medium">{rupees(inv.totals?.grand_total || '0')}</td>
+                        <td className="p-2.5 text-right">
+                          {rupees(inv.totals?.total_taxable || '0')}
+                        </td>
+                        <td className="p-2.5 text-right">
+                          {rupees(inv.totals?.total_igst || '0')}
+                        </td>
+                        <td className="p-2.5 text-right">
+                          {rupees(inv.totals?.total_cgst || '0')}
+                        </td>
+                        <td className="p-2.5 text-right">
+                          {rupees(inv.totals?.total_sgst || '0')}
+                        </td>
+                        <td className="p-2.5 text-right font-medium">
+                          {rupees(inv.totals?.grand_total || '0')}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -510,7 +538,9 @@ export function GSTReturns() {
                 <tr>
                   <td className="p-2.5 font-medium">(c) Other outward supplies (Nil, Exempt)</td>
                   <td className="p-2.5 text-right">{rupees('0')}</td>
-                  <td className="p-2.5 text-right text-muted-foreground" colSpan={3}>N/A</td>
+                  <td className="p-2.5 text-right text-muted-foreground" colSpan={3}>
+                    N/A
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -527,7 +557,8 @@ export function GSTReturns() {
               Drop GSTR-2B JSON file here or browse
             </h4>
             <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-              Download your monthly GSTR-2B JSON from the GST Portal (Returns &gt; GSTR-2B &gt; Download JSON) to auto-match your purchases.
+              Download your monthly GSTR-2B JSON from the GST Portal (Returns &gt; GSTR-2B &gt;
+              Download JSON) to auto-match your purchases.
             </p>
             <div className="mt-3">
               <input
@@ -642,29 +673,29 @@ export function GSTReturns() {
                 <div className="p-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-medium mr-1">Filter:</span>
-                    {(['all', 'matched', 'amount_mismatch', 'books_only', 'two_b_only'] as const).map(
-                      (f) => (
-                        <button
-                          key={f}
-                          onClick={() => setRecoFilter(f)}
-                          className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                            recoFilter === f
-                              ? 'bg-accent text-accent-foreground'
-                              : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                          }`}
-                        >
-                          {f === 'all'
-                            ? 'All'
-                            : f === 'matched'
+                    {(
+                      ['all', 'matched', 'amount_mismatch', 'books_only', 'two_b_only'] as const
+                    ).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setRecoFilter(f)}
+                        className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                          recoFilter === f
+                            ? 'bg-accent text-accent-foreground'
+                            : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                        }`}
+                      >
+                        {f === 'all'
+                          ? 'All'
+                          : f === 'matched'
                             ? 'Matched'
                             : f === 'amount_mismatch'
-                            ? 'Mismatch'
-                            : f === 'books_only'
-                            ? 'Books Only'
-                            : '2B Only'}
-                        </button>
-                      ),
-                    )}
+                              ? 'Mismatch'
+                              : f === 'books_only'
+                                ? 'Books Only'
+                                : '2B Only'}
+                      </button>
+                    ))}
                   </div>
                   <input
                     type="text"
@@ -700,19 +731,19 @@ export function GSTReturns() {
                                 r.status === 'matched'
                                   ? 'bg-success/20 text-success'
                                   : r.status === 'amount_mismatch'
-                                  ? 'bg-amber-500/20 text-amber-600'
-                                  : r.status === 'books_only'
-                                  ? 'bg-danger/20 text-danger'
-                                  : 'bg-sky-500/20 text-sky-600'
+                                    ? 'bg-amber-500/20 text-amber-600'
+                                    : r.status === 'books_only'
+                                      ? 'bg-danger/20 text-danger'
+                                      : 'bg-sky-500/20 text-sky-600'
                               }`}
                             >
                               {r.status === 'matched'
                                 ? 'Matched'
                                 : r.status === 'amount_mismatch'
-                                ? 'Mismatch'
-                                : r.status === 'books_only'
-                                ? 'Books Only'
-                                : '2B Only'}
+                                  ? 'Mismatch'
+                                  : r.status === 'books_only'
+                                    ? 'Books Only'
+                                    : '2B Only'}
                             </span>
                           </td>
                           <td className="p-2.5 font-mono">{r.supplierGstin}</td>
@@ -756,7 +787,10 @@ export function GSTReturns() {
                 <span>Step 1: File GSTR-1 (By 11th of every month)</span>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Report outward sales to clients. Export the GSTR-1 JSON from the GSTR-1 tab above, log into <strong>gst.gov.in</strong>, navigate to <em>Returns &gt; GSTR-1 &gt; Prepare Offline</em>, upload the JSON, review the summary, and sign with DSC/EVC.
+                Report outward sales to clients. Export the GSTR-1 JSON from the GSTR-1 tab above,
+                log into <strong>gst.gov.in</strong>, navigate to{' '}
+                <em>Returns &gt; GSTR-1 &gt; Prepare Offline</em>, upload the JSON, review the
+                summary, and sign with DSC/EVC.
               </p>
             </div>
 
@@ -766,7 +800,9 @@ export function GSTReturns() {
                 <span>Step 2: Reconcile GSTR-2B (Between 12th–14th)</span>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Download GSTR-2B JSON from the GST portal and upload it into the GSTR-2B tab here. Review any suppliers who have not yet filed their returns before paying their balances.
+                Download GSTR-2B JSON from the GST portal and upload it into the GSTR-2B tab here.
+                Review any suppliers who have not yet filed their returns before paying their
+                balances.
               </p>
             </div>
 
@@ -776,7 +812,8 @@ export function GSTReturns() {
                 <span>Step 3: File GSTR-3B (By 20th of every month)</span>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Compare output tax liability against eligible Input Tax Credit (ITC). Pay the net tax due via challan (Net Banking/NEFT) and submit Form GSTR-3B.
+                Compare output tax liability against eligible Input Tax Credit (ITC). Pay the net
+                tax due via challan (Net Banking/NEFT) and submit Form GSTR-3B.
               </p>
             </div>
 
@@ -786,7 +823,8 @@ export function GSTReturns() {
                 <span>Late Fee Penalties</span>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                ₹50 per day (₹20 per day for NIL returns) for delayed filing of GSTR-1 or GSTR-3B, capped as per the CGST Amendment Act. Always file on or before the due date.
+                ₹50 per day (₹20 per day for NIL returns) for delayed filing of GSTR-1 or GSTR-3B,
+                capped as per the CGST Amendment Act. Always file on or before the due date.
               </p>
             </div>
           </div>

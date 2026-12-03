@@ -247,7 +247,9 @@ export function OrderEditor({
     const discountPercent =
       product.sale_discount_type === DiscountType.PERCENTAGE ? product.sale_discount_value : '0';
     const itemType =
-      product.item_type === ItemType.SERVICE ? OrderLineItemType.SERVICE : OrderLineItemType.PRODUCT;
+      product.item_type === ItemType.SERVICE
+        ? OrderLineItemType.SERVICE
+        : OrderLineItemType.PRODUCT;
     setLine(index, {
       item_type: isServiceRequest ? OrderLineItemType.SERVICE : itemType,
       product_id: product.id,
@@ -336,9 +338,7 @@ export function OrderEditor({
     const reason = window.prompt('Reason for cancelling this order?');
     if (reason === null) return;
     try {
-      const cancelled = await unwrap<OrderDto>(
-        window.api.orders.cancel({ id: order.id, reason }),
-      );
+      const cancelled = await unwrap<OrderDto>(window.api.orders.cancel({ id: order.id, reason }));
       setOrder(cancelled);
       toast.info('Order cancelled');
     } catch (err) {
@@ -348,9 +348,7 @@ export function OrderEditor({
 
   const convert = async () => {
     try {
-      const res = await unwrap<{ invoiceId: string }>(
-        window.api.orders.convertToInvoice(order.id),
-      );
+      const res = await unwrap<{ invoiceId: string }>(window.api.orders.convertToInvoice(order.id));
       toast.success('Converted to a new invoice draft');
       if (onOpenInvoice) onOpenInvoice(res.invoiceId);
     } catch (err) {
@@ -414,9 +412,7 @@ export function OrderEditor({
                   onChange={(e) => onSelectParty(e.target.value)}
                   disabled={readOnly}
                 >
-                  <option value="">
-                    {isVendor ? 'Select vendor…' : 'Select customer…'}
-                  </option>
+                  <option value="">{isVendor ? 'Select vendor…' : 'Select customer…'}</option>
                   {parties.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.company_name}
@@ -596,7 +592,12 @@ export function OrderEditor({
 
           {!readOnly ? (
             <div className="space-y-2">
-              <Button className="w-full" variant="outline" onClick={() => void saveDraft()} disabled={busy}>
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() => void saveDraft()}
+                disabled={busy}
+              >
                 <Save className="h-4 w-4" /> Save Draft
               </Button>
               <Button className="w-full" onClick={() => void confirm()} disabled={busy}>
@@ -731,7 +732,9 @@ function LineRow({
       <div className="grid grid-cols-12 gap-2">
         <div className="col-span-12">
           <Input
-            placeholder={line.item_type === OrderLineItemType.SERVICE ? 'Service description' : 'Product name'}
+            placeholder={
+              line.item_type === OrderLineItemType.SERVICE ? 'Service description' : 'Product name'
+            }
             value={line.description}
             onChange={(e) => onChange({ description: e.target.value })}
             disabled={readOnly}
@@ -746,7 +749,11 @@ function LineRow({
           />
         </div>
         <Field className="col-span-3" label="HSN/SAC" labelClassName={LINE_LABEL}>
-          <Input value={line.hsn_sac} onChange={(e) => onChange({ hsn_sac: e.target.value })} disabled={readOnly} />
+          <Input
+            value={line.hsn_sac}
+            onChange={(e) => onChange({ hsn_sac: e.target.value })}
+            disabled={readOnly}
+          />
         </Field>
         <Field className="col-span-2" label="Qty" labelClassName={LINE_LABEL}>
           <Input
@@ -757,7 +764,11 @@ function LineRow({
           />
         </Field>
         <Field className="col-span-2" label="UOM" labelClassName={LINE_LABEL}>
-          <UnitSelect value={line.unit} onChange={(unit) => onChange({ unit })} disabled={readOnly} />
+          <UnitSelect
+            value={line.unit}
+            onChange={(unit) => onChange({ unit })}
+            disabled={readOnly}
+          />
         </Field>
         <Field className="col-span-2" label="Price" labelClassName={LINE_LABEL}>
           <Input

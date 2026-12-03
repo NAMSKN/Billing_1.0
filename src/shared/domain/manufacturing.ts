@@ -87,15 +87,10 @@ function priceOf(p: ProductWithBom | undefined): MoneyValue {
   return Number.isSafeInteger(paise) ? fromPaise(paise) : new Money(0);
 }
 
-const byId = (products: ProductWithBom[]) =>
-  new Map(products.map((p) => [p.id, p]));
+const byId = (products: ProductWithBom[]) => new Map(products.map((p) => [p.id, p]));
 
 /** Detects circular reference loops in BOM recipes (e.g. A uses B, B uses A). */
-export function findBomLoop(
-  productId: string,
-  bom: BomLine[],
-  products: ProductWithBom[],
-): string {
+export function findBomLoop(productId: string, bom: BomLine[], products: ProductWithBom[]): string {
   const map = byId(products);
   const nameOf = (id: string) => map.get(id)?.name || id;
   const listOf = (id: string): BomLine[] =>
@@ -118,11 +113,7 @@ export function findBomLoop(
 }
 
 /** Validates BOM list; returns error message or empty string if valid. */
-export function bomError(
-  productId: string,
-  bom: BomLine[],
-  products: ProductWithBom[],
-): string {
+export function bomError(productId: string, bom: BomLine[], products: ProductWithBom[]): string {
   const map = byId(products);
   if (!bom || !bom.length) return 'Add at least one raw material.';
 
@@ -233,22 +224,31 @@ export function buildProduction(params: {
   currentStockMap?: Map<string, number>;
   id?: string;
 }): { entry?: ProductionEntry; error?: string } {
-  const { product, qty, date, note = '', products, currentStockMap, id = `mfg_${Date.now()}` } = params;
+  const {
+    product,
+    qty,
+    date,
+    note = '',
+    products,
+    currentStockMap,
+    id = `mfg_${Date.now()}`,
+  } = params;
   const made = roundQty(Number(qty));
 
   if (!product) return { error: 'Select the finished mould / product to manufacture.' };
-  if (!product.madeHere) return { error: `${product.name} is not marked as "Made here from raw materials".` };
-  if (!Number.isFinite(made) || made <= 0) return { error: 'Quantity made must be greater than 0.' };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return { error: 'Enter a valid date (YYYY-MM-DD).' };
+  if (!product.madeHere)
+    return { error: `${product.name} is not marked as "Made here from raw materials".` };
+  if (!Number.isFinite(made) || made <= 0)
+    return { error: 'Quantity made must be greater than 0.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || '')))
+    return { error: 'Enter a valid date (YYYY-MM-DD).' };
 
   const err = bomError(product.id, product.bom || [], products);
   if (err) return { error: `${product.name}: ${err}` };
 
   const materials = materialsNeeded(product, made, products, currentStockMap);
   // Each material cost is already exact to the paisa; sum them exactly.
-  const totalCost = materials
-    .reduce((s, m) => s.plus(String(m.cost)), new Money(0))
-    .toNumber();
+  const totalCost = materials.reduce((s, m) => s.plus(String(m.cost)), new Money(0)).toNumber();
 
   return {
     entry: {

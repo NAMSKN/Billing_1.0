@@ -45,15 +45,22 @@ describe('cost centre persistence (migration 13 schema)', () => {
   });
 
   it('rejects a malformed id at the repository boundary', () => {
-    expect(() => repo.save({ id: 'not-a-uuid', name: 'X', code: 'X', created_at: CREATED })).toThrow(
-      /invalid UUID/,
-    );
+    expect(() =>
+      repo.save({ id: 'not-a-uuid', name: 'X', code: 'X', created_at: CREATED }),
+    ).toThrow(/invalid UUID/);
   });
 });
 
 describe('parseCostCentreInput', () => {
   it('accepts a valid request and defaults the code from the name', () => {
-    expect(parseCostCentreInput({ id: ID_A.toUpperCase(), name: '  vmc 850 ', code: '', created_at: CREATED })).toEqual({
+    expect(
+      parseCostCentreInput({
+        id: ID_A.toUpperCase(),
+        name: '  vmc 850 ',
+        code: '',
+        created_at: CREATED,
+      }),
+    ).toEqual({
       ok: true,
       value: { id: ID_A, name: 'vmc 850', code: 'VMC8', created_at: CREATED },
     });

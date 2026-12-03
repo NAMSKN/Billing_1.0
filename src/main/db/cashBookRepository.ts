@@ -40,7 +40,9 @@ export class CashBookRepository {
   }
 
   listAll(): CashEntryRow[] {
-    const stmt = this.db.prepare('SELECT * FROM cash_entries ORDER BY entry_date DESC, created_at DESC');
+    const stmt = this.db.prepare(
+      'SELECT * FROM cash_entries ORDER BY entry_date DESC, created_at DESC',
+    );
     return stmt.all() as CashEntryRow[];
   }
 

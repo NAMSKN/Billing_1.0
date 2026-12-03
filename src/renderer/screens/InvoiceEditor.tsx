@@ -68,7 +68,6 @@ import type { CostCentreRecord } from '@shared/domain/costCentres';
  * engine (calc preview over IPC); the UI never does money math.
  */
 
-
 export function InvoiceEditor({
   invoiceId,
   newKind,
@@ -733,7 +732,12 @@ export function InvoiceEditor({
 
           {!readOnly ? (
             <div className="space-y-2">
-              <Button className="w-full" variant="outline" onClick={() => void saveDraft()} disabled={busy}>
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() => void saveDraft()}
+                disabled={busy}
+              >
                 <Save className="h-4 w-4" /> Save Draft
               </Button>
               <Button className="w-full" onClick={() => void finalize()} disabled={busy}>
@@ -753,7 +757,9 @@ export function InvoiceEditor({
             <Card>
               <CardBody className="text-sm text-muted-foreground">
                 Cancelled on {invoice.cancelled_at.slice(0, 10)}.
-                {invoice.cancel_reason && <div className="mt-1">Reason: {invoice.cancel_reason}</div>}
+                {invoice.cancel_reason && (
+                  <div className="mt-1">Reason: {invoice.cancel_reason}</div>
+                )}
               </CardBody>
             </Card>
           )}
@@ -924,7 +930,11 @@ function LineRow({
           />
         </Field>
         <Field label="Unit" className="col-span-3">
-          <UnitSelect value={line.unit} onChange={(unit) => onChange({ unit })} disabled={readOnly} />
+          <UnitSelect
+            value={line.unit}
+            onChange={(unit) => onChange({ unit })}
+            disabled={readOnly}
+          />
         </Field>
 
         <Field label="Description" className="col-span-12">

@@ -12,15 +12,27 @@ export const DATE_REGEXES = [
 ];
 
 const MONTHS: Record<string, number> = {
-  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
-  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
 };
 
 export function parseDateFrom(text: string): string {
   for (const re of DATE_REGEXES) {
     const m = text.match(re);
     if (!m) continue;
-    let y = 0, mo = 0, d = 0;
+    let y = 0,
+      mo = 0,
+      d = 0;
     if (/^\d/.test(m[2])) {
       // Numeric month -> DD-MM-YYYY (India standard)
       d = Number(m[1]);
@@ -39,7 +51,9 @@ export function parseDateFrom(text: string): string {
 }
 
 export function parseInvoiceNumber(text: string): string {
-  const m = text.match(/(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number|num)\s*[:-]?\s*([A-Za-z0-9/-]{3,25})/i);
+  const m = text.match(
+    /(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number|num)\s*[:-]?\s*([A-Za-z0-9/-]{3,25})/i,
+  );
   return m ? m[1].trim() : '';
 }
 
@@ -112,9 +126,7 @@ export function parseTaxBreakdown(text: string): TaxBreakdown {
     cess: [
       /\bcess[^0-9-]{0,15}(?:@?\s*\d+(?:\.\d+)?%?)?[^0-9-]{0,10}(?:rs\.?|inr|₹)?\s*([\d,]+\.?\d*)/i,
     ],
-    roundOff: [
-      /(?:round\s*(?:off|ing))[^0-9-]{0,10}(?:rs\.?|inr|₹)?\s*(-?[\d,]+\.?\d*)/i,
-    ],
+    roundOff: [/(?:round\s*(?:off|ing))[^0-9-]{0,10}(?:rs\.?|inr|₹)?\s*(-?[\d,]+\.?\d*)/i],
   };
 
   for (const [key, list] of Object.entries(patterns) as [keyof TaxBreakdown, RegExp[]][]) {
@@ -144,10 +156,14 @@ export interface OcrLineItem {
 const LINE_ITEM_HSN_RE = /\b(\d{4,8})\b/;
 const LINE_ITEM_NUM_RE = /\b(\d+(?:\.\d+)?)\b/g;
 const LINE_ITEM_PCT_RE = /(\d+(?:\.\d+)?)\s*%/;
-const NON_ITEM_ANCHORS = /^(?:sub\s?total|subtotal|grand\s+total|total|net\s+(?:amount|payable)|amount\s+payable|cgst|sgst|utgst|igst|cess|round|balance|discount|freight|shipping|packing|handling|tds|tcs|advance|received|paid|dues?|hsn|desc|description|item\s*name|qty|rate|amount|s\.?\s*no|sno|invoice\s*no|date|bill\s*to)\b/i;
+const NON_ITEM_ANCHORS =
+  /^(?:sub\s?total|subtotal|grand\s+total|total|net\s+(?:amount|payable)|amount\s+payable|cgst|sgst|utgst|igst|cess|round|balance|discount|freight|shipping|packing|handling|tds|tcs|advance|received|paid|dues?|hsn|desc|description|item\s*name|qty|rate|amount|s\.?\s*no|sno|invoice\s*no|date|bill\s*to)\b/i;
 
 export function parseLineItems(rawText: string): OcrLineItem[] {
-  const lines = rawText.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = rawText
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const items: OcrLineItem[] = [];
 
   for (const line of lines) {
@@ -155,7 +171,9 @@ export function parseLineItems(rawText: string): OcrLineItem[] {
     if (NON_ITEM_ANCHORS.test(line)) continue;
 
     // Strip leading serial number (e.g. "1. ", "01) ", "Sl 1 ")
-    const cleanLine = line.replace(/^(?:sl\.?\s*no\.?|sno\.?|item)?\s*\d+\s*[.)\-:]\s*/i, '').trim();
+    const cleanLine = line
+      .replace(/^(?:sl\.?\s*no\.?|sno\.?|item)?\s*\d+\s*[.)\-:]\s*/i, '')
+      .trim();
 
     const nums = [...cleanLine.matchAll(LINE_ITEM_NUM_RE)].map((m) => ({
       value: Number(m[1]),

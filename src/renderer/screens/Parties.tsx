@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Plus, Users, Search, Pencil, Archive, Upload, Download, FileSpreadsheet } from 'lucide-react';
+import {
+  Plus,
+  Users,
+  Search,
+  Pencil,
+  Archive,
+  Upload,
+  Download,
+  FileSpreadsheet,
+} from 'lucide-react';
 import type {
   PartyDto,
   PartyListRequest,
@@ -60,7 +69,11 @@ function partyCell(p: PartyDto, key: string, onEdit: () => void, onArchive: () =
     case 'balance':
       return <span className="text-xs tabular-nums">{p.balance_summary || '—'}</span>;
     case 'status':
-      return p.is_active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Archived</Badge>;
+      return p.is_active ? (
+        <Badge tone="success">Active</Badge>
+      ) : (
+        <Badge tone="neutral">Archived</Badge>
+      );
     case 'actions':
       return (
         <div className="flex items-center justify-end gap-1">
@@ -86,14 +99,17 @@ export function Parties() {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<PartyDto | null>(null);
-  const [importResult, setImportResult] = useState<{ preview: ImportPreviewDto; importAs: ImportAsDto } | null>(null);
+  const [importResult, setImportResult] = useState<{
+    preview: ImportPreviewDto;
+    importAs: ImportAsDto;
+  } | null>(null);
   const columns = useColumnPrefs('parties', PARTY_COLUMNS);
 
   // Reloads on every filter or search change; only the latest response is shown.
   const list = useAsyncData(
     () => {
       const req: PartyListRequest = {
-        role: role === 'ALL' ? 'ALL' : (role),
+        role: role === 'ALL' ? 'ALL' : role,
         includeArchived: showArchived,
         search: query.trim() || undefined,
       };
@@ -133,7 +149,9 @@ export function Parties() {
 
   const startImport = async (importAs: ImportAsDto) => {
     try {
-      const preview = await unwrap<ImportPreviewDto>(window.api.parties.importPreview({ importAs }));
+      const preview = await unwrap<ImportPreviewDto>(
+        window.api.parties.importPreview({ importAs }),
+      );
       if (preview.header_errors.length) {
         toast.error(preview.header_errors[0]);
         return;
@@ -163,7 +181,11 @@ export function Parties() {
       />
 
       <div className="mb-4 flex items-center gap-3">
-        <Select className="w-40" value={role} onChange={(e) => setRole(e.target.value as RoleFilter)}>
+        <Select
+          className="w-40"
+          value={role}
+          onChange={(e) => setRole(e.target.value as RoleFilter)}
+        >
           <option value="ALL">All</option>
           <option value="CUSTOMER">Customers</option>
           <option value="VENDOR">Vendors</option>
@@ -219,8 +241,16 @@ export function Parties() {
                   onDoubleClick={() => setEditing(p)}
                 >
                   {columns.visible.map((c) => (
-                    <td key={c.key} className={`px-4 py-3 ${c.key === 'actions' ? 'text-right' : ''}`}>
-                      {partyCell(p, c.key, () => setEditing(p), () => void archive(p))}
+                    <td
+                      key={c.key}
+                      className={`px-4 py-3 ${c.key === 'actions' ? 'text-right' : ''}`}
+                    >
+                      {partyCell(
+                        p,
+                        c.key,
+                        () => setEditing(p),
+                        () => void archive(p),
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -379,7 +409,9 @@ function ImportPreviewModal({
     >
       <div className="mb-3 flex gap-3 text-sm">
         <Badge tone="success">{preview.valid_count} valid</Badge>
-        {preview.duplicate_count > 0 && <Badge tone="warning">{preview.duplicate_count} duplicate</Badge>}
+        {preview.duplicate_count > 0 && (
+          <Badge tone="warning">{preview.duplicate_count} duplicate</Badge>
+        )}
         {preview.error_count > 0 && <Badge tone="danger">{preview.error_count} with errors</Badge>}
       </div>
       <p className="mb-3 text-xs text-muted-foreground">

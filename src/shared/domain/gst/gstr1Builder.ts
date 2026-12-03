@@ -232,8 +232,14 @@ export function buildGstr1(
   const active = inPeriod.filter((i) => i.status === 'FINALIZED');
   const cancelled = inPeriod.filter((i) => i.status === 'CANCELLED');
   for (const i of all) {
-    if (returnPeriodOf(i.invoice_date) === opts.fp && !isOutwardKind(i.kind) && i.kind !== 'PURCHASE') {
-      blocked.push(`Invoice "${i.invoice_number ?? 'draft'}" has kind ${i.kind}, which GSTR-1 export does not support.`);
+    if (
+      returnPeriodOf(i.invoice_date) === opts.fp &&
+      !isOutwardKind(i.kind) &&
+      i.kind !== 'PURCHASE'
+    ) {
+      blocked.push(
+        `Invoice "${i.invoice_number ?? 'draft'}" has kind ${i.kind}, which GSTR-1 export does not support.`,
+      );
     }
   }
 
@@ -298,12 +304,17 @@ export function buildGstr1(
     const sply = pos === filerState ? 'INTRA' : 'INTER';
     const igstTotal = money(t.total_igst);
     const intraTax = money(t.total_cgst).plus(money(t.total_sgst));
-    if ((sply === 'INTRA' && igstTotal.greaterThan(0)) || (sply === 'INTER' && intraTax.greaterThan(0))) {
+    if (
+      (sply === 'INTRA' && igstTotal.greaterThan(0)) ||
+      (sply === 'INTER' && intraTax.greaterThan(0))
+    ) {
       blocked.push(`Invoice "${num}": tax type does not match place of supply ${pos}.`);
       continue;
     }
     if (!registered && sply === 'INTER' && money(t.grand_total).greaterThan(B2CL_THRESHOLD)) {
-      blocked.push(`Invoice "${num}": inter-state sale to an unregistered buyer above Rs 2,50,000 needs B2CL, which is not supported.`);
+      blocked.push(
+        `Invoice "${num}": inter-state sale to an unregistered buyer above Rs 2,50,000 needs B2CL, which is not supported.`,
+      );
       continue;
     }
 

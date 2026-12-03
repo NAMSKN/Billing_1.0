@@ -15,11 +15,7 @@ import {
 import { connectMemory } from '../db/connection';
 import { buildApplicationFromDb, type Application } from './composition';
 import { zeroBalance, type PartyInput } from './partyService';
-import {
-  OrderServiceError,
-  OrderTransitionError,
-  OrderConfirmError,
-} from './orderService';
+import { OrderServiceError, OrderTransitionError, OrderConfirmError } from './orderService';
 
 /**
  * Order lifecycle tests: confirm computes totals through the shared engine and

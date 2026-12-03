@@ -190,9 +190,9 @@ describe('publicErrorMessage', () => {
     expect(publicErrorMessage(new DomainError('Party is archived'))).toBe('Party is archived');
   });
   it('hides JavaScript runtime errors', () => {
-    expect(publicErrorMessage(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(
-      GENERIC_ERROR_MESSAGE,
-    );
+    expect(
+      publicErrorMessage(new TypeError("Cannot read properties of undefined (reading 'x')")),
+    ).toBe(GENERIC_ERROR_MESSAGE);
     expect(publicErrorMessage(new RangeError('Invalid time value'))).toBe(GENERIC_ERROR_MESSAGE);
   });
   it('hides SQLite and Node system errors', () => {

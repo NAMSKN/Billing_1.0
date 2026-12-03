@@ -64,31 +64,31 @@ Run against the packaged app (`dist/InvoiceGenerator/`, Task 60):
 Legend: A = asserted by the automated E2E test; P = existing PDF suite; M = manual
 print inspection.
 
-| # | PDF_LAYOUT §45 criterion | How verified |
-|---|---|---|
-| 1 | Looks like a professional business invoice | M |
-| 2 | Preserves required billing/GST information | A (golden values), P |
-| 3 | Mould/job/operation/specification readable | P (renderer), M |
-| 4 | Invoice number and date immediately discoverable | A (number in text), M |
-| 5 | Customer/consignee information clear | A (customer in text), M |
-| 6 | Applicable GST presentation clear (CGST/SGST) | A, P |
-| 7 | Grand Total highly visible | A (value present), M |
-| 8 | Amount in words readable | P (`test_grand_total_words_present`) |
-| 9 | Bank/payment information clearly separated | M |
-| 10 | Payment status does not overpower Grand Total | M |
-| 11 | Signature and declaration complete | M |
-| 12 | Optional fields do not create awkward empty blocks | P (optional-field collapse) |
-| 13 | Long descriptions never clip | P (`test_pdf_long_content`) |
-| 14 | Multi-page invoices remain readable | P (multi-page flow) |
-| 15 | Continuation pages repeat line-item headings | P |
-| 16 | Footer page numbering correct | P / M |
-| 17 | Black-and-white printing remains usable | M (grayscale print) |
-| 18 | Special characters render correctly | P (special-characters case) |
-| 19 | Missing optional assets do not break the document | P (missing logo/signature/QR) |
-| 20 | Renderer never queries the database | Architecture + PdfService tests |
-| 21 | Renderer does not recalculate billing values | A (reprint identical), D-031 |
-| 22 | Regression fixtures reproduce aggregates exactly | A (043), P (043 + 089) |
-| 23 | Suitable for normal Windows A4 printing | A (A4 size), M (physical print) |
+| #   | PDF_LAYOUT §45 criterion                           | How verified                         |
+| --- | -------------------------------------------------- | ------------------------------------ |
+| 1   | Looks like a professional business invoice         | M                                    |
+| 2   | Preserves required billing/GST information         | A (golden values), P                 |
+| 3   | Mould/job/operation/specification readable         | P (renderer), M                      |
+| 4   | Invoice number and date immediately discoverable   | A (number in text), M                |
+| 5   | Customer/consignee information clear               | A (customer in text), M              |
+| 6   | Applicable GST presentation clear (CGST/SGST)      | A, P                                 |
+| 7   | Grand Total highly visible                         | A (value present), M                 |
+| 8   | Amount in words readable                           | P (`test_grand_total_words_present`) |
+| 9   | Bank/payment information clearly separated         | M                                    |
+| 10  | Payment status does not overpower Grand Total      | M                                    |
+| 11  | Signature and declaration complete                 | M                                    |
+| 12  | Optional fields do not create awkward empty blocks | P (optional-field collapse)          |
+| 13  | Long descriptions never clip                       | P (`test_pdf_long_content`)          |
+| 14  | Multi-page invoices remain readable                | P (multi-page flow)                  |
+| 15  | Continuation pages repeat line-item headings       | P                                    |
+| 16  | Footer page numbering correct                      | P / M                                |
+| 17  | Black-and-white printing remains usable            | M (grayscale print)                  |
+| 18  | Special characters render correctly                | P (special-characters case)          |
+| 19  | Missing optional assets do not break the document  | P (missing logo/signature/QR)        |
+| 20  | Renderer never queries the database                | Architecture + PdfService tests      |
+| 21  | Renderer does not recalculate billing values       | A (reprint identical), D-031         |
+| 22  | Regression fixtures reproduce aggregates exactly   | A (043), P (043 + 089)               |
+| 23  | Suitable for normal Windows A4 printing            | A (A4 size), M (physical print)      |
 
 ## Manual print result
 

@@ -502,24 +502,24 @@ An invoice must contain one or more line items before finalization.
 
 Each line item supports:
 
-| Field | Required |
-|---|---|
-| Sequence | Automatic |
-| Job / Mould reference | Optional |
-| Component / Part | Optional |
-| Operation / Process | Optional |
-| Service type | Optional |
-| Description | Required for finalization |
-| Specification | Optional |
-| HSN/SAC | Required for taxable line |
-| Quantity | Required for normal billable line |
-| Unit | Required |
-| Rate | Required |
-| Discount % | Optional |
-| Tax rate | Required according to tax treatment |
-| Taxable amount | Calculated |
-| Tax | Calculated |
-| Amount | Calculated |
+| Field                 | Required                            |
+| --------------------- | ----------------------------------- |
+| Sequence              | Automatic                           |
+| Job / Mould reference | Optional                            |
+| Component / Part      | Optional                            |
+| Operation / Process   | Optional                            |
+| Service type          | Optional                            |
+| Description           | Required for finalization           |
+| Specification         | Optional                            |
+| HSN/SAC               | Required for taxable line           |
+| Quantity              | Required for normal billable line   |
+| Unit                  | Required                            |
+| Rate                  | Required                            |
+| Discount %            | Optional                            |
+| Tax rate              | Required according to tax treatment |
+| Taxable amount        | Calculated                          |
+| Tax                   | Calculated                          |
+| Amount                | Calculated                          |
 
 The description remains flexible even when structured technical fields are populated.
 

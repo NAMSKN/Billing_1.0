@@ -39,7 +39,10 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       // Event handlers commonly pass async functions to React props.
-      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
       // Off: many functions are `async` to satisfy a Promise-returning contract
       // (every IPC handler, the Excel import/export services) so that thrown
       // errors and return values travel the same rejected/resolved path.

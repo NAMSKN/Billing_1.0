@@ -41,17 +41,15 @@ async function sha256File(path: string): Promise<string> {
 }
 
 function readSchemaVersion(db: Database.Database): number {
-  const row = db
-    .prepare('SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations')
-    .get() as { v: number };
+  const row = db.prepare('SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations').get() as {
+    v: number;
+  };
   return row.v;
 }
 
 function readNumberingScopes(db: Database.Database): TrustedScope[] {
   return db
-    .prepare(
-      'SELECT company_id, financial_year, prefix, high_water_mark FROM invoice_sequences',
-    )
+    .prepare('SELECT company_id, financial_year, prefix, high_water_mark FROM invoice_sequences')
     .all() as TrustedScope[];
 }
 
@@ -101,7 +99,8 @@ export class BackupService {
     const dbPath = join(backupDir, manifest.databaseFile);
     if (!existsSync(dbPath)) throw new Error('backup database file is missing');
     const actual = await sha256File(dbPath);
-    if (actual !== manifest.sha256) throw new Error('backup integrity check failed (hash mismatch)');
+    if (actual !== manifest.sha256)
+      throw new Error('backup integrity check failed (hash mismatch)');
     return manifest;
   }
 
@@ -159,7 +158,11 @@ export class BackupService {
     if (!existsSync(this.backupsDir)) return [];
     const entries = await readdir(this.backupsDir, { withFileTypes: true });
     return entries
-      .filter((e) => e.isDirectory() && (basename(e.name).startsWith('backup-') || basename(e.name).startsWith('daily-')))
+      .filter(
+        (e) =>
+          e.isDirectory() &&
+          (basename(e.name).startsWith('backup-') || basename(e.name).startsWith('daily-')),
+      )
       .map((e) => join(this.backupsDir, e.name))
       .sort()
       .reverse();

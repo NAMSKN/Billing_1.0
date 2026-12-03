@@ -160,7 +160,7 @@ export class ManufacturingService {
         unit: entry.unit,
         quantity: String(entry.qty),
         productionDate: entry.date,
-        costRupees: (entry.cost).toFixed(2),
+        costRupees: entry.cost.toFixed(2),
         note: entry.note,
         materials: entry.materials,
         createdAt: entry.createdAt,

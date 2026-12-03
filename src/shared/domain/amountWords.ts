@@ -38,18 +38,7 @@ const ONES = [
   'Nineteen',
 ];
 
-const TENS = [
-  '',
-  '',
-  'Twenty',
-  'Thirty',
-  'Forty',
-  'Fifty',
-  'Sixty',
-  'Seventy',
-  'Eighty',
-  'Ninety',
-];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
 /** Convert 0..99 to words. */
 function twoDigits(n: number): string {

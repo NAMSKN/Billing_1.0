@@ -39,9 +39,9 @@ describe('NumberingService', () => {
     const repo = new MemSequenceRepo();
     const gate: ReconciliationGate = { isReconciliationPending: () => true };
     const svc = new NumberingService(repo, gate);
-    expect(() =>
-      svc.allocate(COMPANY, new Date(2026, 5, 1), DEFAULT_NUMBERING_CONFIG),
-    ).toThrow(ReconciliationPendingError);
+    expect(() => svc.allocate(COMPANY, new Date(2026, 5, 1), DEFAULT_NUMBERING_CONFIG)).toThrow(
+      ReconciliationPendingError,
+    );
   });
 
   it('reconcileScope advances monotonically past the trusted high-water', () => {

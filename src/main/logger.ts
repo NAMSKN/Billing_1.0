@@ -28,7 +28,8 @@ const MAX_DETAIL = 4000;
 /** Error message and stack, or a short string for other values. */
 export function describe(detail: unknown): string {
   if (detail === undefined) return '';
-  if (detail instanceof Error) return (detail.stack || `${detail.name}: ${detail.message}`).slice(0, MAX_DETAIL);
+  if (detail instanceof Error)
+    return (detail.stack || `${detail.name}: ${detail.message}`).slice(0, MAX_DETAIL);
   if (typeof detail === 'string') return detail.slice(0, MAX_DETAIL);
   if (typeof detail === 'number' || typeof detail === 'boolean' || typeof detail === 'bigint') {
     return String(detail);

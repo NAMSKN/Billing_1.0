@@ -169,8 +169,7 @@ export class SqliteChallanRepository implements ChallanRepository {
   get(id: string): Challan | null {
     const canonical = toCanonicalUuid(id);
     const row = this.db.prepare('SELECT * FROM challans WHERE id = ?').get(canonical) as
-      | ChallanRow
-      | undefined;
+      ChallanRow | undefined;
     if (!row) return null;
     const items = this.db
       .prepare('SELECT * FROM challan_items WHERE challan_id = ? ORDER BY sequence')

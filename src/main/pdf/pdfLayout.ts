@@ -231,12 +231,7 @@ export const TALLY = {
 
 /** Stroke a straight line in Tally ink at the standard border weight. */
 export function tallyLine(doc: Doc, x1: number, y1: number, x2: number, y2: number): void {
-  doc
-    .moveTo(x1, y1)
-    .lineTo(x2, y2)
-    .lineWidth(TALLY.borderW)
-    .strokeColor(TALLY.border)
-    .stroke();
+  doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(TALLY.borderW).strokeColor(TALLY.border).stroke();
 }
 
 /** Stroke a rectangle (cell / box) in Tally ink at the standard border weight. */

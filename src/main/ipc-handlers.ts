@@ -21,12 +21,7 @@ import { PdfService } from './pdf/pdfService';
 import { BackupService, type TrustedScope } from './backup/backupService';
 import { InvoiceCopyType, InvoiceStatus, PaymentStatus } from '@shared/domain/enums';
 import { OrderStatus, OrderType } from '@shared/domain/order';
-import {
-  MAX_PAGE_SIZE,
-  MAX_SEARCH_LENGTH,
-  toPageFilter,
-  type PageFilter,
-} from '@shared/listPage';
+import { MAX_PAGE_SIZE, MAX_SEARCH_LENGTH, toPageFilter, type PageFilter } from '@shared/listPage';
 import { blockingIssues, warningIssues } from '@shared/domain/validation';
 import type { CalcPreviewRequest, CompanyDto, CustomerDto, InvoiceDto } from '@shared/dto';
 import { buildApplication, type Application } from './app/composition';
@@ -46,19 +41,12 @@ import { ChallanFinalizationError } from './app/challanService';
 import { challanFromDto, challanToDto } from './app/challanDtoMappers';
 import type { ChallanDto } from '@shared/challanDto';
 import { ChallanPdfService } from './pdf/challanPdfService';
-import {
-  OrderServiceError,
-  OrderTransitionError,
-  OrderConfirmError,
-} from './app/orderService';
+import { OrderServiceError, OrderTransitionError, OrderConfirmError } from './app/orderService';
 import { orderFromDto, orderToDto } from './app/orderDtoMappers';
 import type { OrderDto } from '@shared/orderDto';
 import { OrderPdfService } from './pdf/orderPdfService';
 import { paymentToDto } from './app/paymentDtoMappers';
-import type {
-  AllocationInputDto,
-  PaymentDraftInputDto,
-} from '@shared/paymentDto';
+import type { AllocationInputDto, PaymentDraftInputDto } from '@shared/paymentDto';
 import {
   PaymentServiceError,
   PaymentTransitionError,
@@ -272,11 +260,14 @@ export function registerIpcHandlers(
     const p = v.record(payload);
     const invoiceDate = v.dateText(p.invoiceDate, 'Invoice date');
     const dueDate = v.optionalDateText(p.dueDate, 'Due date');
-    const result = invoiceService.checkFinalizationReadiness(invoiceFromDto(invoiceDto(p.invoice)), {
-      invoiceDate: new Date(invoiceDate),
-      dueDate: dueDate ? new Date(dueDate) : null,
-      today: new Date(),
-    });
+    const result = invoiceService.checkFinalizationReadiness(
+      invoiceFromDto(invoiceDto(p.invoice)),
+      {
+        invoiceDate: new Date(invoiceDate),
+        dueDate: dueDate ? new Date(dueDate) : null,
+        today: new Date(),
+      },
+    );
     return {
       blocking: toIssues(blockingIssues(result)),
       warnings: toIssues(warningIssues(result)),
@@ -504,9 +495,7 @@ export function registerIpcHandlers(
     return o ? orderToDto(o) : null;
   });
 
-  handle(IpcChannel.OrderListSummaries, async () =>
-    orderService.listSummaries().map(orderToDto),
-  );
+  handle(IpcChannel.OrderListSummaries, async () => orderService.listSummaries().map(orderToDto));
 
   handle(IpcChannel.OrderListPage, async (payload) => {
     const filter = pageFilter(payload, ORDER_STATUSES);
@@ -520,7 +509,10 @@ export function registerIpcHandlers(
     const orderId = v.id(p.id, 'Order id');
     const orderDate = v.dateText(p.orderDate, 'Order date');
     try {
-      const o = orderService.confirm(orderId, { orderDate: new Date(orderDate), today: new Date() });
+      const o = orderService.confirm(orderId, {
+        orderDate: new Date(orderDate),
+        today: new Date(),
+      });
       return orderToDto(o);
     } catch (err) {
       if (err instanceof OrderConfirmError && err.issues?.length) {
@@ -783,9 +775,7 @@ export function registerIpcHandlers(
 
     // Capture the CURRENT (trusted) numbering high-water before restore (D-029).
     const trusted = application.db
-      .prepare(
-        'SELECT company_id, financial_year, prefix, high_water_mark FROM invoice_sequences',
-      )
+      .prepare('SELECT company_id, financial_year, prefix, high_water_mark FROM invoice_sequences')
       .all() as TrustedScope[];
 
     // Close the live connection, then restore over it.
@@ -855,7 +845,9 @@ export function registerIpcHandlers(
     return partyService.archive(v.id(id, 'Party id'));
   });
 
-  handle(IpcChannel.PartyGroupList, async () => partyGroupService.listGroups(false).map(groupToDto));
+  handle(IpcChannel.PartyGroupList, async () =>
+    partyGroupService.listGroups(false).map(groupToDto),
+  );
 
   handle(IpcChannel.PartyGroupCreate, async (name) =>
     groupToDto(partyGroupService.createGroup(v.requiredText(name, 'Group name', 200))),
@@ -941,7 +933,7 @@ export function registerIpcHandlers(
       search: v.optionalText(raw.search, 'Search', 200),
     };
     const query = {
-      itemType: p.itemType === 'ALL' ? null : (p.itemType),
+      itemType: p.itemType === 'ALL' ? null : p.itemType,
       includeArchived: p.includeArchived,
       groupId: p.groupId ?? null,
     };
@@ -956,7 +948,10 @@ export function registerIpcHandlers(
     const product = productService.get(v.id(id, 'Product id'));
     if (!product) return null;
     const names = groupNameMap();
-    return productToDto(product, product.product_group_id ? names.get(product.product_group_id) : undefined);
+    return productToDto(
+      product,
+      product.product_group_id ? names.get(product.product_group_id) : undefined,
+    );
   });
 
   handle(IpcChannel.ProductSave, async (payload) => {
@@ -976,7 +971,8 @@ export function registerIpcHandlers(
           err.errors.map((message) => ({ field: '', message, severity: 'blocking' as const })),
         );
       }
-      if (err instanceof DuplicateProductError) throw new IpcThrown('PRODUCT_DUPLICATE', err.message);
+      if (err instanceof DuplicateProductError)
+        throw new IpcThrown('PRODUCT_DUPLICATE', err.message);
       throw err;
     }
   });
@@ -1140,7 +1136,7 @@ export function registerIpcHandlers(
       const info =
         m.reason === 'OPENING'
           ? 'Opening Stock.'
-          : m.remarks || (m.reason.charAt(0) + m.reason.slice(1).toLowerCase());
+          : m.remarks || m.reason.charAt(0) + m.reason.slice(1).toLowerCase();
       return {
         date: m.created_at.slice(0, 10),
         info,
@@ -1180,14 +1176,26 @@ export function registerIpcHandlers(
     });
     const result = await dialog.showSaveDialog({
       title: 'Export Product Log',
-      defaultPath: join(paths.exportsDir, `product_log_${product.name.replace(/[^a-z0-9]+/gi, '_')}.xlsx`),
+      defaultPath: join(
+        paths.exportsDir,
+        `product_log_${product.name.replace(/[^a-z0-9]+/gi, '_')}.xlsx`,
+      ),
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
     });
     if (result.canceled || !result.filePath) throw new Error('export cancelled');
     const XLSX = await import('xlsx');
     const fsMod = await import('node:fs');
     XLSX.set_fs(fsMod);
-    const header = ['Transaction Date', 'Transaction Info', 'Company Name', 'Doc No.', 'Unit Price', 'Stock In', 'Stock Out', 'UOM'];
+    const header = [
+      'Transaction Date',
+      'Transaction Info',
+      'Company Name',
+      'Doc No.',
+      'Unit Price',
+      'Stock In',
+      'Stock Out',
+      'UOM',
+    ];
     const sheet = XLSX.utils.json_to_sheet(rows, { header });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet, 'Product Log');
@@ -1355,7 +1363,8 @@ export function registerIpcHandlers(
   handle(IpcChannel.AppLockSetAutoLock, async (payload) =>
     lockCall(async () => {
       const minutes = v.optionalRecord(payload).minutes;
-      if (typeof minutes !== 'number') throw new IpcThrown('VALIDATION', 'Choose an auto-lock time');
+      if (typeof minutes !== 'number')
+        throw new IpcThrown('VALIDATION', 'Choose an auto-lock time');
       application.appLockService.setAutoLockMinutes(minutes);
       return true;
     }),
@@ -1405,7 +1414,10 @@ function pageFilter(payload: unknown, statuses: readonly string[]): PageFilter {
   });
 }
 
-function pageMeta(filter: PageFilter, total: number): { total: number; offset: number; limit: number } {
+function pageMeta(
+  filter: PageFilter,
+  total: number,
+): { total: number; offset: number; limit: number } {
   return { total, offset: filter.offset, limit: filter.limit };
 }
 
@@ -1439,7 +1451,11 @@ function allocationInputs(value: unknown): AllocationInputDto[] {
   });
 }
 
-function stockAdjustment(value: unknown): { productId: string; finalQty: MoneyValue; remarks: string } {
+function stockAdjustment(value: unknown): {
+  productId: string;
+  finalQty: MoneyValue;
+  remarks: string;
+} {
   const e = v.record(value, 'Stock entry');
   return {
     productId: v.id(e.product_id, 'Product id'),
@@ -1468,7 +1484,9 @@ function fromMillisString(millis: number): string {
   return neg ? `-${s}` : s;
 }
 
-function toIssues(issues: { field: string; message: string; severity: string }[]): ValidationIssue[] {
+function toIssues(
+  issues: { field: string; message: string; severity: string }[],
+): ValidationIssue[] {
   return issues.map((i) => ({
     field: i.field,
     message: i.message,
@@ -1513,7 +1531,10 @@ function makeHandle(origin: TrustedOrigin, isLocked: () => boolean, log: Logger)
         return { ok: false, error: { code: 'FORBIDDEN_SENDER', message: 'request rejected' } };
       }
       if (!isChannelAllowed(channel, isLocked())) {
-        return { ok: false, error: { code: 'APP_LOCKED', message: 'The app is locked. Enter your PIN.' } };
+        return {
+          ok: false,
+          error: { code: 'APP_LOCKED', message: 'The app is locked. Enter your PIN.' },
+        };
       }
       return runHandler(channel, fn, payload, log);
     });

@@ -147,7 +147,11 @@ function isIsoDate(value: string): boolean {
   const m = ISO_DATE.exec(value);
   if (!m) return false;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+  return (
+    d.getUTCFullYear() === Number(m[1]) &&
+    d.getUTCMonth() === Number(m[2]) - 1 &&
+    d.getUTCDate() === Number(m[3])
+  );
 }
 
 /**
@@ -227,7 +231,8 @@ export function validateForFinalization(
 
   // 2. Customer
   if (!args.customer.name.trim()) out.block('customer.name', 'customer name is required');
-  if (!args.customer.bill_to.line.trim()) out.block('customer.bill_to', 'billing address is required');
+  if (!args.customer.bill_to.line.trim())
+    out.block('customer.bill_to', 'billing address is required');
   if (!args.customer.bill_to.state_code.trim())
     out.block('customer.bill_to.state_code', 'billing state is required');
   checkCustomerFormats(args.customer, out);

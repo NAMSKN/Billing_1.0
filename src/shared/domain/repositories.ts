@@ -1,11 +1,4 @@
-import type {
-  Asset,
-  Company,
-  Customer,
-  Invoice,
-  SequenceState,
-  TaxRateConfig,
-} from './models';
+import type { Asset, Company, Customer, Invoice, SequenceState, TaxRateConfig } from './models';
 import type { Challan } from './challan';
 import type { Order } from './order';
 import type { Payment, PaymentAllocation } from './payment';

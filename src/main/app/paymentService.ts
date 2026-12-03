@@ -497,9 +497,15 @@ export class PaymentService {
       const party = this.parties.get(draft.party_id);
       if (party === null) {
         issues.push('The selected party no longer exists.');
-      } else if (draft.direction === VoucherDirection.RECEIPT && !isCustomerType(party.company_type)) {
+      } else if (
+        draft.direction === VoucherDirection.RECEIPT &&
+        !isCustomerType(party.company_type)
+      ) {
         issues.push('A receipt requires a customer party.');
-      } else if (draft.direction === VoucherDirection.PAYMENT && !isVendorType(party.company_type)) {
+      } else if (
+        draft.direction === VoucherDirection.PAYMENT &&
+        !isVendorType(party.company_type)
+      ) {
         issues.push('A payment requires a vendor party.');
       }
     }

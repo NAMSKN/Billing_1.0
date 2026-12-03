@@ -95,7 +95,13 @@ export function outstandingEntries(
 }
 
 export interface CostCentreSources {
-  bills: Array<{ costCentreId: string | null; taxable: number; tax: number; total: number; date: string }>;
+  bills: Array<{
+    costCentreId: string | null;
+    taxable: number;
+    tax: number;
+    total: number;
+    date: string;
+  }>;
   purchases: Array<{ costCentreId: string | null; taxable: number; date: string }>;
 }
 
@@ -108,7 +114,11 @@ export function costCentreSources(invoices: readonly ReportInvoice[]): CostCentr
     const t = inv.totals!;
     const tag = inv.cost_centre_id ?? null;
     if (isPurchase(inv)) {
-      purchases.push({ costCentreId: tag, taxable: m(t.total_taxable).toNumber(), date: inv.invoice_date });
+      purchases.push({
+        costCentreId: tag,
+        taxable: m(t.total_taxable).toNumber(),
+        date: inv.invoice_date,
+      });
     } else {
       bills.push({
         costCentreId: tag,

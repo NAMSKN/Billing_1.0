@@ -170,8 +170,7 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
   get(id: string): Invoice | null {
     const canonical = toCanonicalUuid(id);
     const row = this.db.prepare('SELECT * FROM invoices WHERE id = ?').get(canonical) as
-      | InvoiceRow
-      | undefined;
+      InvoiceRow | undefined;
     if (!row) return null;
     const items = this.db
       .prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sequence')
@@ -325,7 +324,9 @@ export class SqliteInvoiceRepository implements InvoiceRepository {
       });
 
     // Replace line rows wholesale.
-    this.db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(toCanonicalUuid(invoice.id));
+    this.db
+      .prepare('DELETE FROM invoice_items WHERE invoice_id = ?')
+      .run(toCanonicalUuid(invoice.id));
     const insertItem = this.db.prepare(
       `INSERT INTO invoice_items (
          id, invoice_id, sequence, item_type, product_id, job_or_mould_reference,

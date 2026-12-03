@@ -34,7 +34,10 @@ export function ColumnChooser({ prefs }: { prefs: ColumnPrefs }) {
             </div>
             <ul className="max-h-80 overflow-y-auto">
               {prefs.all.map((col, i) => (
-                <li key={col.key} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/50">
+                <li
+                  key={col.key}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/50"
+                >
                   <div className="flex flex-col">
                     <button
                       disabled={col.locked || i === 0}

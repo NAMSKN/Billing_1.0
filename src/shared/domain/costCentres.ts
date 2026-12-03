@@ -82,7 +82,12 @@ export function parseCostCentreInput(
   if (name.length > COST_CENTRE_NAME_MAX) {
     return { ok: false, error: `Name must be at most ${COST_CENTRE_NAME_MAX} characters.` };
   }
-  const code = rawCode || name.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
+  const code =
+    rawCode ||
+    name
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 4)
+      .toUpperCase();
   if (code.length > COST_CENTRE_CODE_MAX) {
     return { ok: false, error: `Code must be at most ${COST_CENTRE_CODE_MAX} characters.` };
   }

@@ -4,11 +4,7 @@ import { Money } from '@shared/domain/money';
 import { CessType, DiscountType, ItemType, StockType } from '@shared/domain/product';
 import { connectMemory } from '../db/connection';
 import { buildApplicationFromDb, type Application } from './composition';
-import {
-  ProductValidationError,
-  DuplicateProductError,
-  type ProductInput,
-} from './productService';
+import { ProductValidationError, DuplicateProductError, type ProductInput } from './productService';
 import { ProductGroupServiceError } from './productGroupService';
 
 let db: Database.Database;
@@ -93,7 +89,9 @@ describe('ProductService create/update', () => {
 describe('filters and sellable', () => {
   it('sellableProducts excludes archived and non-sellable', () => {
     app.productService.createProduct(input({ barcode_no: 'A', name: 'Sellable' }));
-    app.productService.createProduct(input({ barcode_no: 'B', name: 'Hidden', is_sellable: false }));
+    app.productService.createProduct(
+      input({ barcode_no: 'B', name: 'Hidden', is_sellable: false }),
+    );
     const archived = app.productService.createProduct(input({ barcode_no: 'C', name: 'Archived' }));
     app.productService.archive(archived.id);
 
@@ -111,7 +109,9 @@ describe('filters and sellable', () => {
 describe('ProductGroupService', () => {
   it('creates, prevents duplicate active names, ensureGroup reuses, archives', () => {
     const g = app.productGroupService.createGroup('Fasteners');
-    expect(() => app.productGroupService.createGroup('Fasteners')).toThrow(ProductGroupServiceError);
+    expect(() => app.productGroupService.createGroup('Fasteners')).toThrow(
+      ProductGroupServiceError,
+    );
     expect(app.productGroupService.ensureGroup('Fasteners').id).toBe(g.id);
     expect(app.productGroupService.ensureGroup('New Group').name).toBe('New Group');
     app.productGroupService.archiveGroup(g.id);

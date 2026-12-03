@@ -25,11 +25,11 @@ The **Invoice Generator** is the central feature of the Billing desktop applicat
 
 This folder contains all domain specifications, business rules, visual layout designs, and acceptance criteria specifically for the **Invoice Generator** feature:
 
-| Document | Description | Key Focus Areas |
-|---|---|---|
-| [**`INVOICE_RULES.md`**](./INVOICE_RULES.md) | Canonical Business Rules Baseline | Financial calculations, GST boundary, numbering sequence, status lifecycle (`DRAFT` → `FINALIZED` / `CANCELLED`), immutability, data snapshotting. |
-| [**`PDF_LAYOUT.md`**](./PDF_LAYOUT.md) | Professional Invoice PDF Layout Specification | A4 geometry, typographic scale, header branding, line-item table formatting, tax summary breakdown, notes, terms, bank details, and footer. |
-| [**`ACCEPTANCE_E2E.md`**](./ACCEPTANCE_E2E.md) | End-to-End Acceptance Runbook | Automated headless test suite + manual printed A4 verification checklist mapping directly to `PDF_LAYOUT.md` §45. |
+| Document                                       | Description                                   | Key Focus Areas                                                                                                                                    |
+| ---------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**`INVOICE_RULES.md`**](./INVOICE_RULES.md)   | Canonical Business Rules Baseline             | Financial calculations, GST boundary, numbering sequence, status lifecycle (`DRAFT` → `FINALIZED` / `CANCELLED`), immutability, data snapshotting. |
+| [**`PDF_LAYOUT.md`**](./PDF_LAYOUT.md)         | Professional Invoice PDF Layout Specification | A4 geometry, typographic scale, header branding, line-item table formatting, tax summary breakdown, notes, terms, bank details, and footer.        |
+| [**`ACCEPTANCE_E2E.md`**](./ACCEPTANCE_E2E.md) | End-to-End Acceptance Runbook                 | Automated headless test suite + manual printed A4 verification checklist mapping directly to `PDF_LAYOUT.md` §45.                                  |
 
 ---
 

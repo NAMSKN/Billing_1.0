@@ -140,12 +140,14 @@ export function stripEmpty<T>(value: T): T | undefined {
 }
 
 /** Pre-flight check before exporting GSTR-1 JSON. */
-export function validateGstr1Preflight(invoices: Array<{
-  invoice_number?: string | null;
-  invoice_date?: string;
-  totals?: { grand_total: string } | null;
-  customer?: { gstin?: string | null };
-}>): { blocked: string[]; warnings: string[] } {
+export function validateGstr1Preflight(
+  invoices: Array<{
+    invoice_number?: string | null;
+    invoice_date?: string;
+    totals?: { grand_total: string } | null;
+    customer?: { gstin?: string | null };
+  }>,
+): { blocked: string[]; warnings: string[] } {
   const blocked: string[] = [];
   const warnings: string[] = [];
 

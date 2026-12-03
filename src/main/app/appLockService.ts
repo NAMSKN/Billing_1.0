@@ -201,7 +201,8 @@ export class AppLockService {
 
     const failures = row.failed_attempts + 1;
     const seconds = lockoutSeconds(failures);
-    const until = seconds > 0 ? new Date(this.clock.now().getTime() + seconds * 1000).toISOString() : '';
+    const until =
+      seconds > 0 ? new Date(this.clock.now().getTime() + seconds * 1000).toISOString() : '';
     this.db
       .prepare('UPDATE app_security SET failed_attempts = ?, locked_until = ? WHERE id = 1')
       .run(failures, until);

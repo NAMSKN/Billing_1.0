@@ -76,10 +76,7 @@ export interface BuildOptions {
   clock?: Clock;
 }
 
-export function buildApplication(
-  databaseFile: string,
-  options: BuildOptions = {},
-): Application {
+export function buildApplication(databaseFile: string, options: BuildOptions = {}): Application {
   const db = connect(databaseFile);
   return buildApplicationFromDb(db, options);
 }

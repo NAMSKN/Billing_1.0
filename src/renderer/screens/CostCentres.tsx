@@ -38,7 +38,7 @@ export const CostCentresScreen: React.FC = () => {
       ]);
 
       if (ccRes.ok) {
-        const centres: CostCentre[] = (ccRes.data).map((r) => ({
+        const centres: CostCentre[] = ccRes.data.map((r) => ({
           id: r.id,
           name: r.name,
           code: r.code,
@@ -187,16 +187,14 @@ export const CostCentresScreen: React.FC = () => {
               ) : reportData.rows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-8 text-muted-foreground">
-                    No cost centres created yet. Click "+ New Cost Centre" to track machine or project
-                    profitability.
+                    No cost centres created yet. Click "+ New Cost Centre" to track machine or
+                    project profitability.
                   </td>
                 </tr>
               ) : (
                 reportData.rows.map((row) => (
                   <tr key={row.id} className="hover:bg-muted/40">
-                    <td className="py-3 px-4 font-mono font-bold text-foreground">
-                      {row.code}
-                    </td>
+                    <td className="py-3 px-4 font-mono font-bold text-foreground">{row.code}</td>
                     <td className="py-3 px-4 font-semibold text-foreground">{row.name}</td>
                     <td className="py-3 px-4 text-center text-muted-foreground text-xs">
                       {row.documentCount}
@@ -242,8 +240,12 @@ export const CostCentresScreen: React.FC = () => {
             {reportData.rows.length > 0 && (
               <tfoot className="bg-muted/70 font-bold border-t-2 border-border text-foreground">
                 <tr>
-                  <td className="py-3 px-4" colSpan={2}>TOTALS</td>
-                  <td className="py-3 px-4 text-center text-xs">{reportData.total.documentCount}</td>
+                  <td className="py-3 px-4" colSpan={2}>
+                    TOTALS
+                  </td>
+                  <td className="py-3 px-4 text-center text-xs">
+                    {reportData.total.documentCount}
+                  </td>
                   <td className="py-3 px-4 text-right font-mono text-xs text-emerald-600">
                     {rupees(reportData.total.salesTaxable)}
                   </td>

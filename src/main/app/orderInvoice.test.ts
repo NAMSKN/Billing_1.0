@@ -2,12 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { v4 as uuidv4 } from 'uuid';
 import { Money } from '@shared/domain/money';
 import { PartyType, RegistrationType, emptyPartyAddress } from '@shared/domain/party';
-import {
-  InvoiceKind,
-  InvoiceStatus,
-  LineItemType,
-  TaxTreatment,
-} from '@shared/domain/enums';
+import { InvoiceKind, InvoiceStatus, LineItemType, TaxTreatment } from '@shared/domain/enums';
 import type { Company, Invoice } from '@shared/domain/models';
 import {
   OrderType,

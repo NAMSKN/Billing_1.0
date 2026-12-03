@@ -47,7 +47,12 @@ function companyParty(company: Company): RenderVoucherParty {
 }
 
 function addressParty(name: string, address: Address, gstin: string): RenderVoucherParty {
-  const lines = address.line ? address.line.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const lines = address.line
+    ? address.line
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
   const state = address.state_name
     ? `${address.state_name}${address.state_code ? ` (${address.state_code})` : ''}`
     : '';

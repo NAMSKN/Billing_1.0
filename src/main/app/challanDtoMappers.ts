@@ -1,16 +1,7 @@
 import { Money } from '@shared/domain/money';
 import type { Address, InvoiceTotals, TaxSummaryRow } from '@shared/domain/models';
-import type {
-  Challan,
-  ChallanLine,
-  ChallanParty,
-} from '@shared/domain/challan';
-import type {
-  AddressDto,
-  ChallanDto,
-  ChallanLineDto,
-  ChallanPartyDto,
-} from '@shared/challanDto';
+import type { Challan, ChallanLine, ChallanParty } from '@shared/domain/challan';
+import type { AddressDto, ChallanDto, ChallanLineDto, ChallanPartyDto } from '@shared/challanDto';
 import type { InvoiceTotalsDto, TaxSummaryRowDto } from '@shared/dto';
 
 /**

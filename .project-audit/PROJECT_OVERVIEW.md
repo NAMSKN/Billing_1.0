@@ -15,19 +15,19 @@ The workspace rules and `docs/ARCHITECTURE.md` describe a Python 3.11 + PySide6 
 
 ## Technology stack
 
-| Area | Technology (evidence) |
-|---|---|
-| Shell | Electron ^34 (`package.json`), main `dist-electron/main/index.js` |
-| UI | React ^19, `react-dom` ^19, TypeScript ^5.7 (strict), Tailwind 3.4 + PostCSS, `lucide-react`, Recharts ^3.10 |
-| Build | Vite ^6, `vite-plugin-electron`, `vite-plugin-electron-renderer`, electron-builder ^25 (NSIS x64) |
-| Persistence | `better-sqlite3` ^11 in main process only; migrations in `src/main/db/migrations.ts` |
-| Money | `decimal.js`; DTOs carry money as decimal strings (`src/shared/ipc.ts` header) |
-| PDF | `pdfkit` (+ bundled Noto Sans fonts), `qrcode` |
-| Spreadsheets | `xlsx` from a SheetJS CDN tarball URL |
-| IDs | `uuid` |
-| Tests | Vitest ^3 (node environment), 31 `*.test.ts` files |
-| Lint | ESLint 8 legacy config, `@typescript-eslint`, `react-hooks` |
-| Not present | Router library, state library, data-fetching library, Prettier, jsx-a11y, testing-library, Playwright, Zod/Yup |
+| Area         | Technology (evidence)                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Shell        | Electron ^34 (`package.json`), main `dist-electron/main/index.js`                                              |
+| UI           | React ^19, `react-dom` ^19, TypeScript ^5.7 (strict), Tailwind 3.4 + PostCSS, `lucide-react`, Recharts ^3.10   |
+| Build        | Vite ^6, `vite-plugin-electron`, `vite-plugin-electron-renderer`, electron-builder ^25 (NSIS x64)              |
+| Persistence  | `better-sqlite3` ^11 in main process only; migrations in `src/main/db/migrations.ts`                           |
+| Money        | `decimal.js`; DTOs carry money as decimal strings (`src/shared/ipc.ts` header)                                 |
+| PDF          | `pdfkit` (+ bundled Noto Sans fonts), `qrcode`                                                                 |
+| Spreadsheets | `xlsx` from a SheetJS CDN tarball URL                                                                          |
+| IDs          | `uuid`                                                                                                         |
+| Tests        | Vitest ^3 (node environment), 31 `*.test.ts` files                                                             |
+| Lint         | ESLint 8 legacy config, `@typescript-eslint`, `react-hooks`                                                    |
+| Not present  | Router library, state library, data-fetching library, Prettier, jsx-a11y, testing-library, Playwright, Zod/Yup |
 
 ## Architecture overview
 

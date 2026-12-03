@@ -76,20 +76,21 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 Input.displayName = 'Input';
 
 // --- Textarea ---
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...props }, ref) => (
-    <textarea
-      ref={ref}
-      className={cn(
-        'w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground',
-        'placeholder:text-muted-foreground/60 transition-colors resize-y min-h-[72px]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent',
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
+export const Textarea = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(({ className, ...props }, ref) => (
+  <textarea
+    ref={ref}
+    className={cn(
+      'w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground',
+      'placeholder:text-muted-foreground/60 transition-colors resize-y min-h-[72px]',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-transparent',
+      className,
+    )}
+    {...props}
+  />
+));
 Textarea.displayName = 'Textarea';
 
 // --- Select ---
@@ -113,7 +114,10 @@ Select.displayName = 'Select';
 // --- Label ---
 export function Label({ className, children, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
-    <label className={cn('mb-1.5 block text-xs font-medium text-muted-foreground', className)} {...props}>
+    <label
+      className={cn('mb-1.5 block text-xs font-medium text-muted-foreground', className)}
+      {...props}
+    >
       {children}
     </label>
   );

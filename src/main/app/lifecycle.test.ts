@@ -134,9 +134,7 @@ describe('golden invoices reproduce end-to-end through finalize', () => {
     expect(inv.totals!.grand_total.toFixed(2)).toBe('14490.00');
     expect(inv.totals!.round_off.toFixed(2)).toBe('-0.40');
     expect(inv.totals!.total_cgst.toFixed(2)).toBe('1105.20');
-    expect(inv.snapshot!.grand_total_words).toBe(
-      'INR Fourteen Thousand Four Hundred Ninety Only',
-    );
+    expect(inv.snapshot!.grand_total_words).toBe('INR Fourteen Thousand Four Hundred Ninety Only');
     expect(inv.snapshot!.tax_summary[0].tax_type).toBe(TaxType.INTRA_STATE);
   });
 
@@ -160,9 +158,9 @@ describe('golden invoices reproduce end-to-end through finalize', () => {
 describe('finalization is strict and atomic', () => {
   it('blocks finalization when there are no lines and leaves the draft unchanged', () => {
     const draft = draftWith([]);
-    expect(() => app.invoiceService.finalize(draft.id, { invoiceDate: new Date(2026, 5, 1) })).toThrow(
-      FinalizationError,
-    );
+    expect(() =>
+      app.invoiceService.finalize(draft.id, { invoiceDate: new Date(2026, 5, 1) }),
+    ).toThrow(FinalizationError);
     const reloaded = app.invoiceService.get(draft.id)!;
     expect(reloaded.status).toBe(InvoiceStatus.DRAFT);
     expect(reloaded.invoice_number).toBeNull();

@@ -201,8 +201,7 @@ export class SqlitePartyRepository implements PartyRepository {
 
   get(id: string): Party | null {
     const row = this.db.prepare('SELECT * FROM parties WHERE id = ?').get(toCanonicalUuid(id)) as
-      | PartyRow
-      | undefined;
+      PartyRow | undefined;
     return row ? rowToParty(row) : null;
   }
 
@@ -211,7 +210,7 @@ export class SqlitePartyRepository implements PartyRepository {
     if (!clean) return null;
     // Prefer an active match.
     const row = this.db
-      .prepare("SELECT * FROM parties WHERE gstin = ? ORDER BY is_active DESC LIMIT 1")
+      .prepare('SELECT * FROM parties WHERE gstin = ? ORDER BY is_active DESC LIMIT 1')
       .get(clean) as PartyRow | undefined;
     return row ? rowToParty(row) : null;
   }

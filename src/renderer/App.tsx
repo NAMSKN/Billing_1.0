@@ -166,8 +166,12 @@ function Shell() {
               (item.name === 'history' && route.name === 'invoice') ||
               (item.name === 'challans' && route.name === 'challan') ||
               (item.name === 'orders' && route.name === 'order') ||
-              (item.name === 'receipts' && route.name === 'voucher' && route.direction === VoucherDirection.RECEIPT) ||
-              (item.name === 'payments' && route.name === 'voucher' && route.direction === VoucherDirection.PAYMENT);
+              (item.name === 'receipts' &&
+                route.name === 'voucher' &&
+                route.direction === VoucherDirection.RECEIPT) ||
+              (item.name === 'payments' &&
+                route.name === 'voucher' &&
+                route.direction === VoucherDirection.PAYMENT);
             const Icon = item.icon;
             return (
               <button
@@ -213,87 +217,92 @@ function Shell() {
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-6xl px-8 py-8">
           <ErrorBoundary key={routeKey(route)}>
-          {route.name === 'dashboard' && <Dashboard onNavigate={setRoute} />}
-          {route.name === 'customers' && <Parties />}
-          {route.name === 'products' && <Products />}
-          {route.name === 'manufacturing' && <Manufacturing />}
-          {route.name === 'cashbook' && <CashBookScreen />}
-          {route.name === 'aging' && <PartyOutstandingReportScreen />}
-          {route.name === 'costcentres' && <CostCentresScreen />}
-          {route.name === 'stock' && <ManageStock />}
-          {route.name === 'history' && (
-            <InvoiceHistory
-              onOpen={(id) => setRoute({ name: 'invoice', id })}
-              onNew={(kind) => setRoute({ name: 'invoice', id: 'new', kind })}
-            />
-          )}
-          {route.name === 'purchases' && (
-            <PurchaseBillsScreen
-              onOpenPurchase={(id) => setRoute({ name: 'invoice', id, kind: InvoiceKind.PURCHASE })}
-              onNewPurchase={() => setRoute({ name: 'invoice', id: 'new', kind: InvoiceKind.PURCHASE })}
-            />
-          )}
-          {route.name === 'gst' && <GSTReturns />}
-          {route.name === 'invoice' && (
-            <InvoiceEditor
-              invoiceId={route.id}
-              newKind={route.kind}
-              onDone={() => setRoute({ name: 'history' })}
-            />
-          )}
-          {route.name === 'challans' && (
-            <ChallanHistory
-              onOpen={(id) => setRoute({ name: 'challan', id })}
-              onNew={() => setRoute({ name: 'challan', id: 'new' })}
-            />
-          )}
-          {route.name === 'challan' && (
-            <ChallanEditor
-              challanId={route.id}
-              onDone={() => setRoute({ name: 'challans' })}
-            />
-          )}
-          {route.name === 'orders' && (
-            <OrderHistory
-              onOpen={(id) => setRoute({ name: 'order', id })}
-              onNew={(orderType) => setRoute({ name: 'order', id: 'new', orderType })}
-              onOpenInvoice={(id) => setRoute({ name: 'invoice', id })}
-            />
-          )}
-          {route.name === 'order' && (
-            <OrderEditor
-              orderId={route.id}
-              orderType={route.orderType}
-              onDone={() => setRoute({ name: 'orders' })}
-              onOpenInvoice={(id) => setRoute({ name: 'invoice', id })}
-            />
-          )}
-          {route.name === 'receipts' && (
-            <PaymentHistory
-              direction={VoucherDirection.RECEIPT}
-              onOpen={(id) => setRoute({ name: 'voucher', id, direction: VoucherDirection.RECEIPT })}
-              onNew={(direction) => setRoute({ name: 'voucher', id: 'new', direction })}
-            />
-          )}
-          {route.name === 'payments' && (
-            <PaymentHistory
-              direction={VoucherDirection.PAYMENT}
-              onOpen={(id) => setRoute({ name: 'voucher', id, direction: VoucherDirection.PAYMENT })}
-              onNew={(direction) => setRoute({ name: 'voucher', id: 'new', direction })}
-            />
-          )}
-          {route.name === 'voucher' && (
-            <PaymentEditor
-              paymentId={route.id}
-              direction={route.direction}
-              onDone={() =>
-                setRoute({
-                  name: route.direction === VoucherDirection.PAYMENT ? 'payments' : 'receipts',
-                } as Route)
-              }
-            />
-          )}
-          {route.name === 'settings' && <Settings />}
+            {route.name === 'dashboard' && <Dashboard onNavigate={setRoute} />}
+            {route.name === 'customers' && <Parties />}
+            {route.name === 'products' && <Products />}
+            {route.name === 'manufacturing' && <Manufacturing />}
+            {route.name === 'cashbook' && <CashBookScreen />}
+            {route.name === 'aging' && <PartyOutstandingReportScreen />}
+            {route.name === 'costcentres' && <CostCentresScreen />}
+            {route.name === 'stock' && <ManageStock />}
+            {route.name === 'history' && (
+              <InvoiceHistory
+                onOpen={(id) => setRoute({ name: 'invoice', id })}
+                onNew={(kind) => setRoute({ name: 'invoice', id: 'new', kind })}
+              />
+            )}
+            {route.name === 'purchases' && (
+              <PurchaseBillsScreen
+                onOpenPurchase={(id) =>
+                  setRoute({ name: 'invoice', id, kind: InvoiceKind.PURCHASE })
+                }
+                onNewPurchase={() =>
+                  setRoute({ name: 'invoice', id: 'new', kind: InvoiceKind.PURCHASE })
+                }
+              />
+            )}
+            {route.name === 'gst' && <GSTReturns />}
+            {route.name === 'invoice' && (
+              <InvoiceEditor
+                invoiceId={route.id}
+                newKind={route.kind}
+                onDone={() => setRoute({ name: 'history' })}
+              />
+            )}
+            {route.name === 'challans' && (
+              <ChallanHistory
+                onOpen={(id) => setRoute({ name: 'challan', id })}
+                onNew={() => setRoute({ name: 'challan', id: 'new' })}
+              />
+            )}
+            {route.name === 'challan' && (
+              <ChallanEditor challanId={route.id} onDone={() => setRoute({ name: 'challans' })} />
+            )}
+            {route.name === 'orders' && (
+              <OrderHistory
+                onOpen={(id) => setRoute({ name: 'order', id })}
+                onNew={(orderType) => setRoute({ name: 'order', id: 'new', orderType })}
+                onOpenInvoice={(id) => setRoute({ name: 'invoice', id })}
+              />
+            )}
+            {route.name === 'order' && (
+              <OrderEditor
+                orderId={route.id}
+                orderType={route.orderType}
+                onDone={() => setRoute({ name: 'orders' })}
+                onOpenInvoice={(id) => setRoute({ name: 'invoice', id })}
+              />
+            )}
+            {route.name === 'receipts' && (
+              <PaymentHistory
+                direction={VoucherDirection.RECEIPT}
+                onOpen={(id) =>
+                  setRoute({ name: 'voucher', id, direction: VoucherDirection.RECEIPT })
+                }
+                onNew={(direction) => setRoute({ name: 'voucher', id: 'new', direction })}
+              />
+            )}
+            {route.name === 'payments' && (
+              <PaymentHistory
+                direction={VoucherDirection.PAYMENT}
+                onOpen={(id) =>
+                  setRoute({ name: 'voucher', id, direction: VoucherDirection.PAYMENT })
+                }
+                onNew={(direction) => setRoute({ name: 'voucher', id: 'new', direction })}
+              />
+            )}
+            {route.name === 'voucher' && (
+              <PaymentEditor
+                paymentId={route.id}
+                direction={route.direction}
+                onDone={() =>
+                  setRoute({
+                    name: route.direction === VoucherDirection.PAYMENT ? 'payments' : 'receipts',
+                  } as Route)
+                }
+              />
+            )}
+            {route.name === 'settings' && <Settings />}
           </ErrorBoundary>
         </div>
       </main>

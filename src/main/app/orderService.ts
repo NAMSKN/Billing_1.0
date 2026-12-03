@@ -1,12 +1,6 @@
 import type Database from 'better-sqlite3';
 import { InvoiceKind, InvoiceStatus, type TaxType } from '@shared/domain/enums';
-import type {
-  Address,
-  Company,
-  Invoice,
-  InvoiceLine,
-  InvoiceTotals,
-} from '@shared/domain/models';
+import type { Address, Company, Invoice, InvoiceLine, InvoiceTotals } from '@shared/domain/models';
 import { emptyAddress, emptyReferences } from '@shared/domain/models';
 import type { CompanyRepository, OrderRepository } from '@shared/domain/repositories';
 import type { HeaderPage, PageFilter } from '@shared/listPage';
@@ -158,9 +152,7 @@ export class OrderService {
     const draft = this.orders.get(orderId);
     if (draft === null) throw new OrderConfirmError('order not found');
     if (!canTransition(draft.status, OrderStatus.CONFIRMED)) {
-      throw new OrderTransitionError(
-        `cannot confirm an order in status ${draft.status}`,
-      );
+      throw new OrderTransitionError(`cannot confirm an order in status ${draft.status}`);
     }
 
     const { company, party } = this.resolveParties(draft);
@@ -170,10 +162,7 @@ export class OrderService {
     }
 
     const taxConfig = this.settings.getTaxRateConfig();
-    const taxType = determineTaxType(
-      company.address.state_code,
-      draft.place_of_supply.state_code,
-    );
+    const taxType = determineTaxType(company.address.state_code, draft.place_of_supply.state_code);
     const { computedLines, taxInputs } = this.computeLines(draft.lines, taxType, taxConfig);
     const totals = calculateInvoiceTotals(taxInputs);
     const taxSummary = buildTaxSummary(taxInputs);

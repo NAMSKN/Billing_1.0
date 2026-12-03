@@ -22,9 +22,7 @@ describe('amountInWords (Indian numbering)', () => {
   it('lakhs and crores', () => {
     expect(amountInWords(new Money('150000.00'))).toBe('INR One Lakh Fifty Thousand Only');
     expect(amountInWords(new Money('10000000.00'))).toBe('INR One Crore Only');
-    expect(amountInWords(new Money('12500000.00'))).toBe(
-      'INR One Crore Twenty Five Lakh Only',
-    );
+    expect(amountInWords(new Money('12500000.00'))).toBe('INR One Crore Twenty Five Lakh Only');
   });
 
   it('zero', () => {

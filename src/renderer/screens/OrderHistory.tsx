@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { ClipboardList, Search, Ban, Eye, Trash2, FileText, Plus, Copy } from 'lucide-react';
 import type { OrderDto } from '@shared/orderDto';
-import {
-  OrderStatus,
-  OrderType,
-  ORDER_TYPE_LABEL,
-  ORDER_STATUS_LABEL,
-} from '@shared/domain/order';
+import { OrderStatus, OrderType, ORDER_TYPE_LABEL, ORDER_STATUS_LABEL } from '@shared/domain/order';
 import { unwrap, ApiError } from '../lib/api';
 import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
 import { Pager } from '../components/Pager';
@@ -155,7 +150,11 @@ export function OrderHistory({
             </option>
           ))}
         </Select>
-        <Select className="w-40" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <Select
+          className="w-40"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="ALL">All statuses</option>
           {Object.values(OrderStatus).map((s) => (
             <option key={s} value={s}>
@@ -240,7 +239,12 @@ export function OrderHistory({
               })}
             </tbody>
           </table>
-          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
+          <Pager
+            offset={list.offset}
+            limit={list.limit}
+            total={list.total}
+            onChange={list.setOffset}
+          />
         </Card>
       )}
     </div>

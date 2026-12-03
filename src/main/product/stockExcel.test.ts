@@ -77,7 +77,11 @@ describe('stock export', () => {
     const out = join(workDir, 'out.xlsx');
     await stockExcel.export(out);
     const wb = XLSX.readFile(out);
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]], {
+      header: 1,
+      defval: '',
+      raw: false,
+    });
     const header = matrix[0] as string[];
     expect(header).toContain('CURRENT STOCK');
     expect(header).toContain('UPDATED STOCK');

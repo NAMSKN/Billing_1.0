@@ -189,7 +189,9 @@ function LockScreen({
         </div>
 
         <div>
-          <h2 id="app-lock-title" className="text-xl font-bold text-foreground">App Locked</h2>
+          <h2 id="app-lock-title" className="text-xl font-bold text-foreground">
+            App Locked
+          </h2>
           <p className="text-xs text-muted-foreground mt-1">
             Enter your {pinLength}-digit security PIN to unlock Moulder Billing.
           </p>

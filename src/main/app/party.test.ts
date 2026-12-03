@@ -96,19 +96,48 @@ describe('PartyService create/update', () => {
 
 describe('role filter + search', () => {
   it('CUSTOMER_VENDOR appears under both filters; search matches', () => {
-    app.partyService.createParty(input({ company_name: 'Only Cust', gstin: '', registration_type: RegistrationType.UNREGISTERED, contact_no: '1' }));
-    app.partyService.createParty(input({ company_name: 'Only Vend', company_type: PartyType.VENDOR, gstin: '', registration_type: RegistrationType.UNREGISTERED, contact_no: '2' }));
-    app.partyService.createParty(input({ company_name: 'Dual', company_type: PartyType.CUSTOMER_VENDOR, gstin: '', registration_type: RegistrationType.UNREGISTERED, contact_no: '3' }));
+    app.partyService.createParty(
+      input({
+        company_name: 'Only Cust',
+        gstin: '',
+        registration_type: RegistrationType.UNREGISTERED,
+        contact_no: '1',
+      }),
+    );
+    app.partyService.createParty(
+      input({
+        company_name: 'Only Vend',
+        company_type: PartyType.VENDOR,
+        gstin: '',
+        registration_type: RegistrationType.UNREGISTERED,
+        contact_no: '2',
+      }),
+    );
+    app.partyService.createParty(
+      input({
+        company_name: 'Dual',
+        company_type: PartyType.CUSTOMER_VENDOR,
+        gstin: '',
+        registration_type: RegistrationType.UNREGISTERED,
+        contact_no: '3',
+      }),
+    );
 
-    expect(app.partyService.list(PartyType.CUSTOMER, false).map((p) => p.company_name).sort()).toEqual([
+    expect(
+      app.partyService
+        .list(PartyType.CUSTOMER, false)
+        .map((p) => p.company_name)
+        .sort(),
+    ).toEqual(['Dual', 'Only Cust']);
+    expect(
+      app.partyService
+        .list(PartyType.VENDOR, false)
+        .map((p) => p.company_name)
+        .sort(),
+    ).toEqual(['Dual', 'Only Vend']);
+    expect(app.partyService.search('dual', null, false).map((p) => p.company_name)).toEqual([
       'Dual',
-      'Only Cust',
     ]);
-    expect(app.partyService.list(PartyType.VENDOR, false).map((p) => p.company_name).sort()).toEqual([
-      'Dual',
-      'Only Vend',
-    ]);
-    expect(app.partyService.search('dual', null, false).map((p) => p.company_name)).toEqual(['Dual']);
   });
 });
 
@@ -135,7 +164,11 @@ describe('projection keeps invoice customer selection working', () => {
 
   it('a vendor-only party is NOT selectable as a customer', () => {
     const p = app.partyService.createParty(
-      input({ company_type: PartyType.VENDOR, gstin: '', registration_type: RegistrationType.UNREGISTERED }),
+      input({
+        company_type: PartyType.VENDOR,
+        gstin: '',
+        registration_type: RegistrationType.UNREGISTERED,
+      }),
     );
     expect(app.customerRepo.get(p.id)).toBeNull();
   });

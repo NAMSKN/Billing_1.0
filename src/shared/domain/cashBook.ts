@@ -108,7 +108,8 @@ export function parseCashEntryInput(
 
   const id = str(p.id);
   if (!UUID_RE.test(id)) return { ok: false, error: 'Cash entry id is invalid.' };
-  if (p.type !== 'in' && p.type !== 'out') return { ok: false, error: 'Select Money In or Money Out.' };
+  if (p.type !== 'in' && p.type !== 'out')
+    return { ok: false, error: 'Select Money In or Money Out.' };
 
   const amount = p.amount_paise;
   if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0) {
@@ -199,15 +200,15 @@ export function cashBookView(
       .reduce((s, l) => s + (l.type === 'out' ? -l.amount : l.amount), 0),
   );
 
-  const periodLines = withBalance.filter(
-    (l) => (!from || l.date >= from) && (!to || l.date <= to),
-  );
+  const periodLines = withBalance.filter((l) => (!from || l.date >= from) && (!to || l.date <= to));
 
   const q = search.trim().toLowerCase();
   const rows = q
     ? periodLines.filter((l) =>
         [l.name, l.note, l.category, l.label, String(l.amount)].some((field) =>
-          String(field || '').toLowerCase().includes(q),
+          String(field || '')
+            .toLowerCase()
+            .includes(q),
         ),
       )
     : periodLines;

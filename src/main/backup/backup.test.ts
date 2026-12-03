@@ -169,7 +169,12 @@ describe('restore reconciliation blocks issuance until confirmed', () => {
     // Capture the CURRENT (trusted) high-water before restore.
     const trusted = app.db
       .prepare('SELECT company_id, financial_year, prefix, high_water_mark FROM invoice_sequences')
-      .all() as { company_id: string; financial_year: string; prefix: string; high_water_mark: number }[];
+      .all() as {
+      company_id: string;
+      financial_year: string;
+      prefix: string;
+      high_water_mark: number;
+    }[];
     expect(trusted[0].high_water_mark).toBe(3);
 
     // Close live DB, restore the older backup over it.

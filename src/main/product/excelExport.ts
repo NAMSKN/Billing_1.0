@@ -39,7 +39,11 @@ export class ProductExcelExporter {
     return all.filter((p) => p.item_type === target);
   }
 
-  async export(scope: ProductExportScope, filePath: string, includeArchived: boolean): Promise<string> {
+  async export(
+    scope: ProductExportScope,
+    filePath: string,
+    includeArchived: boolean,
+  ): Promise<string> {
     const groupNames = new Map(this.groups.listGroups(true).map((g) => [g.id, g.name]));
     const rows = this.selectForScope(scope, includeArchived).map((p) => this.rowFor(p, groupNames));
     const sheet = XLSX.utils.json_to_sheet(rows, { header: PRODUCT_EXPORT_COLUMNS });

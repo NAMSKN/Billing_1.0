@@ -1,8 +1,4 @@
-import type {
-  AllocationStatus,
-  PaymentMode,
-  VoucherDirection,
-} from './domain/payment';
+import type { AllocationStatus, PaymentMode, VoucherDirection } from './domain/payment';
 import type { InvoiceStatus, PaymentStatus } from './domain/enums';
 import type { AddressDto } from './challanDto';
 

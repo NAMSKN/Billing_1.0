@@ -101,8 +101,14 @@ export const PartyOutstandingReportScreen: React.FC = () => {
   }, [rows, monthColumns]);
 
   const handleExportCsv = () => {
-    const title = filterType === 'receivable' ? 'Receivables_Aging_Matrix' : 'Payables_Aging_Matrix';
-    const header = ['Party Name', 'Earlier', ...monthColumns.map((m) => m.label), 'Total Outstanding'];
+    const title =
+      filterType === 'receivable' ? 'Receivables_Aging_Matrix' : 'Payables_Aging_Matrix';
+    const header = [
+      'Party Name',
+      'Earlier',
+      ...monthColumns.map((m) => m.label),
+      'Total Outstanding',
+    ];
     const csvRows = rows.map((r) => [
       `"${r.name.replace(/"/g, '""')}"`,
       r.earlier,
@@ -159,7 +165,9 @@ export const PartyOutstandingReportScreen: React.FC = () => {
             Year / Mode
           </div>
           <div className="text-lg font-bold mt-2 text-accent">
-            {mode === 'fy' ? `FY ${startYear}-${String(startYear + 1).slice(-2)}` : `CY ${startYear}`}
+            {mode === 'fy'
+              ? `FY ${startYear}-${String(startYear + 1).slice(-2)}`
+              : `CY ${startYear}`}
           </div>
           <div className="text-xs text-muted-foreground mt-1">12-month schedule</div>
         </Card>
@@ -276,13 +284,19 @@ export const PartyOutstandingReportScreen: React.FC = () => {
             <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan={monthColumns.length + 3} className="text-center py-8 text-muted-foreground">
+                  <td
+                    colSpan={monthColumns.length + 3}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     Loading party aging matrix...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={monthColumns.length + 3} className="text-center py-8 text-muted-foreground">
+                  <td
+                    colSpan={monthColumns.length + 3}
+                    className="text-center py-8 text-muted-foreground"
+                  >
                     No outstanding {filterType === 'receivable' ? 'receivables' : 'payables'} found!
                   </td>
                 </tr>

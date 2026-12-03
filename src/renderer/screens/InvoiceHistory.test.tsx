@@ -22,7 +22,10 @@ function invoice(number: string | null, party: string): InvoiceDto {
 
 const ROWS = [invoice('SE/26-27/043', 'DI-TECH MOULDS'), invoice(null, 'Acme Tools')];
 
-function page(req: ListPageRequest, rows = ROWS): Promise<{ ok: true; data: ListPage<InvoiceDto> }> {
+function page(
+  req: ListPageRequest,
+  rows = ROWS,
+): Promise<{ ok: true; data: ListPage<InvoiceDto> }> {
   return ok({ rows, total: rows.length, offset: req.offset ?? 0, limit: req.limit ?? 50 }) as never;
 }
 
@@ -40,7 +43,12 @@ describe('InvoiceHistory', () => {
     const { listPage } = setup();
     expect(await screen.findByText('SE/26-27/043')).toBeInTheDocument();
     expect(screen.getByText('Acme Tools')).toBeInTheDocument();
-    expect(listPage).toHaveBeenCalledWith({ search: undefined, status: undefined, offset: 0, limit: 50 });
+    expect(listPage).toHaveBeenCalledWith({
+      search: undefined,
+      status: undefined,
+      offset: 0,
+      limit: 50,
+    });
   });
 
   it('sends the search text to the query after typing stops', async () => {
@@ -48,7 +56,9 @@ describe('InvoiceHistory', () => {
     await screen.findByText('SE/26-27/043');
     await user.type(screen.getByPlaceholderText(/Search by number or company/), '043');
     await waitFor(() =>
-      expect(listPage).toHaveBeenLastCalledWith(expect.objectContaining({ search: '043', offset: 0 })),
+      expect(listPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: '043', offset: 0 }),
+      ),
     );
   });
 
@@ -63,7 +73,10 @@ describe('InvoiceHistory', () => {
 
   it('shows a retryable error when the list cannot be loaded', async () => {
     const listPage = vi.fn(() =>
-      Promise.resolve({ ok: false as const, error: { code: 'HANDLER_ERROR', message: 'Database is busy' } }),
+      Promise.resolve({
+        ok: false as const,
+        error: { code: 'HANDLER_ERROR', message: 'Database is busy' },
+      }),
     );
     setup(listPage as never);
     expect(await screen.findByText('Database is busy')).toBeInTheDocument();

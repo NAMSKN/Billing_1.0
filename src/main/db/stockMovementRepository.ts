@@ -85,14 +85,18 @@ export class SqliteStockMovementRepository implements StockMovementRepository {
 
   currentMillis(productId: string): number {
     const row = this.db
-      .prepare('SELECT COALESCE(SUM(delta_millis), 0) AS total FROM stock_movements WHERE product_id = ?')
+      .prepare(
+        'SELECT COALESCE(SUM(delta_millis), 0) AS total FROM stock_movements WHERE product_id = ?',
+      )
       .get(toCanonicalUuid(productId)) as { total: number };
     return row.total;
   }
 
   currentMillisMap(): Map<string, number> {
     const rows = this.db
-      .prepare('SELECT product_id, COALESCE(SUM(delta_millis), 0) AS total FROM stock_movements GROUP BY product_id')
+      .prepare(
+        'SELECT product_id, COALESCE(SUM(delta_millis), 0) AS total FROM stock_movements GROUP BY product_id',
+      )
       .all() as { product_id: string; total: number }[];
     const map = new Map<string, number>();
     for (const r of rows) map.set(toCanonicalUuid(r.product_id), r.total);

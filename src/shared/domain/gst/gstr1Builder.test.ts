@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  buildGstr1,
-  returnPeriodOf,
-  uqcForUnit,
-  type Gstr1SourceInvoice,
-} from './gstr1Builder';
+import { buildGstr1, returnPeriodOf, uqcForUnit, type Gstr1SourceInvoice } from './gstr1Builder';
 
 /**
  * Fixtures reproduce the golden AGGREGATES for invoices 043 and 089 (see
@@ -31,7 +26,13 @@ function golden043(over: Partial<Gstr1SourceInvoice> = {}): Gstr1SourceInvoice {
       grand_total: '14490.00',
     },
     tax_summary: [
-      { tax_rate: '18.00', taxable_value: '12280.00', cgst_amount: '1105.20', sgst_amount: '1105.20', igst_amount: '0.00' },
+      {
+        tax_rate: '18.00',
+        taxable_value: '12280.00',
+        cgst_amount: '1105.20',
+        sgst_amount: '1105.20',
+        igst_amount: '0.00',
+      },
     ],
     snapshot_lines: [
       {
@@ -65,7 +66,13 @@ function golden089(over: Partial<Gstr1SourceInvoice> = {}): Gstr1SourceInvoice {
       grand_total: '9832.00',
     },
     tax_summary: [
-      { tax_rate: '18.00', taxable_value: '8332.00', cgst_amount: '749.88', sgst_amount: '749.88', igst_amount: '0.00' },
+      {
+        tax_rate: '18.00',
+        taxable_value: '8332.00',
+        cgst_amount: '749.88',
+        sgst_amount: '749.88',
+        igst_amount: '0.00',
+      },
     ],
     snapshot_lines: [
       {
@@ -93,8 +100,22 @@ describe('buildGstr1', () => {
     const inv = r.payload!.b2b![0].inv[0];
     expect(r.payload!.gstin).toBe(FILER);
     expect(r.payload!.b2b![0].ctin).toBe('29ABCDE9999F1Z5');
-    expect(inv).toMatchObject({ inum: 'SE/0043', idt: '10-08-2026', val: 14490, pos: '29', rchrg: 'N', inv_typ: 'R' });
-    expect(inv.itms[0].itm_det).toEqual({ rt: 18, txval: 12280, iamt: 0, camt: 1105.2, samt: 1105.2, csamt: 0 });
+    expect(inv).toMatchObject({
+      inum: 'SE/0043',
+      idt: '10-08-2026',
+      val: 14490,
+      pos: '29',
+      rchrg: 'N',
+      inv_typ: 'R',
+    });
+    expect(inv.itms[0].itm_det).toEqual({
+      rt: 18,
+      txval: 12280,
+      iamt: 0,
+      camt: 1105.2,
+      samt: 1105.2,
+      csamt: 0,
+    });
   });
 
   it('reproduces golden invoice 089 as B2CS because the buyer has no GSTIN', () => {
@@ -102,7 +123,17 @@ describe('buildGstr1', () => {
     expect(r.blocked).toEqual([]);
     expect(r.payload!.b2b).toBeUndefined();
     expect(r.payload!.b2cs).toEqual([
-      { sply_ty: 'INTRA', pos: '29', typ: 'OE', rt: 18, txval: 8332, iamt: 0, camt: 749.88, samt: 749.88, csamt: 0 },
+      {
+        sply_ty: 'INTRA',
+        pos: '29',
+        typ: 'OE',
+        rt: 18,
+        txval: 8332,
+        iamt: 0,
+        camt: 749.88,
+        samt: 749.88,
+        csamt: 0,
+      },
     ]);
   });
 
@@ -152,14 +183,20 @@ describe('buildGstr1', () => {
 
   it('blocks when a line has no HSN/SAC', () => {
     const base = golden043();
-    const r = buildGstr1([{ ...base, snapshot_lines: [{ ...base.snapshot_lines![0], hsn_sac: '' }] }], opts);
+    const r = buildGstr1(
+      [{ ...base, snapshot_lines: [{ ...base.snapshot_lines![0], hsn_sac: '' }] }],
+      opts,
+    );
     expect(r.payload).toBeNull();
     expect(r.blocked.join(' ')).toMatch(/HSN/);
   });
 
   it('blocks when line values do not reconcile to the invoice totals', () => {
     const base = golden043();
-    const r = buildGstr1([{ ...base, snapshot_lines: [{ ...base.snapshot_lines![0], taxable_amount: '12000.00' }] }], opts);
+    const r = buildGstr1(
+      [{ ...base, snapshot_lines: [{ ...base.snapshot_lines![0], taxable_amount: '12000.00' }] }],
+      opts,
+    );
     expect(r.payload).toBeNull();
     expect(r.blocked.join(' ')).toMatch(/do not match/);
   });
@@ -176,7 +213,16 @@ describe('buildGstr1', () => {
 
   it('blocks IGST on an intra-state place of supply', () => {
     const r = buildGstr1(
-      [golden043({ totals: { ...golden043().totals!, total_cgst: '0.00', total_sgst: '0.00', total_igst: '2210.40' } })],
+      [
+        golden043({
+          totals: {
+            ...golden043().totals!,
+            total_cgst: '0.00',
+            total_sgst: '0.00',
+            total_igst: '2210.40',
+          },
+        }),
+      ],
       opts,
     );
     expect(r.payload).toBeNull();
@@ -190,9 +236,31 @@ describe('buildGstr1', () => {
         {
           ...base,
           place_of_supply: { state_code: '27' },
-          totals: { total_taxable: '300000.00', total_cgst: '0.00', total_sgst: '0.00', total_igst: '54000.00', grand_total: '354000.00' },
-          tax_summary: [{ tax_rate: '18.00', taxable_value: '300000.00', cgst_amount: '0.00', sgst_amount: '0.00', igst_amount: '54000.00' }],
-          snapshot_lines: [{ ...base.snapshot_lines![0], taxable_amount: '300000.00', cgst_amount: '0.00', sgst_amount: '0.00', igst_amount: '54000.00' }],
+          totals: {
+            total_taxable: '300000.00',
+            total_cgst: '0.00',
+            total_sgst: '0.00',
+            total_igst: '54000.00',
+            grand_total: '354000.00',
+          },
+          tax_summary: [
+            {
+              tax_rate: '18.00',
+              taxable_value: '300000.00',
+              cgst_amount: '0.00',
+              sgst_amount: '0.00',
+              igst_amount: '54000.00',
+            },
+          ],
+          snapshot_lines: [
+            {
+              ...base.snapshot_lines![0],
+              taxable_amount: '300000.00',
+              cgst_amount: '0.00',
+              sgst_amount: '0.00',
+              igst_amount: '54000.00',
+            },
+          ],
         },
       ],
       opts,
@@ -224,7 +292,10 @@ describe('buildGstr1', () => {
 
   it('counts cancelled invoices in the document series', () => {
     const r = buildGstr1(
-      [golden043(), golden043({ status: 'CANCELLED', invoice_number: 'SE/0044', invoice_date: '2026-08-11' })],
+      [
+        golden043(),
+        golden043({ status: 'CANCELLED', invoice_number: 'SE/0044', invoice_date: '2026-08-11' }),
+      ],
       opts,
     );
     expect(r.payload!.doc_issue!.doc_det[0].docs[0]).toEqual({
@@ -241,12 +312,22 @@ describe('buildGstr1', () => {
     const r = buildGstr1([golden043(), golden089()], opts);
     expect(r.payload!.hsn!.hsn_b2b).toHaveLength(1);
     expect(r.payload!.hsn!.hsn_b2c).toHaveLength(1);
-    expect(r.payload!.hsn!.hsn_b2b![0]).toMatchObject({ hsn_sc: '8480', uqc: 'NOS', qty: 1, rt: 18, txval: 12280 });
+    expect(r.payload!.hsn!.hsn_b2b![0]).toMatchObject({
+      hsn_sc: '8480',
+      uqc: 'NOS',
+      qty: 1,
+      rt: 18,
+      txval: 12280,
+    });
   });
 
   it('uses one combined HSN table before May 2025 and sums shared rows', () => {
-    const early = (i: Partial<Gstr1SourceInvoice>) => ({ ...i, invoice_date: '2025-03-10' }) as Gstr1SourceInvoice;
-    const r = buildGstr1([early(golden043()), early(golden089())], { filerGstin: FILER, fp: '032025' });
+    const early = (i: Partial<Gstr1SourceInvoice>) =>
+      ({ ...i, invoice_date: '2025-03-10' }) as Gstr1SourceInvoice;
+    const r = buildGstr1([early(golden043()), early(golden089())], {
+      filerGstin: FILER,
+      fp: '032025',
+    });
     expect(r.payload!.hsn!.data).toHaveLength(1);
     expect(r.payload!.hsn!.data![0]).toMatchObject({ qty: 2, txval: 20612 });
   });

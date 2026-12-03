@@ -55,9 +55,8 @@ export class SqliteCustomerRepository implements CustomerRepository {
   }
 
   get(id: string): Customer | null {
-    const row = this.db
-      .prepare('SELECT * FROM customers WHERE id = ?')
-      .get(toCanonicalUuid(id)) as CustomerRow | undefined;
+    const row = this.db.prepare('SELECT * FROM customers WHERE id = ?').get(toCanonicalUuid(id)) as
+      CustomerRow | undefined;
     return row ? rowToCustomer(row) : null;
   }
 

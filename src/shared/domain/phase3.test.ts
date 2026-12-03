@@ -1,25 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import {
-  validateCashEntry,
-  cashBookView,
-  cashSummary,
-  type CashLine,
-} from './cashBook';
-import {
-  periodMonths,
-  buildPartyOutstanding,
-  type OutstandingEntry,
-} from './partyOutstanding';
-import {
-  costCentreReport,
-  type CostCentre,
-} from './costCentres';
+import { validateCashEntry, cashBookView, cashSummary, type CashLine } from './cashBook';
+import { periodMonths, buildPartyOutstanding, type OutstandingEntry } from './partyOutstanding';
+import { costCentreReport, type CostCentre } from './costCentres';
 
 describe('Daily Cash Book Domain', () => {
   it('validates cash entry fields', () => {
     expect(validateCashEntry({ type: 'in', amount: 500, date: '2026-08-15' })).toBe('');
-    expect(validateCashEntry({ type: 'in', amount: 0, date: '2026-08-15' })).toContain('greater than 0');
-    expect(validateCashEntry({ type: 'out', amount: 100, date: 'invalid-date' })).toContain('valid date');
+    expect(validateCashEntry({ type: 'in', amount: 0, date: '2026-08-15' })).toContain(
+      'greater than 0',
+    );
+    expect(validateCashEntry({ type: 'out', amount: 100, date: 'invalid-date' })).toContain(
+      'valid date',
+    );
   });
 
   it('calculates running balance and period opening/closing', () => {
@@ -74,8 +66,28 @@ describe('Daily Cash Book Domain', () => {
 
   it('calculates cash in hand summary', () => {
     const lines: CashLine[] = [
-      { key: '1', source: 'own', label: '', type: 'in', date: '2026-08-15', amount: 5000, name: '', note: '', category: '' },
-      { key: '2', source: 'own', label: '', type: 'out', date: '2026-08-15', amount: 1200, name: '', note: '', category: '' },
+      {
+        key: '1',
+        source: 'own',
+        label: '',
+        type: 'in',
+        date: '2026-08-15',
+        amount: 5000,
+        name: '',
+        note: '',
+        category: '',
+      },
+      {
+        key: '2',
+        source: 'own',
+        label: '',
+        type: 'out',
+        date: '2026-08-15',
+        amount: 1200,
+        name: '',
+        note: '',
+        category: '',
+      },
     ];
     const summary = cashSummary(lines, '2026-08-15');
     expect(summary.inHand).toBe(3800);
@@ -123,7 +135,13 @@ describe('Party Outstanding Aging Matrix', () => {
 describe('Cost Centres & Job Costing', () => {
   const centres: CostCentre[] = [
     { id: 'vmc1', name: 'VMC Center 1', code: 'MC-01', isArchived: false, createdAt: '' },
-    { id: 'gundrill', name: 'Gun Drilling Center', code: 'MC-02', isArchived: false, createdAt: '' },
+    {
+      id: 'gundrill',
+      name: 'Gun Drilling Center',
+      code: 'MC-02',
+      isArchived: false,
+      createdAt: '',
+    },
   ];
 
   it('calculates profitability per machine / cost centre', () => {

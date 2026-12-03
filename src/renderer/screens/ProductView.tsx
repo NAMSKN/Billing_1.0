@@ -82,8 +82,14 @@ export function ProductView({
         </Group>
 
         <Group title="Tax">
-          <Row label="Tax" value={Number(product.tax_rate) === 0 ? 'Nil Rated' : `${product.tax_rate}%`} />
-          <Row label="CESS %" value={Number(product.cess_percent) === 0 ? '-' : `${product.cess_percent}%`} />
+          <Row
+            label="Tax"
+            value={Number(product.tax_rate) === 0 ? 'Nil Rated' : `${product.tax_rate}%`}
+          />
+          <Row
+            label="CESS %"
+            value={Number(product.cess_percent) === 0 ? '-' : `${product.cess_percent}%`}
+          />
           <Row
             label="CESS Amount"
             value={
@@ -141,7 +147,11 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
 
   const fetchLog = () =>
     unwrap<StockLogResponse>(
-      window.api.stock.log({ product_id: product.id, from: from || undefined, to: to || undefined }),
+      window.api.stock.log({
+        product_id: product.id,
+        from: from || undefined,
+        to: to || undefined,
+      }),
     );
   const showLoadError = (err: unknown) =>
     toast.error(err instanceof ApiError ? err.message : 'Could not load log');
@@ -164,7 +174,11 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
   const exportLog = async () => {
     try {
       const path = await unwrap<string>(
-        window.api.stock.logExport({ product_id: product.id, from: from || undefined, to: to || undefined }),
+        window.api.stock.logExport({
+          product_id: product.id,
+          from: from || undefined,
+          to: to || undefined,
+        }),
       );
       toast.success(`Exported to ${path}`);
     } catch (err) {
@@ -181,7 +195,9 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
       title={`Product Log — ${product.name}`}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Close</Button>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
           <Button variant="outline" onClick={() => void exportLog()}>
             <Download className="h-4 w-4" /> Export
           </Button>
@@ -190,7 +206,12 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
     >
       <div className="mb-4 flex items-end gap-2">
         <Field label="From Date" labelClassName="mb-1 block text-xs text-muted-foreground">
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} max={todayIso()} />
+          <Input
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            max={todayIso()}
+          />
         </Field>
         <Field label="To Date" labelClassName="mb-1 block text-xs text-muted-foreground">
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} max={todayIso()} />
@@ -222,13 +243,19 @@ export function ProductLog({ product, onClose }: { product: ProductDto; onClose:
             ) : (
               data.entries.map((e, i) => (
                 <tr key={i}>
-                  <td className="px-3 py-2 text-muted-foreground">{e.date ? formatDate(e.date) : '—'}</td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {e.date ? formatDate(e.date) : '—'}
+                  </td>
                   <td className="px-3 py-2">{e.info}</td>
                   <td className="px-3 py-2 text-muted-foreground">{e.company_name || '—'}</td>
                   <td className="px-3 py-2 text-muted-foreground">{e.doc_no || '—'}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{e.unit_price || '—'}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-success">{e.stock_in || ''}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-danger">{e.stock_out || ''}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-success">
+                    {e.stock_in || ''}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums text-danger">
+                    {e.stock_out || ''}
+                  </td>
                   <td className="px-3 py-2 text-muted-foreground">{e.uom}</td>
                 </tr>
               ))

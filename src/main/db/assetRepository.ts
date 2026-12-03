@@ -17,8 +17,7 @@ export class SqliteAssetRepository implements AssetRepository {
 
   get(id: string): Asset | null {
     const row = this.db.prepare('SELECT * FROM assets WHERE id = ?').get(toCanonicalUuid(id)) as
-      | AssetRow
-      | undefined;
+      AssetRow | undefined;
     if (!row) return null;
     return {
       id: toCanonicalUuid(row.id),

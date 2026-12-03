@@ -1193,25 +1193,25 @@ Every generated PDF must be checked for:
 
 The renderer must be tested with at least these cases:
 
-| Case | Expected result |
-|---|---|
-| Normal single-page invoice | Clean A4 output |
-| Invoice 043 regression | Exact displayed aggregate values |
-| Invoice 089 regression | Exact displayed aggregate values |
-| Long technical description | Wraps; no clipping |
-| Long customer name | Wraps; no overlap |
-| Long address | Wraps; no overflow |
-| Many line items | Multi-page flow |
-| Missing optional fields | Sections collapse cleanly |
-| Missing logo | No broken-image placeholder |
-| Missing signature | No broken-image placeholder |
-| QR disabled | No empty QR box |
-| Special characters | Render correctly |
-| Grayscale print | Information remains understandable |
-| Large amount | Currency alignment remains usable |
-| Negative round-off | Sign is obvious |
-| Inter-state tax presentation | IGST layout shown correctly |
-| Intra-state tax presentation | CGST/SGST layout shown correctly |
+| Case                         | Expected result                    |
+| ---------------------------- | ---------------------------------- |
+| Normal single-page invoice   | Clean A4 output                    |
+| Invoice 043 regression       | Exact displayed aggregate values   |
+| Invoice 089 regression       | Exact displayed aggregate values   |
+| Long technical description   | Wraps; no clipping                 |
+| Long customer name           | Wraps; no overlap                  |
+| Long address                 | Wraps; no overflow                 |
+| Many line items              | Multi-page flow                    |
+| Missing optional fields      | Sections collapse cleanly          |
+| Missing logo                 | No broken-image placeholder        |
+| Missing signature            | No broken-image placeholder        |
+| QR disabled                  | No empty QR box                    |
+| Special characters           | Render correctly                   |
+| Grayscale print              | Information remains understandable |
+| Large amount                 | Currency alignment remains usable  |
+| Negative round-off           | Sign is obvious                    |
+| Inter-state tax presentation | IGST layout shown correctly        |
+| Intra-state tax presentation | CGST/SGST layout shown correctly   |
 
 ---
 

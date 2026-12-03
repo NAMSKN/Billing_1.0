@@ -169,7 +169,11 @@ export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({ data, 
             {data.upiQrUrl && (
               <div className="border-t border-dashed border-black/60 pt-2 flex flex-col items-center gap-1">
                 <div className="text-[10px] font-bold">SCAN TO PAY VIA UPI</div>
-                <img src={data.upiQrUrl} alt="UPI QR code" className="h-28 w-28 border border-black p-1" />
+                <img
+                  src={data.upiQrUrl}
+                  alt="UPI QR code"
+                  className="h-28 w-28 border border-black p-1"
+                />
               </div>
             )}
 

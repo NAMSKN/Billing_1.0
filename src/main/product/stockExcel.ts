@@ -27,7 +27,15 @@ const SCOL = {
   UPDATED: 'UPDATED STOCK',
 } as const;
 
-const EXPORT_COLUMNS = [SCOL.NAME, SCOL.BARCODE, SCOL.HSN, SCOL.GROUP, SCOL.UOM, SCOL.CURRENT, SCOL.UPDATED];
+const EXPORT_COLUMNS = [
+  SCOL.NAME,
+  SCOL.BARCODE,
+  SCOL.HSN,
+  SCOL.GROUP,
+  SCOL.UOM,
+  SCOL.CURRENT,
+  SCOL.UPDATED,
+];
 const REQUIRED = [SCOL.NAME];
 
 export interface StockImportRow {
@@ -109,12 +117,17 @@ export class StockExcel {
       preview.header_errors.push('The file is empty.');
       return preview;
     }
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', blankrows: false, raw: false });
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: '',
+      blankrows: false,
+      raw: false,
+    });
     if (matrix.length === 0) {
       preview.header_errors.push('The file is empty.');
       return preview;
     }
-    const header = (matrix[0]).map(text);
+    const header = matrix[0].map(text);
     const idx = new Map<string, number>();
     header.forEach((h, i) => h && idx.set(h, i));
     const missing = REQUIRED.filter((h) => !idx.has(h));
@@ -150,8 +163,12 @@ export class StockExcel {
       };
 
       const product =
-        (barcode ? this.products.list({ includeArchived: true }).find((p) => p.barcode_no === barcode) : undefined) ??
-        this.products.list({ includeArchived: true }).find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
+        (barcode
+          ? this.products.list({ includeArchived: true }).find((p) => p.barcode_no === barcode)
+          : undefined) ??
+        this.products
+          .list({ includeArchived: true })
+          .find((p) => p.name.trim().toLowerCase() === name.toLowerCase());
 
       if (!product) {
         row.error = 'No matching product found.';
@@ -187,7 +204,11 @@ export class StockExcel {
     const result: StockImportResult = { adjusted: 0, unchanged: 0, skipped: 0 };
     const entries = preview.rows
       .filter((r) => !r.error && r.product_id && r.target !== null)
-      .map((r) => ({ productId: r.product_id as string, finalQty: new Money(r.target as string), remarks: 'Bulk stock update' }));
+      .map((r) => ({
+        productId: r.product_id as string,
+        finalQty: new Money(r.target as string),
+        remarks: 'Bulk stock update',
+      }));
 
     // Apply all adjustments atomically.
     const applied = this.stock.adjustMany(entries);

@@ -107,7 +107,13 @@ describe('Manufacturing & BOM Domain Rules', () => {
   });
 
   describe('exact decimal arithmetic', () => {
-    const wire: ProductWithBom = { id: 'w', name: 'Wire', unit: 'M', purchase_price_paise: 15, stock: 1 };
+    const wire: ProductWithBom = {
+      id: 'w',
+      name: 'Wire',
+      unit: 'M',
+      purchase_price_paise: 15,
+      stock: 1,
+    };
     const part: ProductWithBom = {
       id: 'x',
       name: 'Part',

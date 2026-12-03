@@ -21,7 +21,17 @@ import type { NumberingConfig } from '@shared/domain/numbering';
 import type { SettingsDefaults } from '@shared/domain/repositories';
 import { isValidGstin, isValidIfsc } from '@shared/domain/validation';
 import { unwrap, ApiError } from '../lib/api';
-import { Button, Card, CardBody, CardHeader, CardTitle, Field, Input, Select, Textarea } from '../components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Select,
+  Textarea,
+} from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { StateSelect } from '../components/StateSelect';
 import { useToast } from '../components/Toast';
@@ -137,7 +147,10 @@ export function Settings() {
               />
             </Field>
             <Field label="Address" className="col-span-2">
-              <Input value={company.address.line} onChange={(e) => setAddr({ line: e.target.value })} />
+              <Input
+                value={company.address.line}
+                onChange={(e) => setAddr({ line: e.target.value })}
+              />
             </Field>
             <Field label="Phone">
               <Input value={company.phone} onChange={(e) => setC({ phone: e.target.value })} />
@@ -158,7 +171,10 @@ export function Settings() {
           </CardHeader>
           <CardBody className="grid grid-cols-2 gap-4">
             <Field label="Bank name">
-              <Input value={company.bank_name} onChange={(e) => setC({ bank_name: e.target.value })} />
+              <Input
+                value={company.bank_name}
+                onChange={(e) => setC({ bank_name: e.target.value })}
+              />
             </Field>
             <Field label="Account number">
               <Input
@@ -204,7 +220,10 @@ export function Settings() {
                     <Input
                       value={settings.tax.total_rate}
                       onChange={(e) =>
-                        setSettings({ ...settings, tax: { ...settings.tax, total_rate: e.target.value } })
+                        setSettings({
+                          ...settings,
+                          tax: { ...settings.tax, total_rate: e.target.value },
+                        })
                       }
                     />
                   </Field>
@@ -212,7 +231,10 @@ export function Settings() {
                     <Input
                       value={settings.tax.igst_rate}
                       onChange={(e) =>
-                        setSettings({ ...settings, tax: { ...settings.tax, igst_rate: e.target.value } })
+                        setSettings({
+                          ...settings,
+                          tax: { ...settings.tax, igst_rate: e.target.value },
+                        })
                       }
                     />
                   </Field>
@@ -220,7 +242,10 @@ export function Settings() {
                     <Input
                       value={settings.tax.cgst_rate}
                       onChange={(e) =>
-                        setSettings({ ...settings, tax: { ...settings.tax, cgst_rate: e.target.value } })
+                        setSettings({
+                          ...settings,
+                          tax: { ...settings.tax, cgst_rate: e.target.value },
+                        })
                       }
                     />
                   </Field>
@@ -228,7 +253,10 @@ export function Settings() {
                     <Input
                       value={settings.tax.sgst_rate}
                       onChange={(e) =>
-                        setSettings({ ...settings, tax: { ...settings.tax, sgst_rate: e.target.value } })
+                        setSettings({
+                          ...settings,
+                          tax: { ...settings.tax, sgst_rate: e.target.value },
+                        })
                       }
                     />
                   </Field>
@@ -281,7 +309,10 @@ export function Settings() {
                   </Field>
                   <div className="flex items-end pb-1 text-xs text-muted-foreground">
                     e.g. {settings.numbering.prefix}/26-27/
-                    {String(settings.numbering.start_value).padStart(settings.numbering.pad_width, '0')}
+                    {String(settings.numbering.start_value).padStart(
+                      settings.numbering.pad_width,
+                      '0',
+                    )}
                   </div>
                 </CardBody>
               </Card>
@@ -395,7 +426,11 @@ function InventoryCard() {
           <span className="text-sm font-medium">
             {enabled === null ? 'Loading…' : enabled ? 'Enabled' : 'Disabled'}
           </span>
-          <Button variant="outline" onClick={() => void toggle()} disabled={enabled === null || busy}>
+          <Button
+            variant="outline"
+            onClick={() => void toggle()}
+            disabled={enabled === null || busy}
+          >
             {enabled ? 'Turn Off' : 'Turn On'}
           </Button>
         </div>
@@ -412,7 +447,9 @@ function OnlineModeCard() {
   useEffect(() => {
     void (async () => {
       try {
-        setState(await unwrap<{ enabled: boolean; internet: boolean }>(window.api.onlineMode.get()));
+        setState(
+          await unwrap<{ enabled: boolean; internet: boolean }>(window.api.onlineMode.get()),
+        );
       } catch {
         setState({ enabled: false, internet: navigator.onLine });
       }
@@ -596,7 +633,9 @@ function AppLockCard() {
     const res = await window.api.appLock.setAutoLock(minutes);
     if (res.ok) {
       setAutoLockMinutes(minutes);
-      toast.success(minutes === 0 ? 'Auto-lock turned off' : `The app will lock after ${minutes} min idle`);
+      toast.success(
+        minutes === 0 ? 'Auto-lock turned off' : `The app will lock after ${minutes} min idle`,
+      );
     } else {
       toast.error(res.error.message);
     }
@@ -700,7 +739,10 @@ function AppLockCard() {
 
         {enabled && (
           <div className="space-y-1.5">
-            <label htmlFor="app-lock-auto" className="block text-xs font-semibold uppercase text-muted-foreground">
+            <label
+              htmlFor="app-lock-auto"
+              className="block text-xs font-semibold uppercase text-muted-foreground"
+            >
               Lock automatically
             </label>
             <Select
@@ -726,7 +768,10 @@ function AppLockCard() {
 
         {enabled && (
           <div className="space-y-1.5">
-            <label htmlFor="app-lock-current-pin" className="text-xs font-semibold uppercase text-muted-foreground">
+            <label
+              htmlFor="app-lock-current-pin"
+              className="text-xs font-semibold uppercase text-muted-foreground"
+            >
               Current PIN (needed to change or disable)
             </label>
             <Input
@@ -744,7 +789,10 @@ function AppLockCard() {
         )}
 
         <form onSubmit={(e) => void handleSetPin(e)} className="space-y-3 pt-2">
-          <label htmlFor="app-lock-new-pin" className="block text-xs font-semibold uppercase text-muted-foreground">
+          <label
+            htmlFor="app-lock-new-pin"
+            className="block text-xs font-semibold uppercase text-muted-foreground"
+          >
             {enabled ? 'New Security PIN' : 'Set New Security PIN'}
           </label>
           <div className="flex items-center gap-3">

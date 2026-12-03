@@ -11,7 +11,11 @@ beforeEach(() => {
 });
 afterEach(() => app.close());
 
-function product(name: string, openingQty: string | null, lowStock: string | null = null): ProductInput {
+function product(
+  name: string,
+  openingQty: string | null,
+  lowStock: string | null = null,
+): ProductInput {
   return {
     item_type: ItemType.PRODUCT,
     name,

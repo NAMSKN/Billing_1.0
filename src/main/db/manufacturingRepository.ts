@@ -39,9 +39,7 @@ export class ManufacturingRepository {
     const insertStmt = this.db.prepare(
       'INSERT INTO product_boms (id, product_id, raw_product_id, quantity, created_at) VALUES (?, ?, ?, ?, ?)',
     );
-    const updateProductStmt = this.db.prepare(
-      'UPDATE products SET made_here = ? WHERE id = ?',
-    );
+    const updateProductStmt = this.db.prepare('UPDATE products SET made_here = ? WHERE id = ?');
 
     const now = new Date().toISOString();
     deleteStmt.run(productId);

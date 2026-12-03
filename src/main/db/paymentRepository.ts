@@ -97,8 +97,7 @@ export class SqlitePaymentRepository implements PaymentRepository {
   get(id: string): Payment | null {
     const canonical = toCanonicalUuid(id);
     const row = this.db.prepare('SELECT * FROM payments WHERE id = ?').get(canonical) as
-      | PaymentRow
-      | undefined;
+      PaymentRow | undefined;
     if (!row) return null;
     const allocs = this.db
       .prepare('SELECT * FROM payment_allocations WHERE payment_id = ?')
@@ -132,9 +131,7 @@ export class SqlitePaymentRepository implements PaymentRepository {
 
   confirmedAllocationsForInvoice(invoiceId: string): PaymentAllocation[] {
     const rows = this.db
-      .prepare(
-        "SELECT * FROM payment_allocations WHERE invoice_id = ? AND status = 'CONFIRMED'",
-      )
+      .prepare("SELECT * FROM payment_allocations WHERE invoice_id = ? AND status = 'CONFIRMED'")
       .all(toCanonicalUuid(invoiceId)) as AllocationRow[];
     return rows.map(rowToAllocation);
   }

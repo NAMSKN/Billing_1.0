@@ -1,12 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import {
-  Factory,
-  Plus,
-  Trash2,
-  AlertTriangle,
-  Package,
-  RefreshCw,
-} from 'lucide-react';
+import { Factory, Plus, Trash2, AlertTriangle, Package, RefreshCw } from 'lucide-react';
 import type { ProductDto } from '@shared/productDto';
 import { unwrap } from '../lib/api';
 import { rupees } from '../lib/format';
@@ -162,7 +155,9 @@ export function Manufacturing() {
 
   // Recipe line modifications
   const addRecipeLine = () => {
-    const candidate = products.find((p) => p.id !== selectedProductId && !currentBom.some((l) => l.productId === p.id));
+    const candidate = products.find(
+      (p) => p.id !== selectedProductId && !currentBom.some((l) => l.productId === p.id),
+    );
     if (!candidate) {
       toast.error('No more raw materials available to add');
       return;
@@ -175,9 +170,7 @@ export function Manufacturing() {
   };
 
   const updateRecipeLine = (index: number, patch: Partial<BomLine>) => {
-    setCurrentBom(
-      currentBom.map((l, i) => (i === index ? { ...l, ...patch } : l)),
-    );
+    setCurrentBom(currentBom.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   };
 
   // Selected product's estimated unit manufacturing cost
@@ -209,7 +202,8 @@ export function Manufacturing() {
     let cancelled = false;
     window.api.manufacturing.getBom(makeProductId).then(
       (res) => {
-        if (!cancelled && res.ok) setMakeBomState({ productId: makeProductId, lines: res.data || [] });
+        if (!cancelled && res.ok)
+          setMakeBomState({ productId: makeProductId, lines: res.data || [] });
       },
       () => {
         if (!cancelled) toast.error('Failed to load the recipe for this product');
@@ -295,10 +289,13 @@ export function Manufacturing() {
         description="Manage mould component recipes (Bill of Materials), record production runs, and auto-consume raw materials."
         actions={
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={() => {
-              if (products.length > 0) setMakeProductId(products[0].id);
-              setMakeModalOpen(true);
-            }}>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (products.length > 0) setMakeProductId(products[0].id);
+                setMakeModalOpen(true);
+              }}
+            >
               <Factory className="h-3.5 w-3.5 mr-1" /> Record Production (Make)
             </Button>
             <Button variant="outline" size="sm" onClick={loadData}>
@@ -318,7 +315,9 @@ export function Manufacturing() {
 
         <Card className="p-4">
           <div className="text-xs text-muted-foreground">Total Material Production Cost</div>
-          <div className="text-xl font-bold mt-1 text-accent">{rupees(totalBatchesCost.toFixed(2))}</div>
+          <div className="text-xl font-bold mt-1 text-accent">
+            {rupees(totalBatchesCost.toFixed(2))}
+          </div>
           <div className="text-[11px] text-muted-foreground mt-0.5">Raw materials consumed</div>
         </Card>
 
@@ -377,7 +376,8 @@ export function Manufacturing() {
                 {batches.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-muted-foreground">
-                      No production batches recorded yet. Click &ldquo;Record Production (Make)&rdquo; to manufacture your first batch.
+                      No production batches recorded yet. Click &ldquo;Record Production
+                      (Make)&rdquo; to manufacture your first batch.
                     </td>
                   </tr>
                 ) : (
@@ -392,7 +392,9 @@ export function Manufacturing() {
                       <td className="p-2.5 text-right text-accent font-medium">
                         {rupees(b.costRupees)}
                       </td>
-                      <td className="p-2.5 text-muted-foreground max-w-xs truncate">{b.note || '—'}</td>
+                      <td className="p-2.5 text-muted-foreground max-w-xs truncate">
+                        {b.note || '—'}
+                      </td>
                       <td className="p-2.5 text-right space-x-1">
                         <Button
                           variant="ghost"
@@ -452,11 +454,14 @@ export function Manufacturing() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div>
                 <h3 className="text-base font-semibold">
-                  Recipe for: {products.find((p) => p.id === selectedProductId)?.name || 'Select Product'}
+                  Recipe for:{' '}
+                  {products.find((p) => p.id === selectedProductId)?.name || 'Select Product'}
                 </h3>
                 <div className="text-xs text-muted-foreground mt-0.5">
                   Estimated 1-Unit Material Cost:{' '}
-                  <span className="font-semibold text-accent">{rupees(selectedProductCost.toFixed(2))}</span>
+                  <span className="font-semibold text-accent">
+                    {rupees(selectedProductCost.toFixed(2))}
+                  </span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -473,7 +478,8 @@ export function Manufacturing() {
               <div className="p-8 text-center text-xs text-muted-foreground">Loading recipe...</div>
             ) : currentBom.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground border-2 border-dashed border-border rounded-lg">
-                No materials specified. Click &ldquo;Add Raw Material&rdquo; above to define what goes into making 1 unit of this product.
+                No materials specified. Click &ldquo;Add Raw Material&rdquo; above to define what
+                goes into making 1 unit of this product.
               </div>
             ) : (
               <div className="space-y-3">
@@ -602,7 +608,11 @@ export function Manufacturing() {
                 </div>
                 <p className="text-[11px] leading-relaxed">
                   The following materials will drop below zero stock:
-                  {' ' + makeShortages.map((s) => `${s.name} (Short: ${Math.abs(s.stockAfter)} ${s.unit})`).join(', ')}.
+                  {' ' +
+                    makeShortages
+                      .map((s) => `${s.name} (Short: ${Math.abs(s.stockAfter)} ${s.unit})`)
+                      .join(', ')}
+                  .
                 </p>
               </div>
             )}
@@ -614,7 +624,8 @@ export function Manufacturing() {
               </div>
               {makeRequirements.length === 0 ? (
                 <div className="p-4 text-center text-muted-foreground text-xs">
-                  No recipe found for this product. Define a BOM in the &ldquo;Bill of Materials&rdquo; tab first.
+                  No recipe found for this product. Define a BOM in the &ldquo;Bill of
+                  Materials&rdquo; tab first.
                 </div>
               ) : (
                 <table className="w-full text-[11px] text-left">
@@ -631,9 +642,15 @@ export function Manufacturing() {
                     {makeRequirements.map((m) => (
                       <tr key={m.productId} className={m.stockAfter < 0 ? 'bg-danger/5' : ''}>
                         <td className="p-1.5 font-medium">{m.name}</td>
-                        <td className="p-1.5 text-right">{m.qtyUsed} {m.unit}</td>
-                        <td className="p-1.5 text-right text-muted-foreground">{m.stockBefore} {m.unit}</td>
-                        <td className={`p-1.5 text-right font-semibold ${m.stockAfter < 0 ? 'text-danger' : 'text-success'}`}>
+                        <td className="p-1.5 text-right">
+                          {m.qtyUsed} {m.unit}
+                        </td>
+                        <td className="p-1.5 text-right text-muted-foreground">
+                          {m.stockBefore} {m.unit}
+                        </td>
+                        <td
+                          className={`p-1.5 text-right font-semibold ${m.stockAfter < 0 ? 'text-danger' : 'text-success'}`}
+                        >
                           {m.stockAfter} {m.unit}
                         </td>
                         <td className="p-1.5 text-right">{rupees(m.cost.toFixed(2))}</td>
@@ -678,7 +695,9 @@ export function Manufacturing() {
               </div>
               <div>
                 <span className="text-muted-foreground">Quantity Manufactured:</span>{' '}
-                <span className="font-semibold">{viewBatch.quantity} {viewBatch.unit}</span>
+                <span className="font-semibold">
+                  {viewBatch.quantity} {viewBatch.unit}
+                </span>
               </div>
               <div>
                 <span className="text-muted-foreground">Material Cost:</span>{' '}
@@ -703,7 +722,9 @@ export function Manufacturing() {
                   {viewBatch.materials.map((m, i) => (
                     <tr key={i}>
                       <td className="p-2 font-medium">{m.name}</td>
-                      <td className="p-2 text-right">{m.qtyUsed} {m.unit}</td>
+                      <td className="p-2 text-right">
+                        {m.qtyUsed} {m.unit}
+                      </td>
                       <td className="p-2 text-right">{rupees((m.rate || 0).toFixed(2))}</td>
                       <td className="p-2 text-right font-medium">{rupees(m.cost.toFixed(2))}</td>
                     </tr>

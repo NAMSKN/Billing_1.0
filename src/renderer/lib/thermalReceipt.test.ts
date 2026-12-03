@@ -17,7 +17,12 @@ function finalized(over: Partial<InvoiceDto> = {}): InvoiceDto {
     invoice_number: 'SE/26-27/043',
     party_name: 'DI-TECH MOULDS',
     terms: 'Payment within 30 days',
-    seller: { name: 'Sri Engineering', address: 'Plot 12, KIADB', gstin: '29ABCDE1234F1Z5', phone: '' },
+    seller: {
+      name: 'Sri Engineering',
+      address: 'Plot 12, KIADB',
+      gstin: '29ABCDE1234F1Z5',
+      phone: '',
+    },
     lines: [
       {
         ...base.lines[0],

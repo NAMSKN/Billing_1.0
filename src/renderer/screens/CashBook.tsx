@@ -42,7 +42,7 @@ export const CashBookScreen: React.FC = () => {
       const res = await window.api.cashBook.list();
       if (res.ok) {
         // Map DB rows to domain CashEntry
-        const items: CashEntry[] = ((res.data || [])).map((r) => ({
+        const items: CashEntry[] = (res.data || []).map((r) => ({
           id: r.id,
           type: r.type,
           amount: fromPaise(r.amount_paise ?? 0).toNumber(),
@@ -255,9 +255,7 @@ export const CashBookScreen: React.FC = () => {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Month Out
           </div>
-          <div className="text-2xl font-bold mt-2 text-rose-600">
-            -{rupees(summary.month.out)}
-          </div>
+          <div className="text-2xl font-bold mt-2 text-rose-600">-{rupees(summary.month.out)}</div>
           <div className="text-xs text-muted-foreground mt-1">Expenses/petty cash this month</div>
         </Card>
       </div>
@@ -341,7 +339,9 @@ export const CashBookScreen: React.FC = () => {
               ) : (
                 bookView.rows.map((row) => (
                   <tr key={row.key} className="hover:bg-muted/40">
-                    <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">{row.date}</td>
+                    <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">
+                      {row.date}
+                    </td>
                     <td className="py-3 px-4">
                       <div className="font-medium text-foreground">{row.name}</div>
                       {row.note && <div className="text-xs text-muted-foreground">{row.note}</div>}

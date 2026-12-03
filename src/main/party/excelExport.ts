@@ -65,7 +65,9 @@ export class PartyExcelExporter {
       [COL.REGISTRATION_TYPE]: REGISTRATION_TYPE_LABEL[p.registration_type],
       [COL.GSTIN]: p.gstin,
       [COL.PAN]: p.pan,
-      [COL.EWAY_DISTANCE]: p.distance_for_eway_bill_km ? p.distance_for_eway_bill_km.toString() : '',
+      [COL.EWAY_DISTANCE]: p.distance_for_eway_bill_km
+        ? p.distance_for_eway_bill_km.toString()
+        : '',
       [COL.GROUP]: p.group_id ? (groupNames.get(p.group_id) ?? '') : '',
       [COL.CUSTOM1]: p.custom_field_1,
       [COL.CUSTOM2]: p.custom_field_2,

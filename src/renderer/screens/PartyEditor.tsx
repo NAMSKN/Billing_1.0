@@ -186,10 +186,16 @@ export function PartyEditor({
               />
             </Field>
             <Field label="Contact Person">
-              <Input value={draft.contact_person} onChange={(e) => set({ contact_person: e.target.value })} />
+              <Input
+                value={draft.contact_person}
+                onChange={(e) => set({ contact_person: e.target.value })}
+              />
             </Field>
             <Field label="Contact No">
-              <Input value={draft.contact_no} onChange={(e) => set({ contact_no: e.target.value })} />
+              <Input
+                value={draft.contact_no}
+                onChange={(e) => set({ contact_no: e.target.value })}
+              />
             </Field>
             <Field label="Email">
               <Input value={draft.email} onChange={(e) => set({ email: e.target.value })} />
@@ -207,7 +213,10 @@ export function PartyEditor({
               </Select>
             </Field>
             <Field label="PAN">
-              <Input value={draft.pan} onChange={(e) => set({ pan: e.target.value.toUpperCase() })} />
+              <Input
+                value={draft.pan}
+                onChange={(e) => set({ pan: e.target.value.toUpperCase() })}
+              />
             </Field>
           </div>
         </Section>
@@ -215,13 +224,22 @@ export function PartyEditor({
         <Section title="Billing Address">
           <div className="grid grid-cols-2 gap-4">
             <Field label="Address" className="col-span-2">
-              <Input value={draft.billing_address.address1} onChange={(e) => setBill({ address1: e.target.value })} />
+              <Input
+                value={draft.billing_address.address1}
+                onChange={(e) => setBill({ address1: e.target.value })}
+              />
             </Field>
             <Field label="Address (line 2)" className="col-span-2">
-              <Input value={draft.billing_address.address2} onChange={(e) => setBill({ address2: e.target.value })} />
+              <Input
+                value={draft.billing_address.address2}
+                onChange={(e) => setBill({ address2: e.target.value })}
+              />
             </Field>
             <Field label="Landmark">
-              <Input value={draft.billing_address.landmark} onChange={(e) => setBill({ landmark: e.target.value })} />
+              <Input
+                value={draft.billing_address.landmark}
+                onChange={(e) => setBill({ landmark: e.target.value })}
+              />
             </Field>
             <Field label="Country *">
               <Select
@@ -239,10 +257,16 @@ export function PartyEditor({
               />
             </Field>
             <Field label="City *">
-              <Input value={draft.billing_address.city} onChange={(e) => setBill({ city: e.target.value })} />
+              <Input
+                value={draft.billing_address.city}
+                onChange={(e) => setBill({ city: e.target.value })}
+              />
             </Field>
             <Field label="Pincode">
-              <Input value={draft.billing_address.pincode} onChange={(e) => setBill({ pincode: e.target.value })} />
+              <Input
+                value={draft.billing_address.pincode}
+                onChange={(e) => setBill({ pincode: e.target.value })}
+              />
             </Field>
             <Field label="Distance for E-Way Bill (Km)">
               <Input
@@ -268,13 +292,22 @@ export function PartyEditor({
           {!sameAsBilling && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="Address" className="col-span-2">
-                <Input value={draft.shipping_address?.address1 ?? ''} onChange={(e) => setShip({ address1: e.target.value })} />
+                <Input
+                  value={draft.shipping_address?.address1 ?? ''}
+                  onChange={(e) => setShip({ address1: e.target.value })}
+                />
               </Field>
               <Field label="Address (line 2)" className="col-span-2">
-                <Input value={draft.shipping_address?.address2 ?? ''} onChange={(e) => setShip({ address2: e.target.value })} />
+                <Input
+                  value={draft.shipping_address?.address2 ?? ''}
+                  onChange={(e) => setShip({ address2: e.target.value })}
+                />
               </Field>
               <Field label="Landmark">
-                <Input value={draft.shipping_address?.landmark ?? ''} onChange={(e) => setShip({ landmark: e.target.value })} />
+                <Input
+                  value={draft.shipping_address?.landmark ?? ''}
+                  onChange={(e) => setShip({ landmark: e.target.value })}
+                />
               </Field>
               <Field label="State">
                 <StateSelect
@@ -283,10 +316,16 @@ export function PartyEditor({
                 />
               </Field>
               <Field label="City">
-                <Input value={draft.shipping_address?.city ?? ''} onChange={(e) => setShip({ city: e.target.value })} />
+                <Input
+                  value={draft.shipping_address?.city ?? ''}
+                  onChange={(e) => setShip({ city: e.target.value })}
+                />
               </Field>
               <Field label="Pincode">
-                <Input value={draft.shipping_address?.pincode ?? ''} onChange={(e) => setShip({ pincode: e.target.value })} />
+                <Input
+                  value={draft.shipping_address?.pincode ?? ''}
+                  onChange={(e) => setShip({ pincode: e.target.value })}
+                />
               </Field>
             </div>
           )}
@@ -383,10 +422,16 @@ export function PartyEditor({
               <Input value={draft.bank_name} onChange={(e) => set({ bank_name: e.target.value })} />
             </Field>
             <Field label="Bank IFSC Code">
-              <Input value={draft.bank_ifsc_code} onChange={(e) => set({ bank_ifsc_code: e.target.value.toUpperCase() })} />
+              <Input
+                value={draft.bank_ifsc_code}
+                onChange={(e) => set({ bank_ifsc_code: e.target.value.toUpperCase() })}
+              />
             </Field>
             <Field label="Bank Account Number">
-              <Input value={draft.bank_account_number} onChange={(e) => set({ bank_account_number: e.target.value })} />
+              <Input
+                value={draft.bank_account_number}
+                onChange={(e) => set({ bank_account_number: e.target.value })}
+              />
             </Field>
           </div>
         </Section>
@@ -417,13 +462,22 @@ export function PartyEditor({
               <Textarea value={draft.note} onChange={(e) => set({ note: e.target.value })} />
             </Field>
             <Field label="Custom Field 1">
-              <Input value={draft.custom_field_1} onChange={(e) => set({ custom_field_1: e.target.value })} />
+              <Input
+                value={draft.custom_field_1}
+                onChange={(e) => set({ custom_field_1: e.target.value })}
+              />
             </Field>
             <Field label="Custom Field 2">
-              <Input value={draft.custom_field_2} onChange={(e) => set({ custom_field_2: e.target.value })} />
+              <Input
+                value={draft.custom_field_2}
+                onChange={(e) => set({ custom_field_2: e.target.value })}
+              />
             </Field>
             <Field label="Custom Field 3" className="col-span-2">
-              <Input value={draft.custom_field_3} onChange={(e) => set({ custom_field_3: e.target.value })} />
+              <Input
+                value={draft.custom_field_3}
+                onChange={(e) => set({ custom_field_3: e.target.value })}
+              />
             </Field>
           </div>
         </Section>

@@ -35,7 +35,7 @@ export const PurchaseBillsScreen: React.FC<{
       ]);
 
       if (invRes.ok) {
-        setInvoices((invRes.data).filter((i) => isPurchase(i)));
+        setInvoices(invRes.data.filter((i) => isPurchase(i)));
       }
 
       // products.list returns an array of ProductDto.
@@ -116,9 +116,7 @@ export const PurchaseBillsScreen: React.FC<{
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Total Inward Purchases
           </div>
-          <div className="text-2xl font-bold mt-2 text-foreground">
-            {rupees(summary.total)}
-          </div>
+          <div className="text-2xl font-bold mt-2 text-foreground">{rupees(summary.total)}</div>
           <div className="text-xs text-muted-foreground mt-1">{summary.count} finalized bills</div>
         </Card>
 
@@ -126,9 +124,7 @@ export const PurchaseBillsScreen: React.FC<{
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             ITC Eligible Tax
           </div>
-          <div className="text-2xl font-bold mt-2 text-emerald-600">
-            {rupees(summary.tax)}
-          </div>
+          <div className="text-2xl font-bold mt-2 text-emerald-600">{rupees(summary.tax)}</div>
           <div className="text-xs text-muted-foreground mt-1">GSTR-3B Table 4(A) ITC</div>
         </Card>
 
@@ -136,9 +132,7 @@ export const PurchaseBillsScreen: React.FC<{
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Accounts Payable (Owed)
           </div>
-          <div className="text-2xl font-bold mt-2 text-rose-600">
-            {rupees(summary.unpaid)}
-          </div>
+          <div className="text-2xl font-bold mt-2 text-rose-600">{rupees(summary.unpaid)}</div>
           <div className="text-xs text-muted-foreground mt-1">Pending vendor settlements</div>
         </Card>
 
@@ -238,11 +232,7 @@ export const PurchaseBillsScreen: React.FC<{
                       {inv.totals ? rupees(inv.totals.grand_total) : '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => onOpenPurchase(inv.id)}
-                      >
+                      <Button size="sm" variant="secondary" onClick={() => onOpenPurchase(inv.id)}>
                         <Eye className="h-3.5 w-3.5 mr-1" /> Open
                       </Button>
                     </td>

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type DependencyList } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type DependencyList,
+} from 'react';
 import { errorMessage } from './api';
 
 export interface AsyncData<T> {

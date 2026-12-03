@@ -62,7 +62,9 @@ export function installFakeApi(overrides: Overrides = {}): RendererApi {
               let fn = fns.get(name);
               if (!fn) {
                 const impl = methods[name];
-                fn = impl ? vi.fn(impl as (...args: unknown[]) => unknown) : unmocked(`${key}.${name}`);
+                fn = impl
+                  ? vi.fn(impl as (...args: unknown[]) => unknown)
+                  : unmocked(`${key}.${name}`);
                 fns.set(name, fn);
               }
               return fn;

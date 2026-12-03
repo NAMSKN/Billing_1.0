@@ -52,7 +52,12 @@ export function validateProduct(product: Product): string[] {
   rejectNegative(errors, 'Purchase Price', product.purchase_price);
   rejectNegative(errors, 'Purchase Price (Incl. Tax)', product.purchase_price_incl_tax);
 
-  validateDiscount(errors, 'Sale Discount', product.sale_discount_type, product.sale_discount_value);
+  validateDiscount(
+    errors,
+    'Sale Discount',
+    product.sale_discount_type,
+    product.sale_discount_value,
+  );
   validateDiscount(
     errors,
     'Purchase Discount',

@@ -27,8 +27,7 @@ export class SqliteSettingsRepository implements SettingsRepository {
 
   private read(key: string): string | null {
     const row = this.db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row ? row.value : null;
   }
 

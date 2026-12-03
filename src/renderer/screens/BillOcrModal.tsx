@@ -156,9 +156,12 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                 <span className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
                   <Upload className="h-6 w-6" aria-hidden="true" />
                 </span>
-                <span className="font-medium text-foreground">Click to upload supplier tax invoice image</span>
+                <span className="font-medium text-foreground">
+                  Click to upload supplier tax invoice image
+                </span>
                 <span className="text-xs text-muted-foreground max-w-sm">
-                  Supports JPG, PNG, WebP. Optical recognition runs 100% offline with zero cloud latency.
+                  Supports JPG, PNG, WebP. Optical recognition runs 100% offline with zero cloud
+                  latency.
                 </span>
               </button>
             </>
@@ -182,10 +185,17 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                   </button>
                 </div>
                 <div className="border border-border rounded-lg overflow-hidden bg-black/20 max-h-96 flex items-center justify-center">
-                  <img src={previewUrl} alt="Bill Preview" className="object-contain max-h-96 w-full" />
+                  <img
+                    src={previewUrl}
+                    alt="Bill Preview"
+                    className="object-contain max-h-96 w-full"
+                  />
                 </div>
                 {status === 'idle' && (
-                  <Button onClick={runOcr} className="w-full flex items-center justify-center gap-2">
+                  <Button
+                    onClick={runOcr}
+                    className="w-full flex items-center justify-center gap-2"
+                  >
                     <Sparkles className="h-4 w-4" /> Start OCR Scanning
                   </Button>
                 )}
@@ -222,7 +232,10 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                 {status !== 'done' || !parsed ? (
                   <div className="h-64 border border-border rounded-lg flex flex-col items-center justify-center text-muted-foreground text-xs p-6 text-center">
                     <Wand2 className="h-8 w-8 mb-2 opacity-40" />
-                    <span>Run OCR scan on the invoice image to extract supplier, bill number, date and items.</span>
+                    <span>
+                      Run OCR scan on the invoice image to extract supplier, bill number, date and
+                      items.
+                    </span>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -263,7 +276,9 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                         <Input
                           type="number"
                           value={parsed.grandTotal || ''}
-                          onChange={(e) => setParsed({ ...parsed, grandTotal: Number(e.target.value) })}
+                          onChange={(e) =>
+                            setParsed({ ...parsed, grandTotal: Number(e.target.value) })
+                          }
                           className="font-bold text-accent"
                         />
                       </Field>
@@ -274,7 +289,10 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                           onChange={(e) =>
                             setParsed({
                               ...parsed,
-                              taxBreakdown: { ...parsed.taxBreakdown, taxableValue: Number(e.target.value) },
+                              taxBreakdown: {
+                                ...parsed.taxBreakdown,
+                                taxableValue: Number(e.target.value),
+                              },
                             })
                           }
                         />
@@ -290,22 +308,33 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                       </div>
                       <div className="border border-border rounded-lg max-h-48 overflow-y-auto divide-y divide-border text-xs">
                         {parsed.items.length === 0 ? (
-                          <div className="p-3 text-center text-muted-foreground">No line items automatically detected</div>
+                          <div className="p-3 text-center text-muted-foreground">
+                            No line items automatically detected
+                          </div>
                         ) : (
                           parsed.items.map((it, idx) => (
-                            <div key={idx} className="p-2.5 flex items-center justify-between gap-2">
+                            <div
+                              key={idx}
+                              className="p-2.5 flex items-center justify-between gap-2"
+                            >
                               <div className="flex-1 truncate">
-                                <div className="font-medium text-foreground truncate">{it.name}</div>
+                                <div className="font-medium text-foreground truncate">
+                                  {it.name}
+                                </div>
                                 <div className="text-[10px] text-muted-foreground flex gap-2">
                                   <span>HSN: {it.hsn || '—'}</span>
                                   <span>Qty: {it.quantity}</span>
                                   <span>Rate: {rupees(it.rate)}</span>
                                   {it.matchedName && (
-                                    <span className="text-accent">Auto-matched: {it.matchedName}</span>
+                                    <span className="text-accent">
+                                      Auto-matched: {it.matchedName}
+                                    </span>
                                   )}
                                 </div>
                               </div>
-                              <div className="font-bold font-mono text-foreground">{rupees(it.amount)}</div>
+                              <div className="font-bold font-mono text-foreground">
+                                {rupees(it.amount)}
+                              </div>
                             </div>
                           ))
                         )}

@@ -10,9 +10,11 @@ Related Documents:
 `.kiro/specs/invoice-generator/design.md`
 `.kiro/specs/invoice-generator/tasks.md`
 ---
+
 1. Purpose
-This document defines the technical architecture for a single-computer, offline desktop billing application used by a mould / mould-machining business.
-The application is responsible for:
+   This document defines the technical architecture for a single-computer, offline desktop billing application used by a mould / mould-machining business.
+   The application is responsible for:
+
 ```text
 Enter Invoice
      ↓
@@ -28,6 +30,7 @@ Generate PDF
      ↓
 Preview / Print / Export
 ```
+
 The architecture is designed around five priorities:
 Correct financial calculations.
 Safe invoice history.
@@ -36,51 +39,55 @@ Professional and deterministic PDF generation.
 Simple desktop operation without cloud infrastructure.
 The architecture intentionally avoids distributed-system complexity.
 ---
+
 2. Scope Boundary
-2.1 In Scope
-Company configuration
-Customer management
-Draft invoices
-Finalized invoices
-Invoice cancellation
-Invoice duplication
-Invoice numbering
-Mould/job/machining details
-GST calculations
-Tax summaries
-PDF generation
-PDF preview
-Local printing
-PDF export
-Payment-status tracking
-Local backup and restore
-Invoice search/history
-2.2 Out of Scope
-Do not introduce:
-Cloud services
-Backend server
-REST API
-Remote database
-Cloud synchronization
-SaaS infrastructure
-Microservices
-Redis
-Kafka
-Message queues
-Online payment gateway
-Online GSTIN verification
-CRM
-Payroll
-Full accounting system
-Full inventory system
-Manufacturing planning system
-Customer portal
-Mobile application
+   2.1 In Scope
+   Company configuration
+   Customer management
+   Draft invoices
+   Finalized invoices
+   Invoice cancellation
+   Invoice duplication
+   Invoice numbering
+   Mould/job/machining details
+   GST calculations
+   Tax summaries
+   PDF generation
+   PDF preview
+   Local printing
+   PDF export
+   Payment-status tracking
+   Local backup and restore
+   Invoice search/history
+   2.2 Out of Scope
+   Do not introduce:
+   Cloud services
+   Backend server
+   REST API
+   Remote database
+   Cloud synchronization
+   SaaS infrastructure
+   Microservices
+   Redis
+   Kafka
+   Message queues
+   Online payment gateway
+   Online GSTIN verification
+   CRM
+   Payroll
+   Full accounting system
+   Full inventory system
+   Manufacturing planning system
+   Customer portal
+   Mobile application
+
 ---
+
 3. Kiro Boundary
-Kiro is the development environment and AI-assisted engineering tool used to build the project.
-Kiro is not the runtime framework of the billing application.
-The actual application runtime is (DECISIONS D-038):
+   Kiro is the development environment and AI-assisted engineering tool used to build the project.
+   Kiro is not the runtime framework of the billing application.
+   The actual application runtime is (DECISIONS D-038):
+
 ```text
 Electron (main process: Node.js + TypeScript)
   +
@@ -90,8 +97,10 @@ SQLite (better-sqlite3, main process only)
   +
 PDFKit (main process)
 ```
+
 > **Note on this document's history.** Version 2.0 of this document was written for an earlier Python / PySide6 / ReportLab implementation, which has been removed. The layers, rules and boundaries below are unchanged and apply to the Electron build. Where a section names Python files or libraries, section 7a gives the current equivalent.
-Kiro is used for:
+> Kiro is used for:
+
 ```text
 Requirements
     ↓
@@ -105,9 +114,12 @@ Implementation
     ↓
 Review
 ```
+
 The `.kiro/` directory contains development guidance and specifications. It must not become a runtime dependency.
 ---
+
 4. High-Level Architecture
+
 ```text
 ┌────────────────────────────────────────────────────────────┐
 │                    DESKTOP APPLICATION                     │
@@ -158,9 +170,12 @@ The `.kiro/` directory contains development guidance and specifications. It must
                   │ Logs                   │
                   └────────────────────────┘
 ```
+
 ---
+
 5. Architectural Style
-Use a lightweight layered architecture with explicit domain rules and repository interfaces.
+   Use a lightweight layered architecture with explicit domain rules and repository interfaces.
+
 ```text
 Presentation
      ↓
@@ -174,7 +189,9 @@ Infrastructure Implementations
      ↓
 SQLite / Files / OS
 ```
+
 The dependency direction must remain inward:
+
 ```text
 UI
  ↓
@@ -184,11 +201,14 @@ Domain
 
 Infrastructure → implements domain/application interfaces
 ```
+
 The domain (`src/shared/domain`) must not depend on Electron, React, SQLite, PDFKit, Node I/O, or OS-specific APIs.
 ---
+
 6. Main Architectural Rule
-The UI is an adapter, not the business layer.
-Correct
+   The UI is an adapter, not the business layer.
+   Correct
+
 ```text
 InvoiceForm
     ↓
@@ -198,7 +218,9 @@ CalculationService
     ↓
 Domain rules
 ```
+
 Incorrect
+
 ```text
 InvoiceForm
  ├── SQL
@@ -208,6 +230,7 @@ InvoiceForm
  ├── PDF drawing
  └── printer calls
 ```
+
 The following are explicitly forbidden in UI classes:
 Raw SQL
 Financial calculations
@@ -216,56 +239,61 @@ PDF layout logic
 Database transaction management
 OS-specific printer logic
 ---
+
 7. Runtime Technology
-Concern	Technology
-Language	TypeScript (strict)
-Desktop shell	Electron (Windows-first)
-Desktop UI	React in the Electron renderer, Tailwind CSS
-Process boundary	contextBridge preload (`window.api`) with allow-listed IPC channels
-Local database	SQLite via better-sqlite3 (main process only)
-Validation	Domain validators in `src/shared/domain`; IPC payload parsers in main
-PDF	PDFKit with bundled Noto Sans fonts
-QR	qrcode
-Spreadsheets	xlsx (Excel import/export)
-OCR	tesseract.js with bundled language data (offline)
-Amount-to-words	`src/shared/domain/amountWords.ts`
-Money arithmetic	decimal.js (`Money`, ROUND_HALF_UP)
-Tests	Vitest
-Lint	ESLint (@typescript-eslint, react-hooks)
-Type checking	tsc --noEmit
-Build	Vite (+ vite-plugin-electron)
-Packaging	electron-builder (NSIS installer, x64)
-Dependencies must be added only when they support a real requirement.
-Do not add infrastructure for hypothetical future needs.
+   Concern Technology
+   Language TypeScript (strict)
+   Desktop shell Electron (Windows-first)
+   Desktop UI React in the Electron renderer, Tailwind CSS
+   Process boundary contextBridge preload (`window.api`) with allow-listed IPC channels
+   Local database SQLite via better-sqlite3 (main process only)
+   Validation Domain validators in `src/shared/domain`; IPC payload parsers in main
+   PDF PDFKit with bundled Noto Sans fonts
+   QR qrcode
+   Spreadsheets xlsx (Excel import/export)
+   OCR tesseract.js with bundled language data (offline)
+   Amount-to-words `src/shared/domain/amountWords.ts`
+   Money arithmetic decimal.js (`Money`, ROUND_HALF_UP)
+   Tests Vitest
+   Lint ESLint (@typescript-eslint, react-hooks)
+   Type checking tsc --noEmit
+   Build Vite (+ vite-plugin-electron)
+   Packaging electron-builder (NSIS installer, x64)
+   Dependencies must be added only when they support a real requirement.
+   Do not add infrastructure for hypothetical future needs.
 
 7a. Current Code Map
 Earlier sections of this document (and some feature docs) name Python modules. Their current equivalents:
-Concept	Current location
-Domain models, enums	`src/shared/domain/models.ts`, `enums.ts`, `party.ts`, `product.ts`, `order.ts`, `challan.ts`, `payment.ts`
-Money and rounding	`src/shared/domain/money.ts`
-Calculation engine	`src/shared/domain/calculation.ts`
-Validation rules	`src/shared/domain/validation.ts`, `partyValidation.ts`, `productValidation.ts`
-Numbering rules	`src/shared/domain/numbering.ts`; service `src/main/app/numberingService.ts`
-GST returns	`src/shared/domain/gst/` (`gstr1Builder.ts`, `gstr2bBooks.ts`, `gstr3b.ts`)
-Repository ports	`src/shared/domain/repositories.ts`
-Application services	`src/main/app/*Service.ts`; transactions `unitOfWork.ts`
-Composition root (bootstrap)	`src/main/app/composition.ts`
-SQLite connection, migrations	`src/main/db/connection.ts`, `migrations.ts`
-Repositories	`src/main/db/*Repository.ts`; conversions `mappers.ts`, `serialization.ts`
-PDF service and renderer	`src/main/pdf/` (`pdfService.ts`, `renderDto.ts`, `renderer.ts`)
-Backup and restore	`src/main/backup/backupService.ts`, `src/main/app/reconciliationService.ts`
-Paths	`src/main/paths.ts`
-IPC contract and handlers	`src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc-handlers.ts`, `src/main/ipcSecurity.ts`
-UI shell and screens	`src/renderer/App.tsx`, `src/renderer/screens/`, `src/renderer/components/`
-App Lock	`src/main/app/appLockService.ts`, `src/renderer/components/AppLockGate.tsx`
+Concept Current location
+Domain models, enums `src/shared/domain/models.ts`, `enums.ts`, `party.ts`, `product.ts`, `order.ts`, `challan.ts`, `payment.ts`
+Money and rounding `src/shared/domain/money.ts`
+Calculation engine `src/shared/domain/calculation.ts`
+Validation rules `src/shared/domain/validation.ts`, `partyValidation.ts`, `productValidation.ts`
+Numbering rules `src/shared/domain/numbering.ts`; service `src/main/app/numberingService.ts`
+GST returns `src/shared/domain/gst/` (`gstr1Builder.ts`, `gstr2bBooks.ts`, `gstr3b.ts`)
+Repository ports `src/shared/domain/repositories.ts`
+Application services `src/main/app/*Service.ts`; transactions `unitOfWork.ts`
+Composition root (bootstrap) `src/main/app/composition.ts`
+SQLite connection, migrations `src/main/db/connection.ts`, `migrations.ts`
+Repositories `src/main/db/*Repository.ts`; conversions `mappers.ts`, `serialization.ts`
+PDF service and renderer `src/main/pdf/` (`pdfService.ts`, `renderDto.ts`, `renderer.ts`)
+Backup and restore `src/main/backup/backupService.ts`, `src/main/app/reconciliationService.ts`
+Paths `src/main/paths.ts`
+IPC contract and handlers `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc-handlers.ts`, `src/main/ipcSecurity.ts`
+UI shell and screens `src/renderer/App.tsx`, `src/renderer/screens/`, `src/renderer/components/`
+App Lock `src/main/app/appLockService.ts`, `src/renderer/components/AppLockGate.tsx`
 ---
+
 8. Domain Layer
-Location:
+   Location:
+
 ```text
 src/shared/domain/
 ```
+
 The domain layer contains concepts and rules that are independent of the desktop framework and database. It is shared by the main process and the renderer, so it must stay pure.
 Current structure (main files):
+
 ```text
 src/shared/domain/
 ├── models.ts            company, customer, invoice, line, totals, tax summary, snapshot
@@ -282,11 +310,14 @@ src/shared/domain/
 ├── manufacturing.ts, cashBook.ts, costCentres.ts, partyOutstanding.ts, purchaseOcr.ts
 └── fixtures/golden.ts   golden invoices 043 and 089
 ```
+
 ---
+
 9. Draft and Finalized Models
-Do not use one strict model for every invoice state.
-The product allows incomplete drafts, while finalization requires complete and valid billing data.
-Use separate contracts/states conceptually:
+   Do not use one strict model for every invoice state.
+   The product allows incomplete drafts, while finalization requires complete and valid billing data.
+   Use separate contracts/states conceptually:
+
 ```text
 InvoiceDraft
     ↓
@@ -294,6 +325,7 @@ FinalizeRequest / FinalizationValidation
     ↓
 FinalizedInvoice
 ```
+
 9.1 Draft
 A draft may contain:
 Missing customer
@@ -317,8 +349,10 @@ Tax configuration
 Invoice references required by the supported scope
 Only after validation succeeds may the invoice be finalized.
 ---
+
 10. Invoice Lifecycle
-Use explicit states:
+    Use explicit states:
+
 ```text
 DRAFT
   │
@@ -327,49 +361,56 @@ FINALIZED
   │
   └──────────► CANCELLED
 ```
+
 Payment state is independent:
+
 ```text
 UNPAID
 PARTIAL
 PAID
 ```
+
 A payment-status change must never modify the financial content of a finalized invoice.
 ---
+
 11. Finalized Invoice Immutability
-After finalization, the following are immutable:
-Invoice number
-Invoice date
-Company snapshot
-Customer snapshot
-Bill-to information
-Ship-to information
-Place of supply
-References
-Line items
-Tax rates
-Calculated taxes
-Tax summary
-Round-off
-Grand total
-Terms
-Notes
-Declaration
-Payment information printed on the invoice
-Template version reference
-Asset version references
-Allowed operations include:
-View
-Reprint
-Export
-Change payment status
-Cancel
-Create a duplicate/new draft
-A finalized invoice must not be silently rewritten.
+    After finalization, the following are immutable:
+    Invoice number
+    Invoice date
+    Company snapshot
+    Customer snapshot
+    Bill-to information
+    Ship-to information
+    Place of supply
+    References
+    Line items
+    Tax rates
+    Calculated taxes
+    Tax summary
+    Round-off
+    Grand total
+    Terms
+    Notes
+    Declaration
+    Payment information printed on the invoice
+    Template version reference
+    Asset version references
+    Allowed operations include:
+    View
+    Reprint
+    Export
+    Change payment status
+    Cancel
+    Create a duplicate/new draft
+    A finalized invoice must not be silently rewritten.
+
 ---
+
 12. Historical Snapshot Architecture
-Master data changes must not alter historical invoices.
-The finalized invoice therefore stores an invoice-facing snapshot.
-Example:
+    Master data changes must not alter historical invoices.
+    The finalized invoice therefore stores an invoice-facing snapshot.
+    Example:
+
 ```text
 Customer Master
     │
@@ -381,6 +422,7 @@ Invoice Draft
     ▼
 Finalized Invoice
 ```
+
 The snapshot must preserve:
 Company
 Name
@@ -421,27 +463,36 @@ Discount
 Tax rates
 Calculated tax
 ---
+
 13. Template Versioning
-Historical financial content and visual template version are separate concepts.
-Every finalized invoice should reference:
+    Historical financial content and visual template version are separate concepts.
+    Every finalized invoice should reference:
+
 ```text
 template_version
 ```
+
 Example:
+
 ```text
 Invoice 043 → Template V1
 Invoice 150 → Template V2
 ```
+
 A template change may alter presentation, but must not alter stored financial or party data.
 Whether an old invoice is re-rendered using its original template or an explicit "current template" action is a product decision that must be documented before implementation.
 ---
+
 14. Asset Versioning
-Do not rely only on mutable paths such as:
+    Do not rely only on mutable paths such as:
+
 ```text
 assets/logo.png
 ```
+
 because replacing that file can change the appearance of an old invoice.
 Use immutable/versioned assets:
+
 ```text
 assets/
 ├── logos/
@@ -452,14 +503,18 @@ assets/
     ├── signature-v1.png
     └── signature-v2.png
 ```
+
 The finalized invoice stores asset references.
 Backups must include the assets required by finalized invoices.
 ---
+
 15. Money Architecture
-All financial calculations must use:
+    All financial calculations must use:
+
 ```text
 Decimal
 ```
+
 Never use `float` on a monetary path.
 Applies to:
 Rate
@@ -473,30 +528,36 @@ Grand total
 Payment amount
 The UI must parse decimal input directly from text into Decimal.
 Do not use:
+
 ```text
 float(user_input)
 ```
+
 before converting to Decimal.
 Reject:
 NaN
 Infinity
 negative values where prohibited
 ---
+
 16. Numeric Storage Policy
-The application must define exact serialization before database implementation.
-Recommended policy:
-Money
-Store as integer paise where practical.
-Example:
+    The application must define exact serialization before database implementation.
+    Recommended policy:
+    Money
+    Store as integer paise where practical.
+    Example:
+
 ```text
 ₹123.45 → 12345
 ```
+
 Quantity
 Store as canonical decimal text or another exact representation because quantity precision may differ by unit.
 Rate / Percentage
 Store using exact decimal serialization.
 Do not depend on SQLite floating-point storage for monetary data.
 Every value must survive:
+
 ```text
 UI
  ↓
@@ -508,10 +569,13 @@ Domain
  ↓
 PDF
 ```
+
 without changing digits.
 ---
+
 17. Calculation Architecture
-Create one authoritative calculation service.
+    Create one authoritative calculation service.
+
 ```text
 CalculationService
 ├── calculate_gross_amount()
@@ -525,13 +589,16 @@ CalculationService
 ├── calculate_invoice_totals()
 └── calculate_amount_words()
 ```
+
 No duplicate tax formulas elsewhere.
 The UI displays results produced by this service.
 The PDF renders results produced by this service.
 ---
+
 18. Tax Treatment
-Place of supply must be an explicit invoice value.
-The supported normal flow is:
+    Place of supply must be an explicit invoice value.
+    The supported normal flow is:
+
 ```text
 Supplier State
        +
@@ -539,17 +606,22 @@ Place of Supply
        ↓
 Tax Treatment
 ```
+
 Normal supported cases:
+
 ```text
 Intra-state → CGST + SGST
 Inter-state → IGST
 ```
+
 Tax rates are configurable.
 Do not permanently hardcode 9% + 9% or 18%.
 ---
+
 19. GST Scope
-The application must explicitly define supported special cases.
-Recommended Version 1 scope:
+    The application must explicitly define supported special cases.
+    Recommended Version 1 scope:
+
 ```text
 SUPPORTED
 ├── Normal intra-state taxable supply
@@ -564,11 +636,14 @@ NOT SUPPORTED BY DEFAULT
 ├── SEZ
 └── Other special GST treatments
 ```
+
 Unsupported cases must fail with a clear message rather than silently being converted into a generic zero-tax invoice.
 If e-invoicing is legally applicable to the business, the local PDF generator does not itself provide IRP registration, IRN generation, or an IRP-signed QR. That would require a separately approved integration and is outside the offline-only runtime architecture.
 ---
+
 20. Tax Summary Architecture
-Tax summary grouping key:
+    Tax summary grouping key:
+
 ```text
 HSN/SAC
 +
@@ -576,21 +651,28 @@ Tax Treatment
 +
 Applicable Rate Tuple
 ```
+
 Not merely:
+
 ```text
 HSN/SAC
 ```
+
 Example:
+
 ```text
 998898 | INTRA_STATE | CGST 9% + SGST 9%
 998898 | INTRA_STATE | CGST 12% + SGST 12%
 998898 | INTER_STATE | IGST 18%
 ```
+
 The summary should aggregate already-calculated line tax values.
 It must not recalculate tax independently from the aggregated taxable value.
 ---
+
 21. Round-Off Architecture
-The calculation flow is:
+    The calculation flow is:
+
 ```text
 Raw Total
     ↓
@@ -598,31 +680,42 @@ Rounded Total
     ↓
 Round-Off = Rounded Total - Raw Total
 ```
+
 Then:
+
 ```text
 Grand Total = Raw Total + Round-Off
 ```
+
 Round-off may be positive or negative.
 The rounding policy must be explicit and covered by tests.
 ---
+
 22. Invoice Numbering
-Use a dedicated sequence repository.
-Do not use:
+    Use a dedicated sequence repository.
+    Do not use:
+
 ```sql
 SELECT MAX(invoice_number)
 ```
+
 The sequence scope should include:
+
 ```text
 Company
 Financial Year
 Prefix
 Next Sequence
 ```
+
 Example:
+
 ```text
 SE / 26-27 / 043
 ```
+
 Finalization:
+
 ```text
 BEGIN TRANSACTION
        ↓
@@ -640,14 +733,18 @@ Persist snapshots
        ↓
 COMMIT
 ```
+
 ---
+
 23. Financial Year
-Financial year must be derived from invoice date according to the business's configured financial-year convention.
-The architecture must define behavior around:
+    Financial year must be derived from invoice date according to the business's configured financial-year convention.
+    The architecture must define behavior around:
+
 ```text
 31 March
 1 April
 ```
+
 and for:
 Backdated invoices
 Future-dated invoices where allowed
@@ -656,9 +753,11 @@ Sequence rollover
 Existing Tally number initialization
 The sample invoice numbers do not prove what the next number should be. Initial sequence must be configured explicitly.
 ---
+
 24. Transaction Ownership
-Invoice finalization must have exactly one transaction owner.
-Recommended:
+    Invoice finalization must have exactly one transaction owner.
+    Recommended:
+
 ```text
 InvoiceService
       ↓
@@ -666,6 +765,7 @@ Unit of Work / Transaction Scope
       ↓
 Repositories
 ```
+
 Repositories must participate in the transaction and must not commit independently.
 One finalization transaction covers:
 Sequence reservation
@@ -675,13 +775,17 @@ Totals
 Snapshot fields
 Finalization state
 If any part fails:
+
 ```text
 ROLLBACK
 ```
+
 No partial invoice may remain.
 ---
+
 25. Repeat-Finalize Protection
-The application must safely handle:
+    The application must safely handle:
+
 ```text
 User clicks Finalize
       ↓
@@ -689,6 +793,7 @@ Request succeeds
       ↓
 User clicks Finalize again
 ```
+
 The second request must not:
 create a second invoice
 reserve a second sequence
@@ -697,17 +802,21 @@ It should either:
 return the already-finalized invoice, or
 return a clear "already finalized" result.
 ---
+
 26. Concurrent Access
-The product is single-user/local, but the application should still behave safely if:
-Two application windows are opened.
-Two finalization operations overlap.
-A stale draft is being edited.
-Use SQLite transaction locking and unique constraints appropriately.
-Do not disable SQLite thread-safety checks simply to suppress errors.
-If database work is moved to a worker thread, use worker-owned connections.
+    The product is single-user/local, but the application should still behave safely if:
+    Two application windows are opened.
+    Two finalization operations overlap.
+    A stale draft is being edited.
+    Use SQLite transaction locking and unique constraints appropriately.
+    Do not disable SQLite thread-safety checks simply to suppress errors.
+    If database work is moved to a worker thread, use worker-owned connections.
+
 ---
+
 27. Repository Architecture
-Define interfaces:
+    Define interfaces:
+
 ```text
 CompanyRepository
 CustomerRepository
@@ -715,14 +824,18 @@ InvoiceRepository
 SequenceRepository
 SettingsRepository
 ```
+
 Application services depend on these interfaces.
 SQLite implements them.
 Ports:
+
 ```text
 src/shared/domain/repositories.ts     CompanyRepository, CustomerRepository, InvoiceRepository,
                                       SequenceRepository, SettingsRepository, ...
 ```
+
 Implementation:
+
 ```text
 src/main/db/
 ├── connection.ts            connect(file) / connectMemory()
@@ -737,10 +850,13 @@ src/main/db/
 └── ... (party, product, order, challan, payment, stock, cash book, cost centre)
 src/main/app/unitOfWork.ts   withImmediateTransaction (BEGIN IMMEDIATE)
 ```
+
 ---
+
 28. SQLite Architecture
-SQLite is the source of truth for local invoice data.
-Recommended core tables:
+    SQLite is the source of truth for local invoice data.
+    Recommended core tables:
+
 ```text
 companies
 customers
@@ -750,27 +866,34 @@ invoice_sequences
 app_settings
 assets
 ```
+
 A tax-summary table is optional if summary data can be deterministically generated from stored invoice lines.
 Avoid duplicating derived data without a clear reason.
 ---
+
 29. Database Constraints
-Use database constraints as a second line of defense.
-Examples:
-Unique finalized invoice number
-Valid status values
-Valid payment status values
-Foreign-key integrity
-Required finalized fields
-Positive quantities where appropriate
-Valid sequence uniqueness
-Application validation must still provide friendly user messages.
+    Use database constraints as a second line of defense.
+    Examples:
+    Unique finalized invoice number
+    Valid status values
+    Valid payment status values
+    Foreign-key integrity
+    Required finalized fields
+    Positive quantities where appropriate
+    Valid sequence uniqueness
+    Application validation must still provide friendly user messages.
+
 ---
+
 30. Migration Architecture
-Use explicit schema versions.
+    Use explicit schema versions.
+
 ```text
 schema_version
 ```
+
 Startup:
+
 ```text
 Open DB
    ↓
@@ -782,6 +905,7 @@ Validate schema
    ↓
 Start application
 ```
+
 Never replace a production database simply because the application version changed.
 Each migration should be:
 Ordered
@@ -790,8 +914,10 @@ Tested
 Reviewable
 Migration failure must stop startup safely rather than leaving the application operating against a partially migrated schema.
 ---
+
 31. Application Services
-Recommended services:
+    Recommended services:
+
 ```text
 InvoiceService
 CustomerService
@@ -802,8 +928,10 @@ PrintService
 BackupService
 SettingsService
 ```
+
 Services should contain use-case orchestration.
 Example:
+
 ```text
 InvoiceService.finalize()
     ↓
@@ -823,19 +951,25 @@ persist invoice
     ↓
 commit
 ```
+
 ---
+
 32. Payment Status
-Payment status is separate from invoice status.
-Allowed:
+    Payment status is separate from invoice status.
+    Allowed:
+
 ```text
 UNPAID
 PARTIAL
 PAID
 ```
+
 Provide:
+
 ```text
 PaymentService.update_status()
 ```
+
 or equivalent application operation.
 Payment status changes:
 must not modify invoice totals;
@@ -844,38 +978,50 @@ must not alter finalized invoice content;
 must be locally persisted.
 Version 1 should not claim an authoritative outstanding balance unless actual payment amounts are tracked.
 ---
+
 33. Cancellation
-Cancellation must preserve the original record.
-Recommended fields:
+    Cancellation must preserve the original record.
+    Recommended fields:
+
 ```text
 cancelled_at
 cancel_reason
 ```
+
 Optionally:
+
 ```text
 replacement_invoice_id
 ```
+
 The UI must distinguish:
+
 ```text
 Discard Draft
 ```
+
 from:
+
 ```text
 Cancel Finalized Invoice
 ```
+
 A cancelled invoice must retain:
 Original number
 Original values
 Original snapshots
 The application must not claim that local cancellation updates external tax filings or an IRP.
 ---
+
 34. Duplication
-Duplication creates:
+    Duplication creates:
+
 ```text
 Finalized Invoice
       ↓
 New Draft
 ```
+
 Do not carry over:
 Original invoice ID
 Official invoice number
@@ -885,8 +1031,10 @@ Finalized calculated totals as authoritative data
 The duplicate should recalculate when finalized.
 Fields such as date, payment terms, references, customer and technical details may be copied according to documented product behavior.
 ---
+
 35. PDF Architecture
-PDF generation is isolated from database access.
+    PDF generation is isolated from database access.
+
 ```text
 InvoiceService
       ↓
@@ -900,6 +1048,7 @@ PDFKit
       ↓
 PDF
 ```
+
 The renderer must not:
 Query SQLite
 Calculate GST
@@ -907,9 +1056,11 @@ Generate invoice numbers
 Change invoice state
 It only renders prepared invoice data.
 ---
+
 36. Render DTO
-The PDF renderer should receive a dedicated immutable/read-only render DTO.
-It should contain everything required to render the document:
+    The PDF renderer should receive a dedicated immutable/read-only render DTO.
+    It should contain everything required to render the document:
+
 ```text
 Invoice identity
 Company snapshot
@@ -930,10 +1081,13 @@ Template version
 Invoice status
 Payment status presentation
 ```
+
 This prevents the renderer from reaching back into application state.
 ---
+
 37. PDF Components
-Recommended renderer components:
+    Recommended renderer components:
+
 ```text
 InvoiceRenderer
 ├── HeaderRenderer
@@ -951,15 +1105,19 @@ InvoiceRenderer
 ├── SignatureRenderer
 └── FooterRenderer
 ```
+
 Components should focus on presentation only.
 ---
+
 38. PDF Input Safety
-User-controlled strings may contain:
+    User-controlled strings may contain:
+
 ```text
 &
 <
 >
 ```
+
 Pass user text to PDFKit as plain text (`doc.text`), never through any markup or rich-text parser.
 If markup is ever introduced, escape user text before using it.
 The PDF font set must support:
@@ -969,9 +1127,11 @@ Normal Latin text
 Required punctuation
 Long technical descriptions must wrap without clipping.
 ---
+
 39. PDF Layout
-The PDF follows `PDF_LAYOUT.md`.
-Main order:
+    The PDF follows `PDF_LAYOUT.md`.
+    Main order:
+
 ```text
 1. Header / Branding
 2. Invoice Metadata
@@ -988,7 +1148,9 @@ Main order:
 13. Signature
 14. Footer / Page Number
 ```
+
 The design should combine:
+
 ```text
 Tally information density
 +
@@ -996,31 +1158,38 @@ Modern hierarchy
 +
 Mould technical readability
 ```
+
 ---
+
 40. PDF Optional Sections
-Optional content should disappear cleanly.
-Examples:
-Due date
-PO
-Vehicle
-UPI QR
-Notes
-Signature image
-Do not print meaningless empty labels unless the layout explicitly requires a stable structure.
+    Optional content should disappear cleanly.
+    Examples:
+    Due date
+    PO
+    Vehicle
+    UPI QR
+    Notes
+    Signature image
+    Do not print meaningless empty labels unless the layout explicitly requires a stable structure.
+
 ---
+
 41. Long Document Handling
-For multi-page invoices:
-Repeat table headings.
-Prevent row clipping where practical.
-Preserve long descriptions.
-Keep totals together where possible.
-Keep signature/declaration on the final page.
-Show page numbers on every page.
-Very large blocks must have fallback behavior.
-Do not use unconditional "keep together" rules that can make an element impossible to render.
+    For multi-page invoices:
+    Repeat table headings.
+    Prevent row clipping where practical.
+    Preserve long descriptions.
+    Keep totals together where possible.
+    Keep signature/declaration on the final page.
+    Show page numbers on every page.
+    Very large blocks must have fallback behavior.
+    Do not use unconditional "keep together" rules that can make an element impossible to render.
+
 ---
+
 42. PDF Preview
-Preview, export and print must use the same generated PDF.
+    Preview, export and print must use the same generated PDF.
+
 ```text
 Invoice
    ↓
@@ -1031,10 +1200,13 @@ PDF
  ├── Export
  └── Print
 ```
+
 Do not create a separate HTML/UI version of the invoice for preview if the actual output is the PDFKit PDF. (The thermal receipt is a separate document format, built from the same finalized snapshot.)
 ---
+
 43. Printing Architecture
-Printing is an infrastructure concern.
+    Printing is an infrastructure concern.
+
 ```text
 PDFService
     ↓
@@ -1044,16 +1216,21 @@ PrintAdapter
     ↓
 Operating System Printer
 ```
+
 Use an interface:
+
 ```text
 PrintAdapter
 ```
+
 with platform-specific implementations.
 Start with Windows as the primary supported platform.
 The business/domain layers must have no dependency on Windows print APIs.
 ---
+
 44. Export Architecture
-Export should use a safe file-writing flow:
+    Export should use a safe file-writing flow:
+
 ```text
 Generate PDF
     ↓
@@ -1063,20 +1240,25 @@ Flush / verify
     ↓
 Atomic move to destination
 ```
+
 Do not overwrite an existing PDF silently unless that behavior is explicitly chosen by the user.
 Export failure must never modify invoice data.
 ---
+
 45. Backup Architecture
-Backup is a first-class reliability feature, not an end-of-project utility.
-Use SQLite's supported backup mechanism rather than blindly copying a live database file.
-Backup package should contain:
+    Backup is a first-class reliability feature, not an end-of-project utility.
+    Use SQLite's supported backup mechanism rather than blindly copying a live database file.
+    Backup package should contain:
+
 ```text
 database
 application/schema version
 required assets
 manifest
 ```
+
 Conceptually:
+
 ```text
 Live Database
       ↓
@@ -1088,10 +1270,13 @@ Integrity Validation
       ↓
 Published Backup
 ```
+
 Never publish a backup that has not been validated.
 ---
+
 46. Restore Architecture
-Restore must be staged.
+    Restore must be staged.
+
 ```text
 Select Backup
       ↓
@@ -1111,15 +1296,20 @@ Replace Database
       ↓
 Reload
 ```
+
 If replacement or reload fails:
+
 ```text
 Recover from safety backup
 ```
+
 A restore must not silently overwrite current usable data.
 ---
+
 47. Restore and Invoice Numbering
-Restoring an older backup can reintroduce an old sequence.
-Example:
+    Restoring an older backup can reintroduce an old sequence.
+    Example:
+
 ```text
 Backup contains invoices through 100
 
@@ -1131,28 +1321,34 @@ Restore old backup
 Database thinks:
 next = 101
 ```
+
 The unique constraint cannot prevent reuse of invoices that are no longer present in the restored database.
 Therefore, restored data must enter a recovery/reconciliation state when necessary.
 The operator must confirm the current high-water mark for affected invoice series before new finalization.
 The application should prevent silent reuse.
 This safeguard does not recover missing invoice records; it only prevents accidental reuse of their numbers.
 ---
+
 48. Asset Backup / Restore
-Because finalized invoices can reference versioned assets, backup/restore must preserve:
+    Because finalized invoices can reference versioned assets, backup/restore must preserve:
+
 ```text
 Logo versions
 Signature versions
 Other invoice assets
 ```
+
 Restore must validate that required assets exist.
 If an asset is missing:
 do not silently substitute a newer asset;
 report the missing asset;
 preserve the current database if restore cannot be completed safely.
 ---
+
 49. File System Architecture
-Use platform-aware user-data paths.
-Conceptually:
+    Use platform-aware user-data paths.
+    Conceptually:
+
 ```text
 User Data/
 ├── database/
@@ -1171,33 +1367,39 @@ User Data/
 └── logs/
     └── app.log
 ```
+
 Do not hardcode Unix-style `~/.invoices_local` into application behavior.
 Resolve the platform-appropriate application-data directory.
 ---
+
 50. Configuration Architecture
-User-editable configuration should be stored locally.
-Examples:
-Company details
-Bank details
-UPI
-Invoice numbering
-Default tax
-Default payment terms
-Default notes
-Default terms
-Declaration
-Export path
-Backup settings
-Current template configuration
-`.env` must not be required for normal end-user operation.
+    User-editable configuration should be stored locally.
+    Examples:
+    Company details
+    Bank details
+    UPI
+    Invoice numbering
+    Default tax
+    Default payment terms
+    Default notes
+    Default terms
+    Declaration
+    Export path
+    Backup settings
+    Current template configuration
+    `.env` must not be required for normal end-user operation.
+
 ---
+
 51. Application Composition Root
-Use one composition root.
-Current:
+    Use one composition root.
+    Current:
+
 ```text
 src/main/app/composition.ts   buildApplication(databaseFile) / buildApplicationFromDb(db)
 src/main/index.ts             resolves paths, builds the application, registers IPC, opens the window
 ```
+
 Responsibilities:
 Resolve paths
 Open database
@@ -1207,6 +1409,7 @@ Create domain/application services
 Create infrastructure adapters
 Register IPC handlers (the renderer's only way in)
 Conceptually:
+
 ```text
 SQLite connection
        ↓
@@ -1216,11 +1419,14 @@ Services
        ↓
 IPC handlers (validate, gate)  ── preload window.api ──▶  React screens
 ```
+
 No random service construction from individual handlers or screens.
 ---
+
 52. UI Architecture
-React function components in the Electron renderer. Screens get data only through `window.api` and show the engine's results; they never calculate money or run SQL.
-Current modules:
+    React function components in the Electron renderer. Screens get data only through `window.api` and show the engine's results; they never calculate money or run SQL.
+    Current modules:
+
 ```text
 src/renderer/
 ├── App.tsx                 shell, sidebar navigation, in-memory routes, error boundaries
@@ -1232,24 +1438,31 @@ src/renderer/
 └── lib/                    api.ts (unwrap, errorMessage), format.ts (display only),
                             invoiceDraft.ts, thermalReceipt.ts, onlineMode.ts, theme.ts
 ```
+
 Avoid giant screen components; split large editors into sections and hooks (roadmap P2-1).
 ---
+
 53. Invoice UI State
-The invoice form should explicitly distinguish:
+    The invoice form should explicitly distinguish:
+
 ```text
 Draft editing
 Finalization validation
 Finalized read-only view
 Cancelled view
 ```
+
 Draft actions
+
 ```text
 Save Draft
 Close
 Delete Draft
 Finalize
 ```
+
 Finalized actions
+
 ```text
 View
 Preview
@@ -1259,28 +1472,36 @@ Mark Payment Status
 Cancel
 Duplicate
 ```
+
 Cancelled actions
+
 ```text
 View
 Preview
 Export
 Duplicate
 ```
+
 Do not show "Save" or unrestricted editing controls for finalized invoices.
 ---
+
 54. Dirty State Handling
-The invoice editor must track unsaved changes.
-When closing a dirty draft:
+    The invoice editor must track unsaved changes.
+    When closing a dirty draft:
+
 ```text
 Save
 Discard
 Cancel
 ```
+
 must be offered where appropriate.
 "Cancel invoice" must never be used for merely closing an unsaved draft.
 ---
+
 55. Error Handling
-Define application-level errors:
+    Define application-level errors:
+
 ```text
 ValidationError
 InvoiceStateError
@@ -1293,43 +1514,51 @@ BackupError
 RestoreError
 AssetError
 ```
+
 UI converts these to business-friendly messages.
 Domain/application services must not display UI dialogs directly.
 ---
+
 56. Logging
-Log from the main process to local files in the `logs` folder of the user-data directory (`src/main/paths.ts`). A file logger is not implemented yet (roadmap P1-8); until then only startup-backup failures are written to stderr.
-Log:
-Startup/shutdown
-Migration errors
-Invoice finalization failures
-PDF failures
-Printer failures
-Backup failures
-Restore failures
-Do not log:
-Unnecessary customer personal information
-Sensitive payment credentials
-Full invoice contents unless intentionally required for diagnostics
-Never log PINs or PIN hashes.
-Create the logger once in the main process so repeated setup does not open duplicate log files.
+    Log from the main process to local files in the `logs` folder of the user-data directory (`src/main/paths.ts`). A file logger is not implemented yet (roadmap P1-8); until then only startup-backup failures are written to stderr.
+    Log:
+    Startup/shutdown
+    Migration errors
+    Invoice finalization failures
+    PDF failures
+    Printer failures
+    Backup failures
+    Restore failures
+    Do not log:
+    Unnecessary customer personal information
+    Sensitive payment credentials
+    Full invoice contents unless intentionally required for diagnostics
+    Never log PINs or PIN hashes.
+    Create the logger once in the main process so repeated setup does not open duplicate log files.
+
 ---
+
 57. Threading Rules
-Most local database operations may remain synchronous.
-Potentially long operations:
-PDF generation for unusually large invoices
-Backup
-Restore
-Large file operations
-These may move to a worker (Node `worker_threads` or an Electron utility process) if measurement shows they block.
-Rule:
+    Most local database operations may remain synchronous.
+    Potentially long operations:
+    PDF generation for unusually large invoices
+    Backup
+    Restore
+    Large file operations
+    These may move to a worker (Node `worker_threads` or an Electron utility process) if measurement shows they block.
+    Rule:
+
 > The renderer never blocks on the database: all data access is async IPC. `better-sqlite3` is synchronous inside the main process, so a long query or import blocks every IPC call until it finishes; keep such operations short or move them off the main process.
-If SQLite access occurs from a worker:
-Use a connection opened by that worker.
-Keep one writer; rely on SQLite locking and `BEGIN IMMEDIATE`.
-CPU-heavy hashing (App Lock PBKDF2) uses the async crypto API so it runs off the main thread.
+> If SQLite access occurs from a worker:
+> Use a connection opened by that worker.
+> Keep one writer; rely on SQLite locking and `BEGIN IMMEDIATE`.
+> CPU-heavy hashing (App Lock PBKDF2) uses the async crypto API so it runs off the main thread.
+
 ---
+
 58. Backup and Worker Interaction
-Before backup/restore:
+    Before backup/restore:
+
 ```text
 Coordinate active DB work
         ↓
@@ -1337,37 +1566,44 @@ Ensure transaction state is stable
         ↓
 Perform backup/restore
 ```
+
 There must be a clear connection-lifetime policy.
 No background task may continue writing to a database while restore is replacing it.
 ---
+
 59. Performance
-The application is intended for a small-business local workload.
-Target:
-Fast startup
-Responsive invoice form
-Fast customer search
-Fast invoice search
-PDF generated within a few seconds for normal invoices
-Thousands of invoices remain usable
-Do not use:
-Distributed caching
-Message brokers
-Remote services
-to solve a workload SQLite can handle.
+    The application is intended for a small-business local workload.
+    Target:
+    Fast startup
+    Responsive invoice form
+    Fast customer search
+    Fast invoice search
+    PDF generated within a few seconds for normal invoices
+    Thousands of invoices remain usable
+    Do not use:
+    Distributed caching
+    Message brokers
+    Remote services
+    to solve a workload SQLite can handle.
+
 ---
+
 60. Security and Data Integrity
-The application is local-only, so the key security concerns are:
-Safe SQL
-Local file permissions
-Data loss prevention
-Reliable backup
-Controlled destructive operations
-Immutable finalized records
-Use parameterized SQL.
-Do not execute SQL built from user input.
+    The application is local-only, so the key security concerns are:
+    Safe SQL
+    Local file permissions
+    Data loss prevention
+    Reliable backup
+    Controlled destructive operations
+    Immutable finalized records
+    Use parameterized SQL.
+    Do not execute SQL built from user input.
+
 ---
+
 61. Testing Architecture
-Testing follows the same boundaries as production code.
+    Testing follows the same boundaries as production code.
+
 ```text
 Unit
   ↓
@@ -1381,6 +1617,7 @@ UI / Integration
   ↓
 Packaged Windows smoke test
 ```
+
 61.1 Domain Unit Tests
 Test:
 Money parsing
@@ -1439,15 +1676,19 @@ Number reconciliation after restoring an old backup
 61.6 UI Tests
 Focus on critical workflows rather than implementation details of every widget.
 ---
+
 62. Golden Invoice Fixtures
-Use fixture data under:
+    Use fixture data under:
+
 ```text
 tests/fixtures/
 ├── invoice_043.json
 └── invoice_089.json
 ```
+
 The documented aggregate values are:
 Invoice 043
+
 ```text
 Taxable Value : ₹12,280.00
 CGST          : ₹1,105.20
@@ -1455,7 +1696,9 @@ SGST          : ₹1,105.20
 Round-Off     : -₹0.40
 Grand Total   : ₹14,490.00
 ```
+
 Invoice 089
+
 ```text
 Taxable Value : ₹8,332.00
 CGST          : ₹749.88
@@ -1463,30 +1706,36 @@ SGST          : ₹749.88
 Round-Off     : ₹0.24
 Grand Total   : ₹9,832.00
 ```
+
 Do not invent missing original line-level inputs.
 Where only aggregate values are known, tests must be labelled as aggregate regression tests rather than claiming complete pixel/value reproduction of the original source invoice.
 ---
+
 63. Testing Financial Precision
-Tests must cover:
-₹0.01
-Small taxable amounts
-Paise
-Fractional quantities
-Discounts
-Multiple tax rates
-Same HSN/SAC with different tax rates
-Positive round-off
-Negative round-off
-Large valid totals
-Invalid negative values
-NaN/infinity rejection
-Every numeric round trip must be exact.
+    Tests must cover:
+    ₹0.01
+    Small taxable amounts
+    Paise
+    Fractional quantities
+    Discounts
+    Multiple tax rates
+    Same HSN/SAC with different tax rates
+    Positive round-off
+    Negative round-off
+    Large valid totals
+    Invalid negative values
+    NaN/infinity rejection
+    Every numeric round trip must be exact.
+
 ---
+
 64. Windows-First Validation
-Primary release platform:
+    Primary release platform:
+
 ```text
 Windows
 ```
+
 A Windows smoke-test environment must prove:
 Clean install
 Clean launch
@@ -1505,14 +1754,18 @@ Offline operation
 Data-preserving upgrade
 Cross-platform packaging is optional future work unless a business requirement requires it.
 ---
+
 65. Packaging Architecture
-Separate application installation from user data.
+    Separate application installation from user data.
+
 ```text
 Application Install
         ≠
 User Data
 ```
+
 Example:
+
 ```text
 Application directory
     ↓
@@ -1526,21 +1779,26 @@ Backups
 Assets
 Logs
 ```
+
 An application update must not delete invoice data.
 ---
+
 66. Reproducible Build
-Packaging configuration should be committed to source control.
-The build should define:
-Node.js and Electron versions
-Dependency versions/ranges (package-lock.json)
-Application version
-Bundled assets
-Entry point
-Windows packaging configuration
-Do not rely on an undocumented development environment.
+    Packaging configuration should be committed to source control.
+    The build should define:
+    Node.js and Electron versions
+    Dependency versions/ranges (package-lock.json)
+    Application version
+    Bundled assets
+    Entry point
+    Windows packaging configuration
+    Do not rely on an undocumented development environment.
+
 ---
+
 67. Application Startup
-Startup sequence:
+    Startup sequence:
+
 ```text
 Launch
   ↓
@@ -1562,11 +1820,14 @@ Create UI models/controllers
   ↓
 Open main window
 ```
+
 No network health check is allowed.
 If migration or database initialization fails, fail safely with a clear error.
 ---
+
 68. Application Shutdown
-Shutdown should:
+    Shutdown should:
+
 ```text
 Stop background operations
       ↓
@@ -1580,11 +1841,14 @@ Close DB connections
       ↓
 Exit
 ```
+
 Restore cannot occur while another component still owns an active write connection.
 ---
+
 69. Offline Boundary
-The runtime must operate fully without internet access.
-Required offline workflows:
+    The runtime must operate fully without internet access.
+    Required offline workflows:
+
 ```text
 Create customer
 Create draft
@@ -1598,6 +1862,7 @@ Search
 Backup
 Restore
 ```
+
 There must be no runtime dependency on:
 AWS
 Azure
@@ -1607,8 +1872,10 @@ Online GST services
 Cloud authentication
 Remote databases
 ---
+
 70. Architecture Folder Structure
-Recommended final structure:
+    Recommended final structure:
+
 ```text
 invoice-generator/
 │
@@ -1666,13 +1933,18 @@ invoice-generator/
 ├── README.md
 └── .gitignore
 ```
+
 ---
+
 71. Architecture Decision Records
-Significant decisions should be recorded separately in:
+    Significant decisions should be recorded separately in:
+
 ```text
 docs/DECISIONS.md
 ```
+
 Examples (see `docs/DECISIONS.md` for the actual numbered records):
+
 ```text
 D-038  Electron + React + TypeScript runtime stack (supersedes D-002)
 D-004  Decimal for money, integer paise in SQLite
@@ -1681,13 +1953,17 @@ D-011  PDF renderer never queries the database
 D-001  Windows is the first release platform
 D-036  Opt-in online mode for internet features
 ```
+
 This prevents AI agents from repeatedly revisiting settled decisions.
 ---
+
 72. Open Questions
-Unresolved business decisions must be tracked in:
+    Unresolved business decisions must be tracked in:
+
 ```text
 docs/OPEN_QUESTIONS.md
 ```
+
 Examples:
 Exact invoice-number allocation point
 Existing Tally sequence initialization
@@ -1699,8 +1975,10 @@ Historical PDF/template policy
 Cancellation workflow for already reported invoices
 AI agents must not silently invent answers to these questions.
 ---
+
 73. Kiro Steering Rules
-Kiro should always be reminded of these project constraints:
+    Kiro should always be reminded of these project constraints:
+
 ```text
 1. Local desktop billing application.
 2. No cloud runtime.
@@ -1723,9 +2001,12 @@ Kiro should always be reminded of these project constraints:
 19. Do not add infrastructure without a requirement.
 20. Do not silently modify requirements.
 ```
+
 ---
+
 74. Implementation Dependency Order
-The recommended implementation sequence is:
+    The recommended implementation sequence is:
+
 ```text
 0. Contract reconciliation
         ↓
@@ -1781,26 +2062,31 @@ The recommended implementation sequence is:
         ↓
 26. Final acceptance
 ```
+
 Tasks 12, 14, 19 and 23 should be decomposed into smaller subtasks before execution.
 ---
+
 75. Quality Gates
-Use stage gates rather than measuring progress by checkbox count.
-Gate A — Contracts
-Requirements, rules and design agree.
-Gate B — Calculations
-Financial calculations pass independently.
-Gate C — Record Safety
-Persistence, finalization, numbering, snapshots and recovery work correctly.
-Gate D — Documents
-PDF renders correctly and Windows printing is proven.
-Gate E — User Workflow
-The complete desktop workflow works.
-Gate F — Release
-Clean Windows installation works offline and data recovery is proven.
-Do not move to the next dependent stage when the gate fails.
+    Use stage gates rather than measuring progress by checkbox count.
+    Gate A — Contracts
+    Requirements, rules and design agree.
+    Gate B — Calculations
+    Financial calculations pass independently.
+    Gate C — Record Safety
+    Persistence, finalization, numbering, snapshots and recovery work correctly.
+    Gate D — Documents
+    PDF renders correctly and Windows printing is proven.
+    Gate E — User Workflow
+    The complete desktop workflow works.
+    Gate F — Release
+    Clean Windows installation works offline and data recovery is proven.
+    Do not move to the next dependent stage when the gate fails.
+
 ---
+
 76. Definition of Ready
-A task is ready for implementation only when:
+    A task is ready for implementation only when:
+
 ```text
 Requirement exists
 Design exists
@@ -1810,9 +2096,12 @@ Test strategy exists
 No unresolved blocking question
 Scope is clear
 ```
+
 ---
+
 77. Definition of Done
-A task is complete only when:
+    A task is complete only when:
+
 ```text
 Code implemented
 Tests added where applicable
@@ -1823,11 +2112,14 @@ No unrelated changes
 Documentation updated when behavior changed
 Task status updated
 ```
+
 A checkbox alone is not evidence of completion.
 ---
+
 78. Final Architectural Principle
-The application should remain deliberately simple.
-The complexity worth paying for is:
+    The application should remain deliberately simple.
+    The complexity worth paying for is:
+
 ```text
 Financial correctness
 Invoice immutability
@@ -1837,7 +2129,9 @@ Reliable backup/restore
 Accurate PDF output
 Good desktop UX
 ```
+
 The complexity not worth paying for is:
+
 ```text
 Cloud infrastructure
 Distributed systems
@@ -1847,7 +2141,9 @@ Message queues
 Online synchronization
 Full ERP features
 ```
+
 The final target is:
+
 ```text
                   KIRO
           Development / AI Tool
@@ -1877,5 +2173,6 @@ The final target is:
                            │      │      │
                          PDFs  Backups Assets
 ```
+
 The architecture is intentionally boring.
 For billing software, that is the correct outcome: make the financial rules explicit, keep the state safe, keep the PDF deterministic, and avoid infrastructure that does not solve a real business problem.

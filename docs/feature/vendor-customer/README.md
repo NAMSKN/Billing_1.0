@@ -20,11 +20,11 @@ The **Vendor & Customer Management** (`vendor-customer`) feature provides centra
 
 Following our documentation architecture standards, all specifications for this feature are organized below:
 
-| Document | Description | Key Focus Areas |
-|---|---|---|
-| [**`VENDOR_CUSTOMER_RULES.md`**](./VENDOR_CUSTOMER_RULES.md) | Business Rules Baseline | Entity types, GSTIN/PAN parsing & validation, multiple delivery addresses, credit terms, and soft-delete/archival policies. |
-| [**`UI_LAYOUT.md`**](./UI_LAYOUT.md) | UI Layout & Interaction Spec | Master list screens, role filtering (`Customer` / `Vendor`), entity editor forms, address cards, and keyboard navigation. |
-| [**`ACCEPTANCE.md`**](./ACCEPTANCE.md) | Feature Acceptance Criteria | Functional acceptance criteria, data integrity checks, duplicate prevention, and invoice linking validation. |
+| Document                                                     | Description                  | Key Focus Areas                                                                                                             |
+| ------------------------------------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [**`VENDOR_CUSTOMER_RULES.md`**](./VENDOR_CUSTOMER_RULES.md) | Business Rules Baseline      | Entity types, GSTIN/PAN parsing & validation, multiple delivery addresses, credit terms, and soft-delete/archival policies. |
+| [**`UI_LAYOUT.md`**](./UI_LAYOUT.md)                         | UI Layout & Interaction Spec | Master list screens, role filtering (`Customer` / `Vendor`), entity editor forms, address cards, and keyboard navigation.   |
+| [**`ACCEPTANCE.md`**](./ACCEPTANCE.md)                       | Feature Acceptance Criteria  | Functional acceptance criteria, data integrity checks, duplicate prevention, and invoice linking validation.                |
 
 ---
 

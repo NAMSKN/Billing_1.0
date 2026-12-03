@@ -24,7 +24,14 @@ function bill(over: Partial<ParsedBill> = {}): ParsedBill {
     grandTotal: 11800,
     taxBreakdown: { taxableValue: 10000, cgst: 0, sgst: 0, igst: 1800, cess: 0, roundOff: 0 },
     items: [
-      { name: 'EN-31 round bar', hsn: '7228', quantity: 2, rate: 5000, amount: 10000, taxPercent: 18 },
+      {
+        name: 'EN-31 round bar',
+        hsn: '7228',
+        quantity: 2,
+        rate: 5000,
+        amount: 10000,
+        taxPercent: 18,
+      },
     ],
     rawText: '',
     ...over,
@@ -57,7 +64,11 @@ describe('purchaseDraftFromOcr', () => {
   });
 
   it('does not invent a vendor when the GSTIN is unknown or unread', () => {
-    const unknown = purchaseDraftFromOcr(bill({ supplierGstin: '29ZZZZZ9999Z1Z5' }), [VENDOR], ids());
+    const unknown = purchaseDraftFromOcr(
+      bill({ supplierGstin: '29ZZZZZ9999Z1Z5' }),
+      [VENDOR],
+      ids(),
+    );
     expect(unknown.draft.party_id).toBeNull();
     expect(unknown.notes.join(' ')).toMatch(/No vendor with GSTIN 29ZZZZZ9999Z1Z5/);
 
@@ -67,7 +78,11 @@ describe('purchaseDraftFromOcr', () => {
   });
 
   it('flags a missing bill number or date instead of filling them in', () => {
-    const { draft, notes } = purchaseDraftFromOcr(bill({ invoiceNumber: '', date: '' }), [VENDOR], ids());
+    const { draft, notes } = purchaseDraftFromOcr(
+      bill({ invoiceNumber: '', date: '' }),
+      [VENDOR],
+      ids(),
+    );
     expect(draft.supplier_bill_number).toBe('');
     expect(draft.supplier_bill_date).toBe('');
     expect(notes).toHaveLength(2);

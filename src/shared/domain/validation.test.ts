@@ -178,8 +178,11 @@ describe('supplier bill on purchase invoices', () => {
     customer: customer(),
     invoiceDate: new Date(2026, 7, 12),
   });
-  const purchase = (bill: Partial<Invoice>): Invoice =>
-    ({ ...invoice([line()]), kind: InvoiceKind.PURCHASE, ...bill });
+  const purchase = (bill: Partial<Invoice>): Invoice => ({
+    ...invoice([line()]),
+    kind: InvoiceKind.PURCHASE,
+    ...bill,
+  });
   const fields = (issues: { field: string }[]) => issues.map((i) => i.field);
 
   it('finalizes when the supplier bill number and date are present', () => {

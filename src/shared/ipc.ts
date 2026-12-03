@@ -183,9 +183,7 @@ export const IpcEvent = {
 } as const;
 
 /** A uniform envelope so the renderer can distinguish success from typed errors. */
-export type IpcResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: IpcError };
+export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcError };
 
 export interface IpcError {
   code: string;

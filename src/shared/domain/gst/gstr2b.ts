@@ -94,13 +94,13 @@ export function parseGstr2bJson(jsonData: unknown): TwoBItem[] {
   const b2bList = Array.isArray(docdata.b2b) ? docdata.b2b : [];
 
   for (const rawSup of b2bList) {
-    const sup = (rawSup && typeof rawSup === 'object') ? (rawSup as Record<string, unknown>) : {};
+    const sup = rawSup && typeof rawSup === 'object' ? (rawSup as Record<string, unknown>) : {};
     const ctin = jsonText(sup.ctin);
     const cname = jsonText(sup.cname) || jsonText(sup.trdnm);
     const invList = Array.isArray(sup.inv) ? sup.inv : [];
 
     for (const rawInv of invList) {
-      const inv = (rawInv && typeof rawInv === 'object') ? (rawInv as Record<string, unknown>) : {};
+      const inv = rawInv && typeof rawInv === 'object' ? (rawInv as Record<string, unknown>) : {};
       const inum = jsonText(inv.inum);
       const idt = jsonText(inv.idt);
       const val = Number(inv.val) || 0;
@@ -114,7 +114,7 @@ export function parseGstr2bJson(jsonData: unknown): TwoBItem[] {
 
       const itemsList = Array.isArray(inv.items) ? inv.items : [];
       for (const rawItm of itemsList) {
-        const itm = (rawItm && typeof rawItm === 'object') ? (rawItm as Record<string, unknown>) : {};
+        const itm = rawItm && typeof rawItm === 'object' ? (rawItm as Record<string, unknown>) : {};
         txval += Number(itm.txval) || 0;
         igst += Number(itm.iamt) || 0;
         cgst += Number(itm.camt) || 0;

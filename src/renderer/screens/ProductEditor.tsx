@@ -149,13 +149,23 @@ export function ProductEditor({
               </Select>
             </Field>
             <Field label="Name *" className="col-span-2">
-              <Input value={draft.name} onChange={(e) => set({ name: e.target.value })} data-autofocus />
+              <Input
+                value={draft.name}
+                onChange={(e) => set({ name: e.target.value })}
+                data-autofocus
+              />
             </Field>
             <Field label="HSN/SAC Code">
-              <Input value={draft.hsn_sac_code} onChange={(e) => set({ hsn_sac_code: e.target.value })} />
+              <Input
+                value={draft.hsn_sac_code}
+                onChange={(e) => set({ hsn_sac_code: e.target.value })}
+              />
             </Field>
             <Field label="Barcode No.">
-              <Input value={draft.barcode_no} onChange={(e) => set({ barcode_no: e.target.value })} />
+              <Input
+                value={draft.barcode_no}
+                onChange={(e) => set({ barcode_no: e.target.value })}
+              />
             </Field>
             <Field label="Product Note" className="col-span-2">
               <Textarea value={draft.note} onChange={(e) => set({ note: e.target.value })} />
@@ -179,13 +189,24 @@ export function ProductEditor({
         <Section title="Tax">
           <div className="grid grid-cols-4 gap-4">
             <Field label="Tax %">
-              <Input value={draft.tax_rate} onChange={(e) => set({ tax_rate: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.tax_rate}
+                onChange={(e) => set({ tax_rate: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="CESS %">
-              <Input value={draft.cess_percent} onChange={(e) => set({ cess_percent: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.cess_percent}
+                onChange={(e) => set({ cess_percent: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="CESS Type">
-              <Select value={draft.cess_type} onChange={(e) => set({ cess_type: e.target.value as CessType })}>
+              <Select
+                value={draft.cess_type}
+                onChange={(e) => set({ cess_type: e.target.value as CessType })}
+              >
                 {Object.values(CessType).map((t) => (
                   <option key={t} value={t}>
                     {CESS_TYPE_LABEL[t]}
@@ -194,11 +215,20 @@ export function ProductEditor({
               </Select>
             </Field>
             <Field label="CESS Amount">
-              <Input value={draft.cess_amount} onChange={(e) => set({ cess_amount: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.cess_amount}
+                onChange={(e) => set({ cess_amount: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
           </div>
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.no_itc} onChange={(e) => set({ no_itc: e.target.checked })} className="h-4 w-4 accent-accent" />
+            <input
+              type="checkbox"
+              checked={draft.no_itc}
+              onChange={(e) => set({ no_itc: e.target.checked })}
+              className="h-4 w-4 accent-accent"
+            />
             No ITC
           </label>
         </Section>
@@ -206,13 +236,24 @@ export function ProductEditor({
         <Section title="Sales Pricing">
           <div className="grid grid-cols-4 gap-4">
             <Field label="Sell Price">
-              <Input value={draft.sell_price} onChange={(e) => set({ sell_price: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.sell_price}
+                onChange={(e) => set({ sell_price: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Sell Price (Incl. Tax)">
-              <Input value={draft.sell_price_incl_tax} onChange={(e) => set({ sell_price_incl_tax: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.sell_price_incl_tax}
+                onChange={(e) => set({ sell_price_incl_tax: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Discount Type">
-              <Select value={draft.sale_discount_type} onChange={(e) => set({ sale_discount_type: e.target.value as DiscountType })}>
+              <Select
+                value={draft.sale_discount_type}
+                onChange={(e) => set({ sale_discount_type: e.target.value as DiscountType })}
+              >
                 {Object.values(DiscountType).map((t) => (
                   <option key={t} value={t}>
                     {DISCOUNT_TYPE_LABEL[t]}
@@ -221,7 +262,11 @@ export function ProductEditor({
               </Select>
             </Field>
             <Field label="Discount">
-              <Input value={draft.sale_discount_value} onChange={(e) => set({ sale_discount_value: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.sale_discount_value}
+                onChange={(e) => set({ sale_discount_value: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
           </div>
         </Section>
@@ -229,13 +274,24 @@ export function ProductEditor({
         <Section title="Purchase Pricing">
           <div className="grid grid-cols-4 gap-4">
             <Field label="Purchase Price">
-              <Input value={draft.purchase_price} onChange={(e) => set({ purchase_price: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.purchase_price}
+                onChange={(e) => set({ purchase_price: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Purchase Price (Incl. Tax)">
-              <Input value={draft.purchase_price_incl_tax} onChange={(e) => set({ purchase_price_incl_tax: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.purchase_price_incl_tax}
+                onChange={(e) => set({ purchase_price_incl_tax: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
             <Field label="Discount Type">
-              <Select value={draft.purchase_discount_type} onChange={(e) => set({ purchase_discount_type: e.target.value as DiscountType })}>
+              <Select
+                value={draft.purchase_discount_type}
+                onChange={(e) => set({ purchase_discount_type: e.target.value as DiscountType })}
+              >
                 {Object.values(DiscountType).map((t) => (
                   <option key={t} value={t}>
                     {DISCOUNT_TYPE_LABEL[t]}
@@ -244,7 +300,11 @@ export function ProductEditor({
               </Select>
             </Field>
             <Field label="Discount">
-              <Input value={draft.purchase_discount_value} onChange={(e) => set({ purchase_discount_value: e.target.value })} inputMode="decimal" />
+              <Input
+                value={draft.purchase_discount_value}
+                onChange={(e) => set({ purchase_discount_value: e.target.value })}
+                inputMode="decimal"
+              />
             </Field>
           </div>
         </Section>
@@ -253,7 +313,10 @@ export function ProductEditor({
           <Section title="Stock (Products only)">
             <div className="grid grid-cols-3 gap-4">
               <Field label="Stock Type">
-                <Select value={draft.stock_type} onChange={(e) => set({ stock_type: e.target.value as StockType })}>
+                <Select
+                  value={draft.stock_type}
+                  onChange={(e) => set({ stock_type: e.target.value as StockType })}
+                >
                   {Object.values(StockType).map((t) => (
                     <option key={t} value={t}>
                       {STOCK_TYPE_LABEL[t]}
@@ -284,15 +347,30 @@ export function ProductEditor({
         <Section title="Flags">
           <div className="flex flex-col gap-2 text-sm">
             <label className="flex cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={draft.is_manufactured} onChange={(e) => set({ is_manufactured: e.target.checked })} className="h-4 w-4 accent-accent" />
+              <input
+                type="checkbox"
+                checked={draft.is_manufactured}
+                onChange={(e) => set({ is_manufactured: e.target.checked })}
+                className="h-4 w-4 accent-accent"
+              />
               Manufacturing
             </label>
             <label className="flex cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={!draft.is_sellable} onChange={(e) => set({ is_sellable: !e.target.checked })} className="h-4 w-4 accent-accent" />
+              <input
+                type="checkbox"
+                checked={!draft.is_sellable}
+                onChange={(e) => set({ is_sellable: !e.target.checked })}
+                className="h-4 w-4 accent-accent"
+              />
               Non-sellable (hide from new invoices)
             </label>
             <label className="flex cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={draft.visible_on_documents} onChange={(e) => set({ visible_on_documents: e.target.checked })} className="h-4 w-4 accent-accent" />
+              <input
+                type="checkbox"
+                checked={draft.visible_on_documents}
+                onChange={(e) => set({ visible_on_documents: e.target.checked })}
+                className="h-4 w-4 accent-accent"
+              />
               Visible on documents
             </label>
           </div>

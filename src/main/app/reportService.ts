@@ -24,7 +24,18 @@ import { systemClock } from './clock';
  */
 
 const MONTH_LABELS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 function monthKey(iso: string): string | null {
@@ -136,9 +147,22 @@ export class ReportService {
 
     // --- Product rankings ---
     const ranked = [...productAgg.entries()]
-      .map(([name, v]) => ({ name, qty: v.qty, quantity: v.qty.toString(), amount: v.amount.toFixed(2) }))
+      .map(([name, v]) => ({
+        name,
+        qty: v.qty,
+        quantity: v.qty.toString(),
+        amount: v.amount.toFixed(2),
+      }))
       .sort((a, b) => b.qty.comparedTo(a.qty));
-    const toRank = ({ name, quantity, amount }: { name: string; quantity: string; amount: string }): ProductRank => ({
+    const toRank = ({
+      name,
+      quantity,
+      amount,
+    }: {
+      name: string;
+      quantity: string;
+      amount: string;
+    }): ProductRank => ({
       name,
       quantity,
       amount,

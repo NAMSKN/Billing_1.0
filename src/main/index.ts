@@ -40,7 +40,9 @@ function exitAfterFatalError(what: string, err: unknown): void {
   );
   app.exit(1);
 }
-process.on('uncaughtException', (err) => exitAfterFatalError('Uncaught exception in the main process', err));
+process.on('uncaughtException', (err) =>
+  exitAfterFatalError('Uncaught exception in the main process', err),
+);
 process.on('unhandledRejection', (reason) => {
   log.error('Unhandled promise rejection in the main process', reason);
 });
@@ -161,74 +163,78 @@ function createWindow(onlineModeEnabled: () => boolean): BrowserWindow {
   return win;
 }
 
-app.whenReady().then(() => {
-  // The losing instance is already quitting; never open the database from it.
-  if (!hasInstanceLock) return;
-  const paths = getAppPaths();
-  log = createFileLogger(paths.logsDir);
-  log.info(`Moulder Billing ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`);
+app
+  .whenReady()
+  .then(() => {
+    // The losing instance is already quitting; never open the database from it.
+    if (!hasInstanceLock) return;
+    const paths = getAppPaths();
+    log = createFileLogger(paths.logsDir);
+    log.info(
+      `Moulder Billing ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
+    );
 
-  // Apply the CSP to every response served to the renderer.
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-    callback({
-      responseHeaders: {
-        ...details.responseHeaders,
-        'Content-Security-Policy': [contentSecurityPolicy()],
-      },
+    // Apply the CSP to every response served to the renderer.
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [contentSecurityPolicy()],
+        },
+      });
     });
-  });
 
-  // Block permission requests (camera, geolocation, etc.) — offline billing
-  // app needs none of them.
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+    // Block permission requests (camera, geolocation, etc.) — offline billing
+    // app needs none of them.
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
-  const trustedOrigin: TrustedOrigin = {
-    devServerUrl: DEV_SERVER_URL,
-    indexHtmlPath: INDEX_HTML,
-    caseInsensitive: process.platform === 'win32',
-  };
-  const application = registerIpcHandlers(paths, trustedOrigin, log);
-  // After a restore, numbering issuance is blocked until reconciliation runs.
-  // The trusted pre-restore high-water was captured at restore time (D-029);
-  // reconcile it now so the next number never reuses one issued in the real world.
-  if (application.reconciliationService.isPending()) {
-    application.reconciliationService.reconcileAll();
-  }
-
-  // Rolling 30-day backup: one safe online snapshot per day on startup.
-  // Runs in the background; a failure must not stop the app from opening.
-  new BackupService(app.getVersion(), paths.backupsDir)
-    .runDailyRollingBackup(application.db, 30)
-    .then((dir) => log.info(`Daily backup written to ${dir}`))
-    .catch((err: unknown) => log.error('Daily rolling backup failed', err));
-
-  // App Lock auto-lock. Uses the system-wide idle time (no keyboard/mouse input
-  // anywhere), plus Windows lock and sleep. Locked stays locked until the PIN.
-  const lockService = application.appLockService;
-  const notifyLocked = () => mainWindow?.webContents.send(IpcEvent.AppLocked);
-  const lockOnSystemEvent = () => {
-    if (lockService.getStatus().enabled && !lockService.isLocked()) {
-      lockService.lock();
-      notifyLocked();
+    const trustedOrigin: TrustedOrigin = {
+      devServerUrl: DEV_SERVER_URL,
+      indexHtmlPath: INDEX_HTML,
+      caseInsensitive: process.platform === 'win32',
+    };
+    const application = registerIpcHandlers(paths, trustedOrigin, log);
+    // After a restore, numbering issuance is blocked until reconciliation runs.
+    // The trusted pre-restore high-water was captured at restore time (D-029);
+    // reconcile it now so the next number never reuses one issued in the real world.
+    if (application.reconciliationService.isPending()) {
+      application.reconciliationService.reconcileAll();
     }
-  };
-  const idleTimer = setInterval(() => {
-    if (lockService.lockIfIdle(powerMonitor.getSystemIdleTime())) notifyLocked();
-  }, AUTO_LOCK_CHECK_MS);
-  powerMonitor.on('lock-screen', lockOnSystemEvent);
-  powerMonitor.on('suspend', lockOnSystemEvent);
 
-  app.on('will-quit', () => {
-    clearInterval(idleTimer);
-    application.close();
-  });
-  const onlineModeEnabled = () => application.settingsService.isOnlineModeEnabled();
-  createWindow(onlineModeEnabled);
+    // Rolling 30-day backup: one safe online snapshot per day on startup.
+    // Runs in the background; a failure must not stop the app from opening.
+    new BackupService(app.getVersion(), paths.backupsDir)
+      .runDailyRollingBackup(application.db, 30)
+      .then((dir) => log.info(`Daily backup written to ${dir}`))
+      .catch((err: unknown) => log.error('Daily rolling backup failed', err));
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(onlineModeEnabled);
-  });
-})
+    // App Lock auto-lock. Uses the system-wide idle time (no keyboard/mouse input
+    // anywhere), plus Windows lock and sleep. Locked stays locked until the PIN.
+    const lockService = application.appLockService;
+    const notifyLocked = () => mainWindow?.webContents.send(IpcEvent.AppLocked);
+    const lockOnSystemEvent = () => {
+      if (lockService.getStatus().enabled && !lockService.isLocked()) {
+        lockService.lock();
+        notifyLocked();
+      }
+    };
+    const idleTimer = setInterval(() => {
+      if (lockService.lockIfIdle(powerMonitor.getSystemIdleTime())) notifyLocked();
+    }, AUTO_LOCK_CHECK_MS);
+    powerMonitor.on('lock-screen', lockOnSystemEvent);
+    powerMonitor.on('suspend', lockOnSystemEvent);
+
+    app.on('will-quit', () => {
+      clearInterval(idleTimer);
+      application.close();
+    });
+    const onlineModeEnabled = () => application.settingsService.isOnlineModeEnabled();
+    createWindow(onlineModeEnabled);
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow(onlineModeEnabled);
+    });
+  })
   // A start-up failure (e.g. the database cannot be opened or migrated) would
   // otherwise leave a running process with no window. Treat it as fatal.
   .catch((err: unknown) => exitAfterFatalError('Start-up failed', err));

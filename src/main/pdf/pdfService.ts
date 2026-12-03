@@ -1,11 +1,7 @@
 import { writeFile, rename, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Invoice } from '@shared/domain/models';
-import {
-  INVOICE_COPY_LABEL,
-  INVOICE_COPY_ORDER,
-  InvoiceCopyType,
-} from '@shared/domain/enums';
+import { INVOICE_COPY_LABEL, INVOICE_COPY_ORDER, InvoiceCopyType } from '@shared/domain/enums';
 import { buildRenderDto } from './renderDto';
 import { renderInvoicePdf } from './renderer';
 

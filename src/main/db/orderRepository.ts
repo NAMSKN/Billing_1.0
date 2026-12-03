@@ -166,8 +166,7 @@ export class SqliteOrderRepository implements OrderRepository {
   get(id: string): Order | null {
     const canonical = toCanonicalUuid(id);
     const row = this.db.prepare('SELECT * FROM orders WHERE id = ?').get(canonical) as
-      | OrderRow
-      | undefined;
+      OrderRow | undefined;
     if (!row) return null;
     const items = this.db
       .prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY sequence')
@@ -336,6 +335,8 @@ export class SqliteOrderRepository implements OrderRepository {
 
   /** Delete only drafts; FK cascade removes line items. */
   deleteDraft(id: string): void {
-    this.db.prepare("DELETE FROM orders WHERE id = ? AND status = 'DRAFT'").run(toCanonicalUuid(id));
+    this.db
+      .prepare("DELETE FROM orders WHERE id = ? AND status = 'DRAFT'")
+      .run(toCanonicalUuid(id));
   }
 }

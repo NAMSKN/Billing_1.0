@@ -25,7 +25,12 @@ function makeCompany(): Company {
   return {
     id: uuidv4(),
     name: 'Sri Engineering & Moulds',
-    address: { line: 'Plot 1, Industrial Estate', state_name: 'Karnataka', state_code: '29', godown: '' },
+    address: {
+      line: 'Plot 1, Industrial Estate',
+      state_name: 'Karnataka',
+      state_code: '29',
+      godown: '',
+    },
     gstin: '29ABCDE1234F1Z5',
     email: '',
     phone: '',

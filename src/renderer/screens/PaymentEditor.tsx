@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Save, CheckCircle2, Link2, Printer } from 'lucide-react';
 import type { PartyDto } from '@shared/partyDto';
-import type {
-  AllocatableInvoiceDto,
-  PaymentDto,
-  PaymentDraftInputDto,
-} from '@shared/paymentDto';
+import type { AllocatableInvoiceDto, PaymentDto, PaymentDraftInputDto } from '@shared/paymentDto';
 import {
   VoucherDirection,
   VOUCHER_DIRECTION_LABEL,
@@ -18,7 +14,18 @@ import { InvoiceStatus } from '@shared/domain/enums';
 import { unwrap, ApiError } from '../lib/api';
 import { rupees, formatDate, todayIso } from '../lib/format';
 import { checkAllocations, sumAmounts } from '@shared/domain/allocationCheck';
-import { Button, Card, CardBody, CardHeader, CardTitle, Field, Input, Select, Textarea, Badge } from '../components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  Badge,
+} from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
@@ -183,7 +190,10 @@ export function PaymentEditor({
     try {
       await persistDraft();
       const v = await unwrap<PaymentDto>(
-        window.api.payments.finalize({ id: voucher.id, paymentDate: voucher.payment_date || todayIso() }),
+        window.api.payments.finalize({
+          id: voucher.id,
+          paymentDate: voucher.payment_date || todayIso(),
+        }),
       );
       setVoucher(v);
       toast.success(`${noun} finalized: ${v.payment_number}`);
@@ -208,9 +218,7 @@ export function PaymentEditor({
   }
 
   const confirmedTotal = sumAmounts(
-    voucher.allocations
-      .filter((a) => a.status === AllocationStatus.CONFIRMED)
-      .map((a) => a.amount),
+    voucher.allocations.filter((a) => a.status === AllocationStatus.CONFIRMED).map((a) => a.amount),
   );
 
   // Live, exact checks of the amounts typed into the allocation grid. The
@@ -281,7 +289,9 @@ export function PaymentEditor({
                 }}
                 disabled={readOnly}
               >
-                <option value="">— Select {direction === VoucherDirection.RECEIPT ? 'customer' : 'vendor'} —</option>
+                <option value="">
+                  — Select {direction === VoucherDirection.RECEIPT ? 'customer' : 'vendor'} —
+                </option>
                 {parties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.company_name}
@@ -382,14 +392,20 @@ export function PaymentEditor({
                       return (
                         <tr key={c.invoice_id}>
                           <td className="px-3 py-2 font-medium">{c.invoice_number}</td>
-                          <td className="px-3 py-2 text-muted-foreground">{formatDate(c.invoice_date)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{rupees(c.outstanding)}</td>
+                          <td className="px-3 py-2 text-muted-foreground">
+                            {formatDate(c.invoice_date)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {rupees(c.outstanding)}
+                          </td>
                           <td className="px-3 py-2 text-right">
                             <div className="flex flex-col items-end">
                               <Input
                                 className={`w-28 text-right ${isLineInvalid ? 'border-danger focus-visible:ring-danger text-danger' : ''}`}
                                 value={alloc[c.invoice_id] ?? ''}
-                                onChange={(e) => setAlloc((a) => ({ ...a, [c.invoice_id]: e.target.value }))}
+                                onChange={(e) =>
+                                  setAlloc((a) => ({ ...a, [c.invoice_id]: e.target.value }))
+                                }
                                 inputMode="decimal"
                                 placeholder="0.00"
                                 disabled={readOnly}
@@ -420,7 +436,9 @@ export function PaymentEditor({
                   <span className="text-muted-foreground">Allocated / Voucher amount</span>
                   <span
                     className={
-                      overAllocated ? 'font-medium text-danger tabular-nums' : 'tabular-nums text-muted-foreground'
+                      overAllocated
+                        ? 'font-medium text-danger tabular-nums'
+                        : 'tabular-nums text-muted-foreground'
                     }
                   >
                     {rupees(enteredTotal)} / {rupees(voucher.amount)}
@@ -428,14 +446,14 @@ export function PaymentEditor({
                 </div>
                 {overAllocated && (
                   <p className="rounded-md bg-danger/10 px-2 py-1 text-xs text-danger">
-                    Allocations exceed the voucher amount by{' '}
-                    {rupees(check.overBy)}. Reduce an amount before
-                    saving or confirming.
+                    Allocations exceed the voucher amount by {rupees(check.overBy)}. Reduce an
+                    amount before saving or confirming.
                   </p>
                 )}
                 {hasLineExceeded && !overAllocated && (
                   <p className="rounded-md bg-danger/10 px-2 py-1 text-xs text-danger">
-                    One or more allocations exceed the invoice&rsquo;s outstanding balance. Adjust the amount before saving or confirming.
+                    One or more allocations exceed the invoice&rsquo;s outstanding balance. Adjust
+                    the amount before saving or confirming.
                   </p>
                 )}
                 {hasNegativeAlloc && (
@@ -452,7 +470,11 @@ export function PaymentEditor({
                   >
                     Save as draft
                   </Button>
-                  <Button size="sm" onClick={() => void confirmAllocations()} disabled={!canSaveAllocations}>
+                  <Button
+                    size="sm"
+                    onClick={() => void confirmAllocations()}
+                    disabled={!canSaveAllocations}
+                  >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Confirm allocations
                   </Button>
                 </div>

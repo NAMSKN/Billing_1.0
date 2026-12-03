@@ -51,7 +51,10 @@ describe('useAsyncData', () => {
     let fail = false;
     const { result } = renderHook(() =>
       useAsyncData(
-        () => (fail ? Promise.reject(new ApiError('HANDLER_ERROR', 'Database is busy')) : Promise.resolve(1)),
+        () =>
+          fail
+            ? Promise.reject(new ApiError('HANDLER_ERROR', 'Database is busy'))
+            : Promise.resolve(1),
         [],
         'Could not load.',
       ),

@@ -156,8 +156,7 @@ export function quantity(value: unknown, what: string): string | number {
 }
 
 /** Shown when an internal error's own text should not reach the user. */
-export const GENERIC_ERROR_MESSAGE =
-  'Something went wrong. The details were saved to the app log.';
+export const GENERIC_ERROR_MESSAGE = 'Something went wrong. The details were saved to the app log.';
 
 const INTERNAL_ERROR_NAMES = new Set([
   'TypeError',

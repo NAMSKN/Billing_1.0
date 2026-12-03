@@ -1,13 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Money } from './money';
-import {
-  ItemType,
-  StockType,
-  DiscountType,
-  CessType,
-  tracksStock,
-  type Product,
-} from './product';
+import { ItemType, StockType, DiscountType, CessType, tracksStock, type Product } from './product';
 import { validateProduct, normalizeName } from './productValidation';
 
 function product(overrides: Partial<Product> = {}): Product {
@@ -81,7 +74,10 @@ describe('validateProduct', () => {
 
   it('rejects a percentage discount above 100', () => {
     const errs = validateProduct(
-      product({ sale_discount_type: DiscountType.PERCENTAGE, sale_discount_value: new Money('150') }),
+      product({
+        sale_discount_type: DiscountType.PERCENTAGE,
+        sale_discount_value: new Money('150'),
+      }),
     );
     expect(errs.some((e) => e.includes('Sale Discount percentage'))).toBe(true);
   });

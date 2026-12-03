@@ -5,7 +5,12 @@ import { Money } from '@shared/domain/money';
 import { InvoiceKind, InvoiceStatus, PaymentStatus } from '@shared/domain/enums';
 import { emptyAddress, emptyReferences } from '@shared/domain/models';
 import type { Company, Customer, Invoice, InvoiceTotals } from '@shared/domain/models';
-import { ChallanDirection, ChallanType, emptyChallanParty, type Challan } from '@shared/domain/challan';
+import {
+  ChallanDirection,
+  ChallanType,
+  emptyChallanParty,
+  type Challan,
+} from '@shared/domain/challan';
 import { STANDARD_18 } from '@shared/domain/fixtures/golden';
 import { toPageFilter } from '@shared/listPage';
 import { connectMemory } from './connection';
@@ -260,7 +265,9 @@ describe('challan listPage', () => {
 
     expect(repo.listPage(toPageFilter({})).total).toBe(3);
     expect(repo.listPage(toPageFilter({ search: 'acme' })).total).toBe(2);
-    const cancelled = repo.listPage(toPageFilter({ status: InvoiceStatus.CANCELLED, search: 'acme' }));
+    const cancelled = repo.listPage(
+      toPageFilter({ status: InvoiceStatus.CANCELLED, search: 'acme' }),
+    );
     expect(cancelled.total).toBe(1);
     expect(cancelled.rows[0].party.name).toBe('Acme Tools');
   });

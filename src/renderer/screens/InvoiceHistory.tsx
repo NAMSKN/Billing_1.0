@@ -100,7 +100,11 @@ export function InvoiceHistory({
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Select className="w-44" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <Select
+          className="w-44"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="ALL">All statuses</option>
           <option value={InvoiceStatus.DRAFT}>Draft</option>
           <option value={InvoiceStatus.FINALIZED}>Finalized</option>
@@ -140,7 +144,9 @@ export function InvoiceHistory({
                     </div>
                   </td>
                   <td className="px-5 py-3 text-muted-foreground">{inv.party_name || '—'}</td>
-                  <td className="px-5 py-3 text-muted-foreground">{formatDate(inv.invoice_date)}</td>
+                  <td className="px-5 py-3 text-muted-foreground">
+                    {formatDate(inv.invoice_date)}
+                  </td>
                   <td className="px-5 py-3">
                     <StatusBadge status={inv.status} />
                   </td>
@@ -199,7 +205,12 @@ export function InvoiceHistory({
               ))}
             </tbody>
           </table>
-          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
+          <Pager
+            offset={list.offset}
+            limit={list.limit}
+            total={list.total}
+            onChange={list.setOffset}
+          />
         </Card>
       )}
 

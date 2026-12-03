@@ -112,13 +112,7 @@ function emptyChallanDto(): ChallanDto {
   };
 }
 
-export function ChallanEditor({
-  challanId,
-  onDone,
-}: {
-  challanId: string;
-  onDone: () => void;
-}) {
+export function ChallanEditor({ challanId, onDone }: { challanId: string; onDone: () => void }) {
   const toast = useToast();
   const [challan, setChallan] = useState<ChallanDto | null>(null);
   const [parties, setParties] = useState<PartyDto[]>([]);
@@ -535,9 +529,7 @@ export function ChallanEditor({
                   <option value="">— None —</option>
                   {/* Preserve a legacy value not present in the current list. */}
                   {challan.source_order_number &&
-                    !orders.some(
-                      (o) => (o.order_number ?? '') === challan.source_order_number,
-                    ) && (
+                    !orders.some((o) => (o.order_number ?? '') === challan.source_order_number) && (
                       <option value={challan.source_order_number}>
                         {challan.source_order_number}
                       </option>
@@ -655,7 +647,12 @@ export function ChallanEditor({
 
           {!readOnly ? (
             <div className="space-y-2">
-              <Button className="w-full" variant="outline" onClick={() => void saveDraft()} disabled={busy}>
+              <Button
+                className="w-full"
+                variant="outline"
+                onClick={() => void saveDraft()}
+                disabled={busy}
+              >
                 <Save className="h-4 w-4" /> Save Draft
               </Button>
               <Button className="w-full" onClick={() => void finalize()} disabled={busy}>
@@ -675,7 +672,9 @@ export function ChallanEditor({
             <Card>
               <CardBody className="text-sm text-muted-foreground">
                 Cancelled on {challan.cancelled_at.slice(0, 10)}.
-                {challan.cancel_reason && <div className="mt-1">Reason: {challan.cancel_reason}</div>}
+                {challan.cancel_reason && (
+                  <div className="mt-1">Reason: {challan.cancel_reason}</div>
+                )}
               </CardBody>
             </Card>
           )}
@@ -755,7 +754,11 @@ function LineRow({
           />
         </div>
         <Field className="col-span-3" label="HSN/SAC" labelClassName={LINE_LABEL}>
-          <Input value={line.hsn_sac} onChange={(e) => onChange({ hsn_sac: e.target.value })} disabled={readOnly} />
+          <Input
+            value={line.hsn_sac}
+            onChange={(e) => onChange({ hsn_sac: e.target.value })}
+            disabled={readOnly}
+          />
         </Field>
         <Field className="col-span-2" label="Qty" labelClassName={LINE_LABEL}>
           <Input
@@ -766,7 +769,11 @@ function LineRow({
           />
         </Field>
         <Field className="col-span-2" label="UOM" labelClassName={LINE_LABEL}>
-          <UnitSelect value={line.unit} onChange={(unit) => onChange({ unit })} disabled={readOnly} />
+          <UnitSelect
+            value={line.unit}
+            onChange={(unit) => onChange({ unit })}
+            disabled={readOnly}
+          />
         </Field>
         <Field className="col-span-2" label="Price" labelClassName={LINE_LABEL}>
           <Input

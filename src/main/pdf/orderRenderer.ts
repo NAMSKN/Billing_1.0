@@ -57,14 +57,21 @@ export function renderOrderPdf(dto: OrderRenderDTO): Promise<Buffer> {
 
 function drawHeader(doc: Doc, dto: OrderRenderDTO): void {
   const top = MARGIN;
-  doc.fillColor(COLOR.ink).font(FONT.bold).fontSize(SIZE.companyName).text(dto.company.name, MARGIN, top, {
-    width: CONTENT_WIDTH * 0.55,
-  });
+  doc
+    .fillColor(COLOR.ink)
+    .font(FONT.bold)
+    .fontSize(SIZE.companyName)
+    .text(dto.company.name, MARGIN, top, {
+      width: CONTENT_WIDTH * 0.55,
+    });
   doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.muted);
   const companyLines = [...dto.company.address_lines];
   if (dto.company.state) companyLines.push(dto.company.state);
   if (dto.company.gstin) companyLines.push(`GSTIN: ${dto.company.gstin}`);
-  doc.text(companyLines.join('\n'), MARGIN, doc.y + SP.xs, { width: CONTENT_WIDTH * 0.55, lineGap: 1.5 });
+  doc.text(companyLines.join('\n'), MARGIN, doc.y + SP.xs, {
+    width: CONTENT_WIDTH * 0.55,
+    lineGap: 1.5,
+  });
   const leftBottom = doc.y;
 
   doc.font(FONT.bold).fontSize(SIZE.title).fillColor(COLOR.accent).text(dto.title, MARGIN, top, {
@@ -95,10 +102,14 @@ function drawMetaTable(doc: Doc, rows: Array<[string, string]>, top: number): vo
       width: labelW,
       align: 'right',
     });
-    doc.font(FONT.bold).fontSize(SIZE.small).fillColor(COLOR.ink).text(value, x + labelW + SP.md, y, {
-      width: valueW,
-      align: 'right',
-    });
+    doc
+      .font(FONT.bold)
+      .fontSize(SIZE.small)
+      .fillColor(COLOR.ink)
+      .text(value, x + labelW + SP.md, y, {
+        width: valueW,
+        align: 'right',
+      });
     y += 13;
   }
   doc.y = y;
@@ -116,9 +127,20 @@ function drawParties(doc: Doc, dto: OrderRenderDTO): void {
   doc.y += SP.lg;
 }
 
-function partyBlock(doc: Doc, label: string, party: RenderParty, x: number, y: number, w: number): void {
+function partyBlock(
+  doc: Doc,
+  label: string,
+  party: RenderParty,
+  x: number,
+  y: number,
+  w: number,
+): void {
   eyebrow(doc, label, x, y, w);
-  doc.font(FONT.bold).fontSize(SIZE.body + 1).fillColor(COLOR.ink).text(party.name, x, doc.y + SP.xs, { width: w });
+  doc
+    .font(FONT.bold)
+    .fontSize(SIZE.body + 1)
+    .fillColor(COLOR.ink)
+    .text(party.name, x, doc.y + SP.xs, { width: w });
   doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.body);
   const lines = [...party.address_lines];
   if (party.state) lines.push(party.state);
@@ -130,9 +152,13 @@ function drawMeta(doc: Doc, dto: OrderRenderDTO): void {
   const parts: string[] = [];
   if (dto.delivery_mode) parts.push(`Delivery Mode: ${dto.delivery_mode}`);
   parts.push(`Reverse Charge: ${dto.reverse_charge ? 'Yes' : 'No'}`);
-  doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.muted).text(parts.join('     |     '), MARGIN, doc.y, {
-    width: CONTENT_WIDTH,
-  });
+  doc
+    .font(FONT.regular)
+    .fontSize(SIZE.small)
+    .fillColor(COLOR.muted)
+    .text(parts.join('     |     '), MARGIN, doc.y, {
+      width: CONTENT_WIDTH,
+    });
   doc.y += SP.md;
   rule(doc, doc.y);
   doc.y += SP.lg;
@@ -163,7 +189,10 @@ function drawLineItems(doc: Doc, dto: OrderRenderDTO): void {
       width: COLS.desc - SP.sm,
     });
     if (line.note) {
-      doc.fontSize(SIZE.small).fillColor(COLOR.muted).text(line.note, x, doc.y + 1, { width: COLS.desc - SP.sm });
+      doc
+        .fontSize(SIZE.small)
+        .fillColor(COLOR.muted)
+        .text(line.note, x, doc.y + 1, { width: COLS.desc - SP.sm });
       doc.fontSize(SIZE.body);
     }
     const descBottom = doc.y;
@@ -174,9 +203,13 @@ function drawLineItems(doc: Doc, dto: OrderRenderDTO): void {
     x += COLS.hsn;
     doc.text(`${line.quantity} ${line.unit}`, x, startY, { width: COLS.qty });
     x += COLS.qty;
-    doc.fillColor(COLOR.ink).text(line.rate, x, startY, { width: COLS.rate - SP.sm, align: 'right' });
+    doc
+      .fillColor(COLOR.ink)
+      .text(line.rate, x, startY, { width: COLS.rate - SP.sm, align: 'right' });
     x += COLS.rate;
-    doc.font(FONT.bold).text(line.amount, x, startY, { width: COLS.amount - SP.xs, align: 'right' });
+    doc
+      .font(FONT.bold)
+      .text(line.amount, x, startY, { width: COLS.amount - SP.xs, align: 'right' });
     doc.font(FONT.regular);
 
     doc.y = Math.max(descBottom, startY + 12) + ROW_PAD;
@@ -238,8 +271,14 @@ function drawTotals(doc: Doc, dto: OrderRenderDTO): void {
 
   const line = (label: string, value: string) => {
     const rowY = doc.y;
-    doc.font(FONT.regular).fontSize(SIZE.body).fillColor(COLOR.muted).text(label, x, rowY, { width: boxWidth * 0.5 });
-    doc.fillColor(COLOR.ink).text(value, x + boxWidth * 0.5, rowY, { width: boxWidth * 0.5, align: 'right' });
+    doc
+      .font(FONT.regular)
+      .fontSize(SIZE.body)
+      .fillColor(COLOR.muted)
+      .text(label, x, rowY, { width: boxWidth * 0.5 });
+    doc
+      .fillColor(COLOR.ink)
+      .text(value, x + boxWidth * 0.5, rowY, { width: boxWidth * 0.5, align: 'right' });
     doc.y = rowY + 15;
   };
 
@@ -294,19 +333,29 @@ function drawFooterBlock(doc: Doc, dto: OrderRenderDTO): void {
   if (dto.upi_id) bankLines.push(`UPI: ${dto.upi_id}`);
   if (bankLines.length) {
     eyebrow(doc, 'Bank Details', leftX, top, colW);
-    doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.body).text(bankLines.join('\n'), leftX, doc.y + SP.xs, {
-      width: colW,
-      lineGap: 1.5,
-    });
+    doc
+      .font(FONT.regular)
+      .fontSize(SIZE.small)
+      .fillColor(COLOR.body)
+      .text(bankLines.join('\n'), leftX, doc.y + SP.xs, {
+        width: colW,
+        lineGap: 1.5,
+      });
   }
 
   eyebrow(doc, `For ${dto.company.name}`, rightX, top, colW);
-  doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.muted).text('\n\nAuthorized Signatory', rightX, doc.y, {
-    width: colW,
-    align: 'right',
-  });
+  doc
+    .font(FONT.regular)
+    .fontSize(SIZE.small)
+    .fillColor(COLOR.muted)
+    .text('\n\nAuthorized Signatory', rightX, doc.y, {
+      width: colW,
+      align: 'right',
+    });
   if (dto.authorized_signatory) {
-    doc.fillColor(COLOR.ink).text(dto.authorized_signatory, rightX, doc.y + SP.xs, { width: colW, align: 'right' });
+    doc
+      .fillColor(COLOR.ink)
+      .text(dto.authorized_signatory, rightX, doc.y + SP.xs, { width: colW, align: 'right' });
   }
 
   doc.y = Math.max(doc.y, top + 72) + SP.md;
@@ -315,10 +364,14 @@ function drawFooterBlock(doc: Doc, dto: OrderRenderDTO): void {
     if (!value) return;
     ensureSpace(doc, 48);
     eyebrow(doc, label, MARGIN, doc.y, CONTENT_WIDTH);
-    doc.font(FONT.regular).fontSize(SIZE.small).fillColor(COLOR.body).text(value, MARGIN, doc.y + SP.xs, {
-      width: CONTENT_WIDTH,
-      lineGap: 1.5,
-    });
+    doc
+      .font(FONT.regular)
+      .fontSize(SIZE.small)
+      .fillColor(COLOR.body)
+      .text(value, MARGIN, doc.y + SP.xs, {
+        width: CONTENT_WIDTH,
+        lineGap: 1.5,
+      });
     doc.y += SP.md;
   };
   block('Notes', dto.notes);

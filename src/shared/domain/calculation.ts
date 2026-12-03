@@ -165,12 +165,8 @@ export function buildTaxSummary(lines: TaxLineInput[]): TaxSummaryRow[] {
 }
 
 /** True if the summary reconciles exactly to the line inputs (to the paise). */
-export function taxSummaryReconciles(
-  summary: TaxSummaryRow[],
-  lines: TaxLineInput[],
-): boolean {
-  const sum = (arr: Decimal[]) =>
-    quantizeMoney(arr.reduce((a, b) => a.plus(b), new Money(0)));
+export function taxSummaryReconciles(summary: TaxSummaryRow[], lines: TaxLineInput[]): boolean {
+  const sum = (arr: Decimal[]) => quantizeMoney(arr.reduce((a, b) => a.plus(b), new Money(0)));
 
   const sumTaxable = sum(lines.map((l) => l.taxable));
   const sumCgst = sum(lines.map((l) => l.cgst));
@@ -199,17 +195,14 @@ export function taxSummaryReconciles(
  *   grand_total   = raw_total + round_off           (== rounded_total)
  */
 export function calculateInvoiceTotals(lines: TaxLineInput[]): InvoiceTotals {
-  const sum = (arr: Decimal[]) =>
-    quantizeMoney(arr.reduce((a, b) => a.plus(b), new Money(0)));
+  const sum = (arr: Decimal[]) => quantizeMoney(arr.reduce((a, b) => a.plus(b), new Money(0)));
 
   const total_taxable = sum(lines.map((l) => l.taxable));
   const total_cgst = sum(lines.map((l) => l.cgst));
   const total_sgst = sum(lines.map((l) => l.sgst));
   const total_igst = sum(lines.map((l) => l.igst));
 
-  const raw_total = quantizeMoney(
-    total_taxable.plus(total_cgst).plus(total_sgst).plus(total_igst),
-  );
+  const raw_total = quantizeMoney(total_taxable.plus(total_cgst).plus(total_sgst).plus(total_igst));
   const rounded_total = roundToRupee(raw_total);
   const round_off = quantizeMoney(rounded_total.minus(raw_total));
   const grand_total = quantizeMoney(raw_total.plus(round_off));

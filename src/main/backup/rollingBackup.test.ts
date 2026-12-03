@@ -41,7 +41,12 @@ describe('runDailyRollingBackup', () => {
   });
 
   it('keeps only the newest maxDays daily backups and leaves manual backups alone', async () => {
-    for (const name of ['daily-2026-07-29', 'daily-2026-07-30', 'daily-2026-07-31', 'backup-manual']) {
+    for (const name of [
+      'daily-2026-07-29',
+      'daily-2026-07-30',
+      'daily-2026-07-31',
+      'backup-manual',
+    ]) {
       mkdirSync(join(backupsDir, name));
     }
     await service.runDailyRollingBackup(db, 2, new Date(2026, 7, 1, 9, 0));

@@ -270,15 +270,15 @@ describe('immutability, cancellation, duplication', () => {
 describe('finalization validation blocks incomplete challans', () => {
   it('blocks when no place of supply', () => {
     const draft = draftWith([line('100')], '');
-    expect(() => app.challanService.finalize(draft.id, { challanDate: new Date(2026, 5, 1) })).toThrow(
-      ChallanFinalizationError,
-    );
+    expect(() =>
+      app.challanService.finalize(draft.id, { challanDate: new Date(2026, 5, 1) }),
+    ).toThrow(ChallanFinalizationError);
   });
 
   it('blocks when there are no line items', () => {
     const draft = draftWith([]);
-    expect(() => app.challanService.finalize(draft.id, { challanDate: new Date(2026, 5, 1) })).toThrow(
-      ChallanFinalizationError,
-    );
+    expect(() =>
+      app.challanService.finalize(draft.id, { challanDate: new Date(2026, 5, 1) }),
+    ).toThrow(ChallanFinalizationError);
   });
 });

@@ -117,7 +117,10 @@ export class ProductExcelImporter {
     private readonly groups: ProductGroupService,
   ) {}
 
-  async buildPreview(filePath: string, importAs: ProductImportAs = 'FILE'): Promise<ProductImportPreview> {
+  async buildPreview(
+    filePath: string,
+    importAs: ProductImportAs = 'FILE',
+  ): Promise<ProductImportPreview> {
     const preview: ProductImportPreview = { header_errors: [], rows: [] };
     const workbook = XLSX.readFile(filePath, { cellDates: false });
     const sheetName = workbook.SheetNames[0];
@@ -136,7 +139,7 @@ export class ProductExcelImporter {
       preview.header_errors.push('The file is empty.');
       return preview;
     }
-    const header = (matrix[0]).map((h) => text(h));
+    const header = matrix[0].map((h) => text(h));
     const headerIndex = new Map<string, number>();
     header.forEach((name, i) => {
       if (name) headerIndex.set(name, i);
@@ -177,15 +180,24 @@ export class ProductExcelImporter {
     if (caErr) errors.push(caErr);
     const [sell, sErr] = parseOptionalDecimal(get(PCOL.SELL_PRICE), 'Sell Price');
     if (sErr) errors.push(sErr);
-    const [sellIncl, siErr] = parseOptionalDecimal(get(PCOL.SELL_PRICE_INCL), 'Sell Price (Incl. Tax)');
+    const [sellIncl, siErr] = parseOptionalDecimal(
+      get(PCOL.SELL_PRICE_INCL),
+      'Sell Price (Incl. Tax)',
+    );
     if (siErr) errors.push(siErr);
     const [saleDisc, sdErr] = parseOptionalDecimal(get(PCOL.SALE_DISCOUNT), 'Sale Discount');
     if (sdErr) errors.push(sdErr);
     const [purch, pErr] = parseOptionalDecimal(get(PCOL.PURCHASE_PRICE), 'Purchase Price');
     if (pErr) errors.push(pErr);
-    const [purchIncl, piErr] = parseOptionalDecimal(get(PCOL.PURCHASE_PRICE_INCL), 'Purchase Price (Incl. Tax)');
+    const [purchIncl, piErr] = parseOptionalDecimal(
+      get(PCOL.PURCHASE_PRICE_INCL),
+      'Purchase Price (Incl. Tax)',
+    );
     if (piErr) errors.push(piErr);
-    const [purchDisc, pdErr] = parseOptionalDecimal(get(PCOL.PURCHASE_DISCOUNT), 'Purchase Discount');
+    const [purchDisc, pdErr] = parseOptionalDecimal(
+      get(PCOL.PURCHASE_DISCOUNT),
+      'Purchase Discount',
+    );
     if (pdErr) errors.push(pdErr);
 
     const stocks = tracksStock(itemType);
@@ -226,13 +238,23 @@ export class ProductExcelImporter {
       no_itc: parseBool(get(PCOL.NO_ITC)),
       sell_price: sell ?? zero,
       sell_price_incl_tax: sellIncl ?? zero,
-      sale_discount_type: resolveEnum(get(PCOL.SALE_DISCOUNT_TYPE), DISCOUNT_ALIASES, DiscountType.RUPEE),
+      sale_discount_type: resolveEnum(
+        get(PCOL.SALE_DISCOUNT_TYPE),
+        DISCOUNT_ALIASES,
+        DiscountType.RUPEE,
+      ),
       sale_discount_value: saleDisc ?? zero,
       purchase_price: purch ?? zero,
       purchase_price_incl_tax: purchIncl ?? zero,
-      purchase_discount_type: resolveEnum(get(PCOL.PURCHASE_DISCOUNT_TYPE), DISCOUNT_ALIASES, DiscountType.RUPEE),
+      purchase_discount_type: resolveEnum(
+        get(PCOL.PURCHASE_DISCOUNT_TYPE),
+        DISCOUNT_ALIASES,
+        DiscountType.RUPEE,
+      ),
       purchase_discount_value: purchDisc ?? zero,
-      stock_type: stocks ? resolveEnum(get(PCOL.STOCK_TYPE), STOCK_ALIASES, StockType.NORMAL) : StockType.NORMAL,
+      stock_type: stocks
+        ? resolveEnum(get(PCOL.STOCK_TYPE), STOCK_ALIASES, StockType.NORMAL)
+        : StockType.NORMAL,
       opening_qty: openingQty,
       low_stock_alert: lowStock,
       product_group_id: groupId,

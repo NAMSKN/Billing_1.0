@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
 
-function Harness({ onClose = vi.fn(), marked = false }: { onClose?: () => void; marked?: boolean }) {
+function Harness({
+  onClose = vi.fn(),
+  marked = false,
+}: {
+  onClose?: () => void;
+  marked?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>

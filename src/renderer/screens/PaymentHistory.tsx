@@ -139,7 +139,11 @@ export function PaymentHistory({
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Select className="w-40" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <Select
+          className="w-40"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="ALL">All statuses</option>
           <option value={InvoiceStatus.DRAFT}>Draft</option>
           <option value={InvoiceStatus.FINALIZED}>Finalized</option>
@@ -216,7 +220,12 @@ export function PaymentHistory({
               ))}
             </tbody>
           </table>
-          <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
+          <Pager
+            offset={list.offset}
+            limit={list.limit}
+            total={list.total}
+            onChange={list.setOffset}
+          />
         </Card>
       )}
     </div>

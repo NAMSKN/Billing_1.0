@@ -196,7 +196,10 @@ function drawInvoiceCopy(doc: Doc, dto: InvoiceRenderDTO): void {
 /** Measure the natural body bottom y by laying it out on a throwaway document
  * with identical fonts (no visible output is produced). */
 function measureBodyBottom(dto: InvoiceRenderDTO, boxTop: number): number {
-  const probe = new PDFDocument({ size: 'A4', margins: { top: INV_MARGIN, bottom: INV_MARGIN, left: INV_MARGIN, right: INV_MARGIN } });
+  const probe = new PDFDocument({
+    size: 'A4',
+    margins: { top: INV_MARGIN, bottom: INV_MARGIN, left: INV_MARGIN, right: INV_MARGIN },
+  });
   probe.on('data', () => {});
   probe.on('error', () => {});
   setActiveTallyFonts(registerTallyFonts(probe));
@@ -214,12 +217,7 @@ function partyLines(party: RenderParty): { name: string; lines: string[] } {
 }
 
 /** Measure the height a party block (heading + name + lines) needs in width w. */
-function partyBlockHeight(
-  doc: Doc,
-  heading: string | null,
-  party: RenderParty,
-  w: number,
-): number {
+function partyBlockHeight(doc: Doc, heading: string | null, party: RenderParty, w: number): number {
   const { name, lines } = partyLines(party);
   let h = TALLY.padY;
   if (heading) h += lineH(doc, heading, w, { size: TALLY.size.small });
@@ -613,25 +611,85 @@ function drawTaxSummary(doc: Doc, dto: InvoiceRenderDTO, top: number): number {
   const groupSep = top + h1; // divider under the thin group-label row
   // Full-height header cells are vertically centred across h1 + h2.
   const fullMid = hRow1 + (h1 + h2) / 2 - 6;
-  tallyText(doc, 'HSN/SAC', xHsn, fullMid + 2, hsnW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-  tallyText(doc, 'Taxable\nValue', xTaxable, fullMid, taxableW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-  tallyText(doc, 'Total\nTax Amount', xTotal, fullMid, totalW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
+  tallyText(doc, 'HSN/SAC', xHsn, fullMid + 2, hsnW, {
+    bold: true,
+    align: 'center',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
+  tallyText(doc, 'Taxable\nValue', xTaxable, fullMid, taxableW, {
+    bold: true,
+    align: 'center',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
+  tallyText(doc, 'Total\nTax Amount', xTotal, fullMid, totalW, {
+    bold: true,
+    align: 'center',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
   if (intra) {
     // Thin group-label row.
-    tallyText(doc, 'CGST', xCgstRate, hRow1 + 1, rateW + amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'SGST/UTGST', xSgstRate, hRow1 + 1, rateW + amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, 'CGST', xCgstRate, hRow1 + 1, rateW + amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'SGST/UTGST', xSgstRate, hRow1 + 1, rateW + amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
     // Main header row (Rate / Amount under each group).
-    tallyText(doc, 'Rate', xCgstRate, groupSep + 2, rateW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'Amount', xCgstAmt, groupSep + 2, amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'Rate', xSgstRate, groupSep + 2, rateW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'Amount', xSgstAmt, groupSep + 2, amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, 'Rate', xCgstRate, groupSep + 2, rateW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'Amount', xCgstAmt, groupSep + 2, amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'Rate', xSgstRate, groupSep + 2, rateW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'Amount', xSgstAmt, groupSep + 2, amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
     // Divider under the thin group-label row, only across the CGST+SGST span
     // (keeps HSN / Taxable / Total cells full-height and uninterrupted).
     tallyLine(doc, xCgstRate, groupSep, xTotal, groupSep);
   } else {
-    tallyText(doc, 'IGST', xCgstRate, hRow1 + 1, rateW + amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'Rate', xCgstRate, groupSep + 2, rateW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, 'Amount', xCgstAmt, groupSep + 2, amtW, { bold: true, align: 'center', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, 'IGST', xCgstRate, hRow1 + 1, rateW + amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'Rate', xCgstRate, groupSep + 2, rateW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, 'Amount', xCgstAmt, groupSep + 2, amtW, {
+      bold: true,
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
     tallyLine(doc, xCgstRate, groupSep, xTotal, groupSep);
   }
   tallyLine(doc, LEFT, headBottom, RIGHT, headBottom);
@@ -640,30 +698,96 @@ function drawTaxSummary(doc: Doc, dto: InvoiceRenderDTO, top: number): number {
   let y = headBottom;
   const rowH = 13;
   for (const row of dto.tax_summary) {
-    tallyText(doc, row.hsn_sac, xHsn, y + 1, hsnW, { align: 'center', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, row.taxable_value, xTaxable, y + 1, taxableW, { align: 'right', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, row.hsn_sac, xHsn, y + 1, hsnW, {
+      align: 'center',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, row.taxable_value, xTaxable, y + 1, taxableW, {
+      align: 'right',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
     if (intra) {
-      tallyText(doc, `${trimRate(row.cgst_rate)}%`, xCgstRate, y + 1, rateW, { align: 'center', size: TALLY.size.small, padTop: 0 });
-      tallyText(doc, row.cgst_amount, xCgstAmt, y + 1, amtW, { align: 'right', size: TALLY.size.small, padTop: 0 });
-      tallyText(doc, `${trimRate(row.sgst_rate)}%`, xSgstRate, y + 1, rateW, { align: 'center', size: TALLY.size.small, padTop: 0 });
-      tallyText(doc, row.sgst_amount, xSgstAmt, y + 1, amtW, { align: 'right', size: TALLY.size.small, padTop: 0 });
+      tallyText(doc, `${trimRate(row.cgst_rate)}%`, xCgstRate, y + 1, rateW, {
+        align: 'center',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
+      tallyText(doc, row.cgst_amount, xCgstAmt, y + 1, amtW, {
+        align: 'right',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
+      tallyText(doc, `${trimRate(row.sgst_rate)}%`, xSgstRate, y + 1, rateW, {
+        align: 'center',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
+      tallyText(doc, row.sgst_amount, xSgstAmt, y + 1, amtW, {
+        align: 'right',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
     } else {
-      tallyText(doc, `${trimRate(row.igst_rate)}%`, xCgstRate, y + 1, rateW, { align: 'center', size: TALLY.size.small, padTop: 0 });
-      tallyText(doc, row.igst_amount, xCgstAmt, y + 1, amtW, { align: 'right', size: TALLY.size.small, padTop: 0 });
+      tallyText(doc, `${trimRate(row.igst_rate)}%`, xCgstRate, y + 1, rateW, {
+        align: 'center',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
+      tallyText(doc, row.igst_amount, xCgstAmt, y + 1, amtW, {
+        align: 'right',
+        size: TALLY.size.small,
+        padTop: 0,
+      });
     }
-    tallyText(doc, row.total_tax, xTotal, y + 1, totalW, { align: 'right', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, row.total_tax, xTotal, y + 1, totalW, {
+      align: 'right',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
     y += rowH;
   }
   // Total row.
-  tallyText(doc, 'Total', xHsn, y + 1, hsnW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
-  tallyText(doc, dto.totals.taxable, xTaxable, y + 1, taxableW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
+  tallyText(doc, 'Total', xHsn, y + 1, hsnW, {
+    bold: true,
+    align: 'right',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
+  tallyText(doc, dto.totals.taxable, xTaxable, y + 1, taxableW, {
+    bold: true,
+    align: 'right',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
   if (intra) {
-    tallyText(doc, dto.totals.cgst, xCgstAmt, y + 1, amtW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
-    tallyText(doc, dto.totals.sgst, xSgstAmt, y + 1, amtW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, dto.totals.cgst, xCgstAmt, y + 1, amtW, {
+      bold: true,
+      align: 'right',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
+    tallyText(doc, dto.totals.sgst, xSgstAmt, y + 1, amtW, {
+      bold: true,
+      align: 'right',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
   } else {
-    tallyText(doc, dto.totals.igst, xCgstAmt, y + 1, amtW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
+    tallyText(doc, dto.totals.igst, xCgstAmt, y + 1, amtW, {
+      bold: true,
+      align: 'right',
+      size: TALLY.size.small,
+      padTop: 0,
+    });
   }
-  tallyText(doc, sumTax(dto), xTotal, y + 1, totalW, { bold: true, align: 'right', size: TALLY.size.small, padTop: 0 });
+  tallyText(doc, sumTax(dto), xTotal, y + 1, totalW, {
+    bold: true,
+    align: 'right',
+    size: TALLY.size.small,
+    padTop: 0,
+  });
   y += rowH;
 
   // Full-height vertical dividers: group boundaries run the whole summary.
@@ -703,7 +827,9 @@ function drawFooterBlock(doc: Doc, dto: InvoiceRenderDTO, top: number): number {
   if (dto.bank.bank_name) bankLines.push(`Bank Name : ${dto.bank.bank_name}`);
   if (dto.bank.account_number) bankLines.push(`A/c No. : ${dto.bank.account_number}`);
   if (dto.bank.branch || dto.bank.ifsc) {
-    bankLines.push(`Branch & IFS Code : ${[dto.bank.branch, dto.bank.ifsc].filter(Boolean).join(' & ')}`);
+    bankLines.push(
+      `Branch & IFS Code : ${[dto.bank.branch, dto.bank.ifsc].filter(Boolean).join(' & ')}`,
+    );
   }
   if (dto.upi_id) bankLines.push(`UPI : ${dto.upi_id}`);
 
@@ -727,7 +853,11 @@ function drawFooterBlock(doc: Doc, dto: InvoiceRenderDTO, top: number): number {
 
   // Left: declaration.
   let cy = top + TALLY.padY;
-  tallyText(doc, 'Declaration', LEFT, cy, LEFT_W, { bold: true, size: TALLY.size.small, padTop: 0 });
+  tallyText(doc, 'Declaration', LEFT, cy, LEFT_W, {
+    bold: true,
+    size: TALLY.size.small,
+    padTop: 0,
+  });
   cy = doc.y;
   tallyText(doc, declaration, LEFT, cy, LEFT_W, { size: TALLY.size.small, padTop: 0 });
 
@@ -785,7 +915,10 @@ function drawFooterBlock(doc: Doc, dto: InvoiceRenderDTO, top: number): number {
 /** Trim a rate like "9.00" → "9", "18.50" → "18.5". */
 function trimRate(rate?: string): string {
   if (!rate) return '';
-  return rate.replace(/\.00$/, '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  return rate
+    .replace(/\.00$/, '')
+    .replace(/(\.\d*?)0+$/, '$1')
+    .replace(/\.$/, '');
 }
 
 /** Disc.% cell: blank for zero discount (Tally leaves it empty). */

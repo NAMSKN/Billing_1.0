@@ -146,16 +146,36 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
               </CardHeader>
               <CardBody>
                 <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={report.months} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <BarChart
+                    data={report.months}
+                    margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  >
                     <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: MUTED }} tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: MUTED }} tickLine={false} axisLine={false} width={28} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: MUTED }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 11, fill: MUTED }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={28}
+                    />
                     <Tooltip
                       cursor={{ fill: 'hsl(var(--muted))' }}
                       contentStyle={tooltipStyle}
                       formatter={(v) => [`${Number(v)} invoice(s)`, 'Sales']}
                     />
-                    <Bar dataKey="sales_count" name="Invoices" fill={ACCENT} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar
+                      dataKey="sales_count"
+                      name="Invoices"
+                      fill={ACCENT}
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={36}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </CardBody>
@@ -172,7 +192,12 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
                     margin={{ top: 8, right: 12, left: -8, bottom: 0 }}
                   >
                     <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: MUTED }} tickLine={false} axisLine={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: MUTED }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
                     <YAxis
                       tick={{ fontSize: 11, fill: MUTED }}
                       tickLine={false}
@@ -304,7 +329,9 @@ function KpiCard({
     <Card>
       <CardBody>
         <div className="mb-3 flex items-center justify-between">
-          <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneClass}`}>{icon}</div>
+          <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneClass}`}>
+            {icon}
+          </div>
           {spark && spark.some((n) => n > 0) && <MiniBars data={spark} />}
         </div>
         <p className="text-xs text-muted-foreground">{label}</p>
@@ -366,7 +393,9 @@ function RankPanel({
                 {r.danger ? (
                   <Badge tone="warning">{r.value}</Badge>
                 ) : (
-                  <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">{r.value}</span>
+                  <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">
+                    {r.value}
+                  </span>
                 )}
               </li>
             ))}

@@ -171,7 +171,7 @@ export class PartyExcelImporter {
       return preview;
     }
 
-    const header = (matrix[0]).map((h) => text(h));
+    const header = matrix[0].map((h) => text(h));
     const headerIndex = new Map<string, number>();
     header.forEach((name, i) => {
       if (name) headerIndex.set(name, i);

@@ -2,11 +2,7 @@ import type { Address } from '@shared/domain/models';
 import { Money } from '@shared/domain/money';
 import type { Payment, PaymentAllocation, VoucherParty } from '@shared/domain/payment';
 import type { AddressDto } from '@shared/challanDto';
-import type {
-  PaymentAllocationDto,
-  PaymentDto,
-  VoucherPartyDto,
-} from '@shared/paymentDto';
+import type { PaymentAllocationDto, PaymentDto, VoucherPartyDto } from '@shared/paymentDto';
 
 /**
  * Domain <-> wire DTO conversions for Receipt/Payment vouchers. Money crosses

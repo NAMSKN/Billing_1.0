@@ -41,10 +41,13 @@ async function writeXlsx(headers: string[], rows: Record<string, unknown>[]): Pr
 
 describe('Excel import', () => {
   it('imports valid rows, defaults company type to Customer', async () => {
-    const path = await writeXlsx([COL.NAME, COL.STATE, COL.CITY], [
-      { [COL.NAME]: 'Alpha Ltd', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru' },
-      { [COL.NAME]: 'Beta Corp', [COL.STATE]: 'Kerala', [COL.CITY]: 'Kochi' },
-    ]);
+    const path = await writeXlsx(
+      [COL.NAME, COL.STATE, COL.CITY],
+      [
+        { [COL.NAME]: 'Alpha Ltd', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru' },
+        { [COL.NAME]: 'Beta Corp', [COL.STATE]: 'Kerala', [COL.CITY]: 'Kochi' },
+      ],
+    );
     const importer = new PartyExcelImporter(app.partyService);
     const preview = await importer.buildPreview(path, 'FILE');
     expect(preview.header_errors).toEqual([]);
@@ -64,9 +67,10 @@ describe('Excel import', () => {
   });
 
   it('flags a row with an India address missing state/city', async () => {
-    const path = await writeXlsx([COL.NAME, COL.ADDRESS1], [
-      { [COL.NAME]: 'NoState Ltd', [COL.ADDRESS1]: '1 Road' },
-    ]);
+    const path = await writeXlsx(
+      [COL.NAME, COL.ADDRESS1],
+      [{ [COL.NAME]: 'NoState Ltd', [COL.ADDRESS1]: '1 Road' }],
+    );
     const importer = new PartyExcelImporter(app.partyService);
     const preview = await importer.buildPreview(path);
     expect(preview.rows[0].errors.length).toBeGreaterThan(0);
@@ -86,7 +90,16 @@ describe('Excel import', () => {
       registration_type: 'REGULAR',
       gstin: '29ABCDE1234F1Z5',
       pan: '',
-      billing_address: { address1: '', address2: '', landmark: '', country: 'India', state: 'Karnataka', state_code: '29', city: 'Bengaluru', pincode: '' },
+      billing_address: {
+        address1: '',
+        address2: '',
+        landmark: '',
+        country: 'India',
+        state: 'Karnataka',
+        state_code: '29',
+        city: 'Bengaluru',
+        pincode: '',
+      },
       shipping_address: null,
       distance_for_eway_bill_km: null,
       group_id: null,
@@ -108,7 +121,15 @@ describe('Excel import', () => {
 
     const path = await writeXlsx(
       [COL.NAME, COL.STATE, COL.CITY, COL.REGISTRATION_TYPE, COL.GSTIN],
-      [{ [COL.NAME]: 'Dup', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru', [COL.REGISTRATION_TYPE]: 'Regular', [COL.GSTIN]: '29ABCDE1234F1Z5' }],
+      [
+        {
+          [COL.NAME]: 'Dup',
+          [COL.STATE]: 'Karnataka',
+          [COL.CITY]: 'Bengaluru',
+          [COL.REGISTRATION_TYPE]: 'Regular',
+          [COL.GSTIN]: '29ABCDE1234F1Z5',
+        },
+      ],
     );
     const importer = new PartyExcelImporter(app.partyService);
     const preview = await importer.buildPreview(path);
@@ -136,14 +157,17 @@ describe('Excel import', () => {
     const preview = await importer.buildPreview(path);
     expect(preview.rows[0].errors).toEqual([]);
     importer.commit(preview);
-    const saved = app.partyService.list(null, false).find((p) => p.company_name === 'Formatted Amt Ltd');
+    const saved = app.partyService
+      .list(null, false)
+      .find((p) => p.company_name === 'Formatted Amt Ltd');
     expect(saved!.customer_balance.amount.toFixed(2)).toBe('12500.00');
   });
 
   it('ImportAs override forces the company type', async () => {
-    const path = await writeXlsx([COL.NAME, COL.STATE, COL.CITY], [
-      { [COL.NAME]: 'Forced Vendor', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru' },
-    ]);
+    const path = await writeXlsx(
+      [COL.NAME, COL.STATE, COL.CITY],
+      [{ [COL.NAME]: 'Forced Vendor', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru' }],
+    );
     const importer = new PartyExcelImporter(app.partyService);
     const preview = await importer.buildPreview(path, 'VENDOR');
     importer.commit(preview);
@@ -163,7 +187,16 @@ describe('Excel export', () => {
       registration_type: 'UNREGISTERED',
       gstin: '',
       pan: '',
-      billing_address: { address1: 'A', address2: '', landmark: '', country: 'India', state: 'Karnataka', state_code: '29', city: 'Bengaluru', pincode: '' },
+      billing_address: {
+        address1: 'A',
+        address2: '',
+        landmark: '',
+        country: 'India',
+        state: 'Karnataka',
+        state_code: '29',
+        city: 'Bengaluru',
+        pincode: '',
+      },
       shipping_address: null,
       distance_for_eway_bill_km: null,
       group_id: null,
@@ -189,7 +222,11 @@ describe('Excel export', () => {
 
     const wb = XLSX.readFile(out);
     const sheet = wb.Sheets[wb.SheetNames[0]];
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: false });
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
+      defval: '',
+      raw: false,
+    });
     expect(matrix[0] as string[]).toEqual(EXPORT_COLUMNS);
     expect(matrix.length).toBe(2); // header + 1 party
     const dataRow = matrix[1] as string[];
@@ -200,9 +237,17 @@ describe('Excel export', () => {
   it('reads a namespaced/openpyxl-style workbook (regression for the sheets error)', async () => {
     // Simulates the failing file: x:-prefixed XML with an Excel table. SheetJS
     // reads it; the previous parser threw "reading 'sheets'".
-    const path = await writeXlsx([COL.NAME, COL.STATE, COL.CITY, COL.COMPANY_TYPE], [
-      { [COL.NAME]: 'Namespaced Ltd', [COL.STATE]: 'Karnataka', [COL.CITY]: 'Bengaluru', [COL.COMPANY_TYPE]: 'Customer / Vendor' },
-    ]);
+    const path = await writeXlsx(
+      [COL.NAME, COL.STATE, COL.CITY, COL.COMPANY_TYPE],
+      [
+        {
+          [COL.NAME]: 'Namespaced Ltd',
+          [COL.STATE]: 'Karnataka',
+          [COL.CITY]: 'Bengaluru',
+          [COL.COMPANY_TYPE]: 'Customer / Vendor',
+        },
+      ],
+    );
     const importer = new PartyExcelImporter(app.partyService);
     const preview = await importer.buildPreview(path, 'FILE');
     expect(preview.header_errors).toEqual([]);

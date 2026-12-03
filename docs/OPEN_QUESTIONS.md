@@ -67,7 +67,7 @@
 ### Q-009: Restore reconciliation UX
 
 - **Question:** Exact operator experience when a restore leaves invoice numbering behind the trusted pre-restore state (auto-advance sequence, require confirmation, manual entry?).
-- **Why open:** Integrity-critical UX not confirmed. The reconciliation *mechanism* is decided (DECISIONS D-029: use the pre-restore trusted high-water state per scope); only the operator-facing UX is open.
+- **Why open:** Integrity-critical UX not confirmed. The reconciliation _mechanism_ is decided (DECISIONS D-029: use the pre-restore trusted high-water state per scope); only the operator-facing UX is open.
 - **Blocks:** Restore workflow UI; new-number issuance gate after restore.
 - **Safe interim:** After restore, block new invoice issuance until reconciliation is explicitly confirmed; per numbering scope, advance the effective sequence to at least `trusted_high_water_mark + 1` using the pre-restore captured state. Never silently reissue numbers.
 
@@ -124,7 +124,7 @@
   - **Approach chosen:** print via the Windows shell "print" verb using `os.startfile(path, "print")`, which sends the PDF to the user's default printer through its associated application. Dependency-free and consistent with the preview approach. The print action is injectable so the code path is testable without spooling a real job.
   - **Compatibility check:** `spikes/windows_print.list_printers()` enumerates installed printers (read-only, via PowerShell `Win32_Printer`; no Python dependency added).
   - **Evidence:** on the target Windows machine the check listed 4 installed printers — `OneNote (Desktop)`, `Microsoft Print to PDF`, `HP556D54 (HP LaserJet Pro MFP 4104)`, `HP LaserJet Pro MFP M226dw (A06A92)` — and the print code path executed successfully against `spikes/out/sample_invoice.pdf`.
-  - **Documented limitation / deliberate choice:** a real physical print job was **not** force-triggered in the spike run, because the shell "print" verb targets the *default* printer and some targets (e.g. "Microsoft Print to PDF") open an interactive Save-As dialog. Triggering it would risk wasting paper or blocking on a prompt. The mechanism is proven at the code-path level and the environment has working printers; a one-off manual physical print can be done during end-to-end acceptance (Task 62).
+  - **Documented limitation / deliberate choice:** a real physical print job was **not** force-triggered in the spike run, because the shell "print" verb targets the _default_ printer and some targets (e.g. "Microsoft Print to PDF") open an interactive Save-As dialog. Triggering it would risk wasting paper or blocking on a prompt. The mechanism is proven at the code-path level and the environment has working printers; a one-off manual physical print can be done during end-to-end acceptance (Task 62).
   - **Decision for the adapter:** `infrastructure/printing/` will expose a `PrintPort` with a `WindowsPrintAdapter` using `os.startfile(path, "print")`; the port keeps platform-specific code out of the business layer (design section 24). This resolves the printing half of Q-015 at the mechanism level; the only remaining nuance (whether to add printer selection UI vs. always use the default printer) is a later UX decision, not a blocker.
 
 ## Q-020: Receipt / Payment voucher — deferred sub-features (D-032)

@@ -2,13 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
 import { v4 as uuidv4 } from 'uuid';
 import { Money } from '@shared/domain/money';
-import {
-  CessType,
-  DiscountType,
-  ItemType,
-  StockType,
-  type Product,
-} from '@shared/domain/product';
+import { CessType, DiscountType, ItemType, StockType, type Product } from '@shared/domain/product';
 import { connectMemory } from './connection';
 import { SqliteProductRepository } from './productRepository';
 import { SqliteProductGroupRepository } from './productGroupRepository';
@@ -86,14 +80,40 @@ describe('product round trip', () => {
 describe('filters and search', () => {
   it('filters by item type, sellable, archived; searches name/barcode/hsn', () => {
     const repo = new SqliteProductRepository(db);
-    repo.save(product({ id: uuidv4(), name: 'Bolt', item_type: ItemType.PRODUCT, barcode_no: 'B1' }));
-    repo.save(product({ id: uuidv4(), name: 'Consulting', item_type: ItemType.SERVICE, barcode_no: 'B2', unit_of_measurement: '' }));
-    const nonSellable = product({ id: uuidv4(), name: 'Hidden', item_type: ItemType.PRODUCT, barcode_no: 'B3', is_sellable: false });
+    repo.save(
+      product({ id: uuidv4(), name: 'Bolt', item_type: ItemType.PRODUCT, barcode_no: 'B1' }),
+    );
+    repo.save(
+      product({
+        id: uuidv4(),
+        name: 'Consulting',
+        item_type: ItemType.SERVICE,
+        barcode_no: 'B2',
+        unit_of_measurement: '',
+      }),
+    );
+    const nonSellable = product({
+      id: uuidv4(),
+      name: 'Hidden',
+      item_type: ItemType.PRODUCT,
+      barcode_no: 'B3',
+      is_sellable: false,
+    });
     repo.save(nonSellable);
 
-    expect(repo.listAll({ itemType: ItemType.PRODUCT }).map((p) => p.name).sort()).toEqual(['Bolt', 'Hidden']);
+    expect(
+      repo
+        .listAll({ itemType: ItemType.PRODUCT })
+        .map((p) => p.name)
+        .sort(),
+    ).toEqual(['Bolt', 'Hidden']);
     expect(repo.listAll({ itemType: ItemType.SERVICE }).map((p) => p.name)).toEqual(['Consulting']);
-    expect(repo.listAll({ sellableOnly: true }).map((p) => p.name).sort()).toEqual(['Bolt', 'Consulting']);
+    expect(
+      repo
+        .listAll({ sellableOnly: true })
+        .map((p) => p.name)
+        .sort(),
+    ).toEqual(['Bolt', 'Consulting']);
     expect(repo.search('bolt', {}).map((p) => p.name)).toEqual(['Bolt']);
     expect(repo.search('73181500', {}).length).toBeGreaterThanOrEqual(1);
   });

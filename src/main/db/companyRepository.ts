@@ -52,16 +52,14 @@ export class SqliteCompanyRepository implements CompanyRepository {
   constructor(private readonly db: Database.Database) {}
 
   getActive(): Company | null {
-    const row = this.db
-      .prepare('SELECT * FROM companies WHERE active = 1 LIMIT 1')
-      .get() as CompanyRow | undefined;
+    const row = this.db.prepare('SELECT * FROM companies WHERE active = 1 LIMIT 1').get() as
+      CompanyRow | undefined;
     return row ? rowToCompany(row) : null;
   }
 
   get(id: string): Company | null {
-    const row = this.db
-      .prepare('SELECT * FROM companies WHERE id = ?')
-      .get(toCanonicalUuid(id)) as CompanyRow | undefined;
+    const row = this.db.prepare('SELECT * FROM companies WHERE id = ?').get(toCanonicalUuid(id)) as
+      CompanyRow | undefined;
     return row ? rowToCompany(row) : null;
   }
 

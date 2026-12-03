@@ -183,7 +183,11 @@ describe('KPIs and monthly series', () => {
 
 describe('best/least selling and top customers', () => {
   it('ranks by line quantity and customer billed amount', () => {
-    finalize(customerA.id, [line('Popular', '10', '100'), line('Rare', '1', '100')], new Date(2026, 5, 1));
+    finalize(
+      customerA.id,
+      [line('Popular', '10', '100'), line('Rare', '1', '100')],
+      new Date(2026, 5, 1),
+    );
     finalize(customerB.id, [line('Popular', '5', '100')], new Date(2026, 5, 2));
 
     const r = app.reportService.build();

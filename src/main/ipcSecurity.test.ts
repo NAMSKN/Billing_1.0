@@ -40,7 +40,9 @@ describe('isTrustedSenderUrl', () => {
   });
 
   it('rejects other local files, remote pages and missing urls', () => {
-    expect(isTrustedSenderUrl(pathToFileURL(join(root, 'dist', 'evil.html')).href, prod)).toBe(false);
+    expect(isTrustedSenderUrl(pathToFileURL(join(root, 'dist', 'evil.html')).href, prod)).toBe(
+      false,
+    );
     expect(isTrustedSenderUrl('https://example.com/', prod)).toBe(false);
     expect(isTrustedSenderUrl('about:blank', prod)).toBe(false);
     expect(isTrustedSenderUrl(undefined, prod)).toBe(false);
@@ -75,7 +77,10 @@ describe('isInsideDir', () => {
   });
 
   // path.relative is already case-insensitive on win32, so this only holds elsewhere.
-  it.skipIf(process.platform === 'win32')('rejects a different letter case when case-sensitive', () => {
-    expect(isInsideDir(join(backups.toUpperCase(), 'b'), backups, false)).toBe(false);
-  });
+  it.skipIf(process.platform === 'win32')(
+    'rejects a different letter case when case-sensitive',
+    () => {
+      expect(isInsideDir(join(backups.toUpperCase(), 'b'), backups, false)).toBe(false);
+    },
+  );
 });
