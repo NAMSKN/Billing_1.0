@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  currentStockMap,
   findBomLoop,
   bomError,
   unitCost,
@@ -162,5 +163,26 @@ describe('Manufacturing & BOM Domain Rules', () => {
     expect(res.entry?.qty).toBe(2);
     expect(res.entry?.productName).toBe('Standard Mould Base DT-663');
     expect(res.entry?.cost).toBe(26200); // 2 * 13100
+  });
+});
+
+describe('currentStockMap', () => {
+  it('uses the current stock from the stock list, not opening quantities', () => {
+    const map = currentStockMap([
+      { product_id: 'steel', current: '37.125' },
+      { product_id: 'bolt', current: '0' },
+    ]);
+    expect(map.get('steel')).toBe(37.125);
+    expect(map.get('bolt')).toBe(0);
+    expect(map.has('missing')).toBe(false);
+  });
+
+  it('treats an empty or unreadable quantity as zero', () => {
+    const map = currentStockMap([
+      { product_id: 'a', current: '' },
+      { product_id: 'b', current: 'n/a' },
+    ]);
+    expect(map.get('a')).toBe(0);
+    expect(map.get('b')).toBe(0);
   });
 });

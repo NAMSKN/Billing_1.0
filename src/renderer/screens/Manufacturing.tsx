@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Factory, Plus, Trash2, AlertTriangle, Package, RefreshCw } from 'lucide-react';
 import type { ProductDto } from '@shared/productDto';
+import type { StockRowDto } from '@shared/stockDto';
+import { toPaise } from '@shared/domain/money';
+import { currentStockMap } from '@shared/domain/manufacturing';
 import { unwrap } from '../lib/api';
 import { rupees } from '../lib/format';
 import { Button, Card, Field, Input, Select } from '../components/ui';
-
-const MAKE_LABEL = 'block mb-1 font-medium text-muted-foreground';
 import { PageHeader } from '../components/PageHeader';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
@@ -19,6 +20,8 @@ import {
   type MaterialRequirement,
   type ProductWithBom,
 } from '@shared/domain/manufacturing';
+
+const MAKE_LABEL = 'block mb-1 font-medium text-muted-foreground';
 
 interface ProductionBatch {
   id: string;
@@ -60,17 +63,16 @@ export function Manufacturing() {
     Promise.all([
       unwrap<ProductDto[]>(window.api.products.list({ includeArchived: false })),
       unwrap<ProductionBatch[]>(window.api.manufacturing.listBatches()),
+      unwrap<StockRowDto[]>(window.api.stock.list()),
     ]);
-  const applyData = ([prods, batchList]: [ProductDto[], ProductionBatch[]]) => {
+  const applyData = ([prods, batchList, stockRows]: [
+    ProductDto[],
+    ProductionBatch[],
+    StockRowDto[],
+  ]) => {
     setProducts(prods);
     setBatches(batchList);
-
-    // Fetch stock for all products
-    const sMap = new Map<string, number>();
-    for (const p of prods) {
-      sMap.set(p.id, Number(p.opening_qty) || 0); // fallback or derived
-    }
-    setStockMap(sMap);
+    setStockMap(currentStockMap(stockRows));
 
     if (prods.length > 0 && !selectedProductId) {
       setSelectedProductId(prods[0].id);
@@ -122,8 +124,9 @@ export function Manufacturing() {
       id: p.id,
       name: p.name,
       unit: p.unit_of_measurement,
-      purchase_price_paise: Math.round(Number(p.purchase_price || 0) * 100),
-      sell_price_paise: Math.round(Number(p.sell_price || 0) * 100),
+      // Exact decimal -> paise (ROUND_HALF_UP), never float maths on money.
+      purchase_price_paise: toPaise(p.purchase_price || '0'),
+      sell_price_paise: toPaise(p.sell_price || '0'),
       stock: stockMap.get(p.id) || 0,
       madeHere: p.id === selectedProductId ? currentBom.length > 0 : undefined,
       bom: p.id === selectedProductId ? currentBom : undefined,

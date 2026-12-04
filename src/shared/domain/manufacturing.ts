@@ -27,6 +27,27 @@ export interface MaterialRequirement {
   cost: number;
 }
 
+/**
+ * Current stock per product id, from the stock list rows (decimal strings).
+ * Quantities are exact at the 3-decimal quantity scale; a row whose quantity
+ * cannot be read counts as 0 rather than breaking the whole map.
+ */
+export function currentStockMap(
+  rows: readonly { product_id: string; current: string }[],
+): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    let qty = 0;
+    try {
+      qty = quantizeQuantity(new Money(row.current || '0')).toNumber();
+    } catch {
+      qty = 0;
+    }
+    map.set(row.product_id, qty);
+  }
+  return map;
+}
+
 /** A recorded production batch as sent to the renderer (decimal strings for amounts). */
 export interface ProductionBatchDto {
   id: string;
