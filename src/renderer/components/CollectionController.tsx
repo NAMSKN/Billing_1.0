@@ -118,7 +118,9 @@ export function CollectionController({
               className="q-key"
               aria-label="Lengthen credit terms"
               disabled={termsIndex === TERMS.length - 1}
-              onClick={() => onTermsChange(TERMS[Math.min(TERMS.length - 1, termsIndex + 1)] ?? terms)}
+              onClick={() =>
+                onTermsChange(TERMS[Math.min(TERMS.length - 1, termsIndex + 1)] ?? terms)
+              }
             >
               <svg
                 aria-hidden="true"
