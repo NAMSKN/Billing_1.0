@@ -33,8 +33,8 @@ import { WhoOwesYou } from '../components/WhoOwesYou';
 import { QuickGst } from '../components/QuickGst';
 import type { Route } from '../App';
 
-const ACCENT = '#4f46e5';
-const MUTED = '#94a3b8';
+const ACCENT = 'hsl(var(--accent))';
+const MUTED = 'hsl(var(--muted-foreground))';
 
 /**
  * Dashboard: KPI cards + charts + analytics panels, all computed on the main
@@ -189,6 +189,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
                     <Tooltip
                       cursor={{ fill: 'hsl(var(--muted))' }}
                       contentStyle={tooltipStyle}
+                      itemStyle={tooltipItemStyle}
                       formatter={(v) => [`${Number(v)} invoice(s)`, 'Sales']}
                     />
                     <Bar
@@ -229,6 +230,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
                     />
                     <Tooltip
                       contentStyle={tooltipStyle}
+                      itemStyle={tooltipItemStyle}
                       formatter={(v) => [rupees(Number(v).toFixed(2)), 'Sales']}
                     />
                     <Line
@@ -350,6 +352,7 @@ const tooltipStyle: React.CSSProperties = {
   fontSize: 12,
   color: 'hsl(var(--foreground))',
 };
+const tooltipItemStyle: React.CSSProperties = { color: 'hsl(var(--foreground))' };
 
 /** Compact large rupee values for axis labels: 60000 -> "60K", 240000 -> "2.4L". */
 function compact(v: number): string {
