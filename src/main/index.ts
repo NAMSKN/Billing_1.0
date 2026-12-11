@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, powerMonitor, session, shell } from 'electron';
 import { createFileLogger, nullLogger, type Logger } from './logger';
+import { contentSecurityPolicy } from './csp';
 import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
@@ -35,7 +36,7 @@ let log: Logger = nullLogger;
 function exitAfterFatalError(what: string, err: unknown): void {
   log.error(what, err);
   dialog.showErrorBox(
-    'Moulder Billing has to close',
+    'Lekka has to close',
     'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
   );
   app.exit(1);
@@ -66,34 +67,6 @@ if (!hasInstanceLock) {
   });
 }
 
-// A locked-down CSP. In dev we must allow the Vite HMR websocket + inline
-// styles injected by the dev server; production is stricter.
-function contentSecurityPolicy(): string {
-  // 'wasm-unsafe-eval' lets the bundled OCR engine (Tesseract, WebAssembly)
-  // compile; it does not allow JavaScript eval. worker-src 'self' allows its
-  // worker file from the app's own origin only.
-  if (isDev) {
-    return [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-      "worker-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "font-src 'self' data:",
-      "connect-src 'self' ws: http://localhost:*",
-    ].join('; ');
-  }
-  return [
-    "default-src 'self'",
-    "script-src 'self' 'wasm-unsafe-eval'",
-    "worker-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
-  ].join('; ');
-}
-
 /**
  * Resolve the app icon. In dev it sits in the project's build/icons; when
  * packaged it is shipped via electron-builder extraResources under
@@ -114,7 +87,7 @@ function createWindow(onlineModeEnabled: () => boolean): BrowserWindow {
     minHeight: 680,
     backgroundColor: '#0f172a',
     show: false,
-    title: 'Moulder Billing',
+    title: 'Lekka',
     icon: appIconPath(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -171,7 +144,7 @@ app
     const paths = getAppPaths();
     log = createFileLogger(paths.logsDir);
     log.info(
-      `Moulder Billing ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
+      `Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
     );
 
     // Apply the CSP to every response served to the renderer.
@@ -179,12 +152,12 @@ app
       callback({
         responseHeaders: {
           ...details.responseHeaders,
-          'Content-Security-Policy': [contentSecurityPolicy()],
+          'Content-Security-Policy': [contentSecurityPolicy(isDev)],
         },
       });
     });
 
-    // Block permission requests (camera, geolocation, etc.) — offline billing
+    // Block permission requests (camera, geolocation, etc.) â€” offline billing
     // app needs none of them.
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 

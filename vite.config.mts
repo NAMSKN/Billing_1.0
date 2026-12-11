@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import electron from 'vite-plugin-electron';
 import { resolve } from 'node:path';
 import { cpSync, mkdirSync } from 'node:fs';
+import { withProductionCsp } from './src/main/csp';
 
 /** Project root (this file's folder). */
 const root = import.meta.dirname;
@@ -29,6 +30,16 @@ function copyPdfkitFontData(): Plugin {
   };
 }
 
+// The packaged app opens dist/index.html over file://, where the meta tag is
+// the policy certain to apply. Replace the dev-friendly tag in index.html with
+// the strict production policy for builds (the dev server keeps the dev one).
+function productionCsp(): Plugin {
+  return {
+    name: 'production-csp',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: (html) => withProductionCsp(html) },
+  };
+}
 // Vite config wires the React renderer plus the Electron main/preload builds.
 // The main process and preload are compiled to CommonJS in dist-electron so the
 // hardened BrowserWindow can load them. Native modules (better-sqlite3) stay
@@ -42,6 +53,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    productionCsp(),
     electron([
       {
         // Main process entry.
