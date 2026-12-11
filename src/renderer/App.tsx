@@ -148,7 +148,8 @@ function Shell() {
   return (
     <div className="app-floor flex h-full bg-background">
       {/* Sidebar */}
-      <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
+      {/* `dark` scopes the dark tokens to the sidebar so it stays dark in light mode. */}
+      <aside className="dark flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-foreground">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
             <ReceiptIndianRupee className="h-5 w-5" />

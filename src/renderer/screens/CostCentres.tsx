@@ -111,7 +111,7 @@ export const CostCentresScreen: React.FC = () => {
   );
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6">
       <PageHeader
         title="Cost Centres & Machine Profitability"
         description="Track revenue, direct purchases, expenses, and net profit per CNC Machine, Mould Project, or Line"

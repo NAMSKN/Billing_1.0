@@ -170,6 +170,17 @@ html:not(.dark) .q-hero-title {
   color: #142020;
 }
 
+/* Page titles (PageHeader): Unbounded, same face as the hero sentence. */
+.q-page-title {
+  margin: 0;
+  font-family: 'Unbounded Variable', 'Unbounded', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-size: 28px;
+  color: hsl(var(--foreground));
+}
+
 /* ---------- Who owes you ---------- */
 .q-card {
   position: relative;

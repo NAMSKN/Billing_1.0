@@ -20,7 +20,8 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-foreground hover:bg-accent/90 shadow-soft',
+  primary:
+    'bg-accent text-accent-foreground hover:bg-accent/90 shadow-[0_3px_0_hsl(var(--accent-ledge))] active:translate-y-[2px] active:shadow-[0_1px_0_hsl(var(--accent-ledge))]',
   secondary: 'bg-muted text-foreground hover:bg-muted/70',
   ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground',
   danger: 'bg-danger text-white hover:bg-danger/90 shadow-soft',
