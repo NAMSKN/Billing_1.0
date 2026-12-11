@@ -20,6 +20,7 @@
     "check:native": "node scripts/check-native-electron.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.renderer.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.demo.json",
     "build:demo": "node scripts/build-demo.mjs",
+    "icons": "node scripts/make-icon.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -28,7 +29,7 @@
   },
   "build": {
     "appId": "com.moulder.billing",
-    "productName": "Moulder Billing",
+    "productName": "Lekka",
     "npmRebuild": false,
     "directories": {
       "output": "release"
@@ -59,7 +60,7 @@
           ]
         }
       ],
-      "artifactName": "MoulderBilling-Setup-${version}.exe"
+      "artifactName": "Lekka-Setup-${version}.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -114,6 +115,7 @@
     "prettier": "^3.10.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.74.0",

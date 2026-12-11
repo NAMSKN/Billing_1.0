@@ -156,7 +156,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
               label="Receivables"
               value={rupees(k.receivables_total)}
               sub={`Unpaid ${formatMoneyString(k.receivables_unpaid)} · Partial ${formatMoneyString(k.receivables_partial)}`}
-              tone={Number(k.receivables_total) > 0 ? 'warning' : 'neutral'}
+              tone={Number(k.receivables_total) > 0 ? 'accent' : 'neutral'}
             />
           </div>
 

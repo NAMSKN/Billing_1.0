@@ -5,7 +5,6 @@ import {
   Settings as SettingsIcon,
   Moon,
   Sun,
-  ReceiptIndianRupee,
   Package,
   Boxes,
   Truck,
@@ -24,6 +23,7 @@ import { useEffect, useState } from 'react';
 import { cn } from './lib/cn';
 import { useTheme } from './lib/theme';
 import { ToastProvider } from './components/Toast';
+import { LekkaMark } from './components/LekkaMark';
 import { AppLockGate, useAppLock } from './components/AppLockGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConfirmProvider } from './components/ConfirmDialog';
@@ -150,13 +150,16 @@ function Shell() {
       {/* Sidebar */}
       {/* `dark` scopes the dark tokens to the sidebar so it stays dark in light mode. */}
       <aside className="dark flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-foreground">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-            <ReceiptIndianRupee className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold leading-tight tracking-tight">Moulder</p>
-            <p className="text-[11px] text-muted-foreground">GST Billing</p>
+        <div className="q-brand" role="img" aria-label="Lekka. Keep your lekka right.">
+          <LekkaMark className="q-brand-mark" />
+          <div className="min-w-0">
+            <p className="q-brand-name">
+              Lekka{' '}
+              <span className="q-brand-kn" lang="kn">
+                ಲೆಕ್ಕ
+              </span>
+            </p>
+            <p className="q-brand-tag">Keep your lekka right.</p>
           </div>
         </div>
 

@@ -180,7 +180,7 @@ export function Parties() {
         }
       />
 
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <Select
           className="w-40"
           value={role}
@@ -190,7 +190,7 @@ export function Parties() {
           <option value="CUSTOMER">Customers</option>
           <option value="VENDOR">Vendors</option>
         </Select>
-        <div className="relative flex-1">
+        <div className="relative min-w-[14rem] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
@@ -199,7 +199,7 @@ export function Parties() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+        <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
           <input
             type="checkbox"
             checked={showArchived}

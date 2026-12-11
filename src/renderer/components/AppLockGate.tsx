@@ -193,7 +193,7 @@ function LockScreen({
             App Locked
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Enter your {pinLength}-digit security PIN to unlock Moulder Billing.
+            Enter your {pinLength}-digit security PIN to unlock Lekka.
           </p>
         </div>
 

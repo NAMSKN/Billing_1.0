@@ -38,7 +38,7 @@ export function appApi(): AppApi {
     appInfo: () =>
       Promise.resolve(
         ok({
-          name: 'Moulder Billing (Demo)',
+          name: 'Lekka (Demo)',
           version: 'demo',
           dataDir: '(in memory - nothing is saved)',
           platform: 'browser',

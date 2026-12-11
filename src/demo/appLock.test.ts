@@ -125,7 +125,7 @@ describe('company, settings and switches', () => {
 
   it('answers app info and backup honestly', async () => {
     const { api } = testDemo({ withSeedData: false });
-    expect((await data(api.appInfo())).name).toBe('Moulder Billing (Demo)');
+    expect((await data(api.appInfo())).name).toBe('Lekka (Demo)');
     expect(await data(api.ping())).toBe('pong');
     expect(await data(api.backup.create())).toEqual({ backupDir: '(demo) nothing is saved' });
     const restore = await failure(api.backup.restore());

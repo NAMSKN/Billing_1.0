@@ -1,4 +1,4 @@
-# Moulder Billing (Electron)
+# Lekka (Electron)
 
 Offline, Windows-first GST tax-invoice desktop application for a mould /
 mould-machining business in India. Rebuilt in Electron + React + TypeScript from
@@ -157,7 +157,7 @@ the vitest test runner) and Electron (used to run/package the app):
 ## Packaging
 
 ```bash
-npm run dist           # produces release/MoulderBilling-Setup-<version>.exe (NSIS)
+npm run dist           # produces release/Lekka-Setup-<version>.exe (NSIS)
 ```
 
 ### Browser UI demo

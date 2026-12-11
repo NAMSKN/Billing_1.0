@@ -181,6 +181,60 @@ html:not(.dark) .q-hero-title {
   color: hsl(var(--foreground));
 }
 
+/* Sidebar brand lockup: mark, wordmark (Fraunces), Kannada name (Noto Sans Kannada), tagline. */
+.q-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 16px;
+}
+/* Soft amber glow behind the mark; centred on it (20px padding + 22px). */
+.q-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 84px;
+  background: radial-gradient(
+    circle at 42px 50%,
+    rgb(242 185 75 / 0.22) 0%,
+    rgb(242 185 75 / 0.08) 38%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+.q-brand-mark {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.q-brand-name {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: hsl(var(--sidebar-foreground));
+}
+.q-brand-kn {
+  font-family: 'Noto Sans Kannada Variable', 'Noto Sans Kannada', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #f2b94b;
+}
+.q-brand-tag {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: hsl(var(--sidebar-muted));
+}
+
 /* ---------- Who owes you ---------- */
 .q-card {
   position: relative;

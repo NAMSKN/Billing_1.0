@@ -35,7 +35,7 @@ let log: Logger = nullLogger;
 function exitAfterFatalError(what: string, err: unknown): void {
   log.error(what, err);
   dialog.showErrorBox(
-    'Moulder Billing has to close',
+    'Lekka has to close',
     'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
   );
   app.exit(1);
@@ -114,7 +114,7 @@ function createWindow(onlineModeEnabled: () => boolean): BrowserWindow {
     minHeight: 680,
     backgroundColor: '#0f172a',
     show: false,
-    title: 'Moulder Billing',
+    title: 'Lekka',
     icon: appIconPath(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -171,7 +171,7 @@ app
     const paths = getAppPaths();
     log = createFileLogger(paths.logsDir);
     log.info(
-      `Moulder Billing ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
+      `Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
     );
 
     // Apply the CSP to every response served to the renderer.
