@@ -8,6 +8,7 @@ golden invoice regression values exactly.
 ## Features
 
 **Sales and documents**
+
 - **GST tax invoices** with draft → finalize → cancel lifecycle, duplicate-as-new-draft, and payment status (Unpaid / Partial / Paid) kept separate from the invoice lifecycle.
 - Automatic **CGST + SGST or IGST** from an explicit Place of Supply, with configurable tax rates, discounts, round-off and amount in words.
 - Mould and machining line details (job/mould, operation, specification, quantity, unit).
@@ -19,31 +20,39 @@ golden invoice regression values exactly.
 - Invoice history with search, filters, paging and a column chooser.
 
 **Purchases and compliance**
+
 - **Purchase Bills** with optional offline **OCR** of a scanned bill (bundled Tesseract data).
 - **GST Returns** reports built from finalized documents.
 - **Party Aging Matrix** and party outstanding report.
 
 **Masters**
+
 - **Customers / Vendors** with groups, GSTIN format validation, archive, and Excel import/export.
 - **Products / Services** with groups, HSN/SAC, units, archive, and Excel import/export.
 
 **Stock and manufacturing**
+
 - **Manage Stock** with adjustments, a stock log, and bulk Excel import/export.
 - **Manufacturing (BOM)**: bill of materials and production batches.
 - **Cost Centres** that can be tagged on invoices.
 - **Cash Book** entries.
 
 **Insight and safety**
+
 - **Dashboard** with charts.
 - **App Lock** with PIN and auto-lock.
 - **Backup and restore** with integrity manifest and rolling backups.
 - **Online mode** (opt-in, off by default): hands a share link (WhatsApp) to the system browser. Core workflows never need internet.
 - Light/dark theme.
+
 ## Tech stack
+
 Electron, React, TypeScript (strict), Tailwind CSS, Vite, SQLite (`better-sqlite3`), PDFKit, `decimal.js`, `qrcode`, `xlsx`, `tesseract.js`, `recharts`, Vitest, ESLint, electron-builder (NSIS, x64).
+
 ## Features
 
 **Sales and documents**
+
 - **GST tax invoices** with a draft, finalize and cancel lifecycle, duplicate-as-new-draft, and payment status (Unpaid / Partial / Paid) kept separate from the invoice lifecycle.
 - Automatic **CGST + SGST or IGST** from an explicit Place of Supply, with configurable tax rates, discounts, round-off and amount in words.
 - Mould and machining line details (job/mould, operation, specification, quantity, unit).
@@ -55,21 +64,25 @@ Electron, React, TypeScript (strict), Tailwind CSS, Vite, SQLite (`better-sqlite
 - Invoice history with search, filters, paging and a column chooser.
 
 **Purchases and compliance**
+
 - **Purchase Bills**, with optional offline **OCR** of a scanned bill (bundled Tesseract data).
 - **GST Returns** reports.
 - **Party Aging Matrix** and party outstanding report.
 
 **Masters**
+
 - **Customers / Vendors** with groups, GSTIN format validation, archive, and Excel import/export.
 - **Products / Services** with groups, HSN/SAC, units, archive, and Excel import/export.
 
 **Stock and manufacturing**
+
 - **Manage Stock** with adjustments, a stock log, and bulk Excel import/export.
 - **Manufacturing (BOM)**: bill of materials and production batches.
 - **Cost Centres** that can be tagged on invoices.
 - **Cash Book** entries.
 
 **Insight and safety**
+
 - **Dashboard** with charts.
 - **App Lock** with PIN and auto-lock.
 - **Backup and restore** with an integrity manifest and rolling backups.
@@ -77,6 +90,7 @@ Electron, React, TypeScript (strict), Tailwind CSS, Vite, SQLite (`better-sqlite
 - Light and dark theme.
 
 ## Tech stack
+
 Electron, React, TypeScript (strict), Tailwind CSS, Vite, SQLite (`better-sqlite3`), PDFKit, `decimal.js`, `qrcode`, `xlsx`, `tesseract.js`, `recharts`, Vitest, ESLint, electron-builder (NSIS, x64).
 
 ## Architecture
@@ -147,6 +161,7 @@ npm run dist           # produces release/MoulderBilling-Setup-<version>.exe (NS
 ```
 
 ### Browser UI demo
+
 ```bash
 npm run build:demo     # writes demo/moulder-billing-ui-demo.html (single file, no backend)
 ```
