@@ -1,0 +1,7 @@
+{
+  "task_id": "demo-ui",
+  "task_description": "Single-file browser-openable HTML demo running the REAL Moulder Billing React renderer against a stateful in-memory mock window.api (all screens, seeded Indian mould-business sample data, HTML preview instead of PDF). Output demo/moulder-billing-ui-demo.html via npm run build:demo. Leave changes uncommitted.",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003"],
+  "blocked_reason": null
+}

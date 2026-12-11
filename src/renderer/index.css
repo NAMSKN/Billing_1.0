@@ -1,49 +1,123 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
-  Design system: cool slate + indigo accent.
-  Tokens are HSL channels so Tailwind's <alpha-value> works and light/dark
-  swap by toggling the `.dark` class on <html>.
+  Lekka design tokens: Quench theme + Lekka brand, one system.
+  Generated from tokens/palette.py; every text pair is checked to 4.5:1 and
+  every border and focus ring to 3:1 in both themes (see docs/design-tokens.md).
+
+  Colour tokens are HSL channels so Tailwind's <alpha-value> works.
+  Light and dark swap by toggling `.dark` on <html>.
+
+  Roles, in one line each:
+    accent        actions and "needs attention" (overdue). One filled accent button per view.
+    brand-*       identity only: logo, wordmark, Kannada script, tagline. Never on controls.
+    age-0..3      the age of money (0-30, 31-60, 61-90, 90+ days). Nothing else.
+    led-*, lcd    the collection controller display only.
+    paper-*       the printed day slip and receipt previews only.
+    sidebar-*     the navigation rail. Graphite in both themes.
 */
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --surface: 0 0% 100%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
-    --input: 214 32% 88%;
-    --ring: 239 84% 67%;
-    --primary: 222 47% 17%;
-    --primary-foreground: 210 40% 98%;
-    --accent: 239 84% 67%;
-    --accent-foreground: 0 0% 100%;
-    --success: 142 71% 45%;
-    --warning: 38 92% 50%;
-    --danger: 0 72% 51%;
-    --radius: 0.75rem;
+    /* Light: "Quench daylight" */
+    --background: 154.3 11.1% 87.6%; /* #DCE3E0 */
+    --foreground: 180.0 23.1% 10.2%; /* #142020 */
+    --surface: 150.0 14.3% 97.3%; /* #F7F9F8 */
+    --surface-raised: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --muted: 150.0 12.5% 93.7%; /* #EDF1EF */
+    --muted-foreground: 166.2 7.7% 33.1%; /* #4E5B58 */
+    --border: 162.0 10.6% 81.6%; /* #CBD5D2 */
+    --input: 167.1 5.6% 50.6%; /* #7A8885 */
+    --ring: 21.0 74.8% 40.4%; /* #B4501A */
+    --primary: 180.0 23.1% 10.2%; /* #142020 */
+    --primary-foreground: 150.0 14.3% 97.3%; /* #F7F9F8 */
+    --accent: 21.0 74.8% 40.4%; /* #B4501A */
+    --accent-foreground: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --accent-ledge: 20.8 80.3% 23.9%; /* #6E2E0C */
+    --accent-text: 20.4 83.6% 35.9%; /* #A8430F */
+    --success: 150.0 60.5% 29.8%; /* #1E7A4C */
+    --warning: 39.1 100.0% 27.1%; /* #8A5A00 */
+    --danger: 3.4 75.2% 41.2%; /* #B8231A */
+    --danger-foreground: 0.0 0.0% 100.0%; /* #FFFFFF */
+    --brand-text: 33.5 76.9% 30.6%; /* #8A5512 */
+    --age-0: 165.0 6.3% 62.7%; /* #9AA6A3 */
+    --age-1: 34.4 50.5% 57.3%; /* #C99A5B */
+    --age-2: 21.6 69.7% 50.8%; /* #D9692A */
+    --age-3: 20.4 83.6% 35.9%; /* #A8430F */
+
+    /* Shared in both themes */
+    --sidebar: 180.0 20.9% 8.4%; /* #111A1A */
+    --sidebar-foreground: 39.1 41.8% 89.2%; /* #EFE7D8 */
+    --sidebar-muted: 113.3 5.3% 66.9%; /* #A7AFA6 */
+    --sidebar-border: 175.4 14.6% 17.5%; /* #263332 */
+    --sidebar-accent: 23.8 100.0% 62.0%; /* #FF8A3D */
+    --sidebar-active: 23.3 45.0% 15.7%; /* #3A2416 */
+    --brand-gold: 39.5 86.5% 62.2%; /* #F2B94B */
+    --brand-gold-deep: 33.2 65.4% 47.6%; /* #C9822A */
+    --brand-maroon: 343.8 68.0% 33.1%; /* #8E1B3A */
+    --brand-leaf: 41.8 80.5% 83.9%; /* #F7E3B5 */
+    --brand-leaf-deep: 36.7 62.4% 60.4%; /* #D9A85B */
+    --led-red: 13.9 100.0% 62.0%; /* #FF6A3D */
+    --led-green: 142.8 79.5% 71.4%; /* #7CF0A8 */
+    --lcd: 180.0 22.2% 3.5%; /* #070B0B */
+    --paper: 41.1 42.2% 91.2%; /* #F2ECDF */
+    --paper-foreground: 36.0 13.5% 14.5%; /* #2A2620 */
+    --paper-muted: 37.1 10.9% 37.8%; /* #6B6356 */
+
+    /* Type */
+    --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', 'Segoe UI', system-ui, sans-serif;
+    --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+    --font-kannada: 'Noto Sans Kannada Variable', 'Noto Sans Kannada', 'Nirmala UI', sans-serif;
+    --font-led: 'Doto', ui-monospace, 'Cascadia Mono', monospace;
+
+    /* Shape */
+    --radius: 0.75rem;     /* 12px: cards, inputs (rounded-lg) */
+    --radius-xl: 1.25rem;  /* 20px: hero panels */
+
+    /* Depth */
+    --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(20 32 32 / 0.06), 0 6px 18px rgb(20 32 32 / 0.07);
+    --shadow-raised: 0 18px 40px rgb(20 32 32 / 0.16);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --duration-press: 150ms;  /* button press, hover colour */
+    --duration-fast: 200ms;   /* small swaps, exits */
+    --duration-base: 300ms;   /* row entrances, view switches */
+    --duration-slow: 650ms;   /* number rolls, bar fills, first load only */
+    --stagger: 80ms;          /* between rows in a first-load entrance */
   }
 
   .dark {
-    --background: 222 47% 8%;
-    --foreground: 210 40% 96%;
-    --surface: 222 44% 12%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --border: 217 33% 20%;
-    --input: 217 33% 24%;
-    --ring: 239 84% 67%;
-    --primary: 210 40% 96%;
-    --primary-foreground: 222 47% 11%;
-    --accent: 239 84% 67%;
-    --accent-foreground: 0 0% 100%;
-    --success: 142 69% 48%;
-    --warning: 38 92% 55%;
-    --danger: 0 72% 58%;
-    --radius: 0.75rem;
+    /* Dark: "Quench" (default) */
+    --background: 180.0 23.5% 6.7%; /* #0D1515 */
+    --foreground: 39.1 41.8% 89.2%; /* #EFE7D8 */
+    --surface: 180.0 20.8% 10.4%; /* #152020 */
+    --surface-raised: 180.0 19.4% 13.1%; /* #1B2828 */
+    --muted: 180.0 19.4% 13.1%; /* #1B2828 */
+    --muted-foreground: 113.3 5.3% 66.9%; /* #A7AFA6 */
+    --border: 175.4 14.6% 17.5%; /* #263332 */
+    --input: 168.8 7.8% 40.0%; /* #5E6E6B */
+    --ring: 25.3 100.0% 73.9%; /* #FFB27A */
+    --primary: 39.1 41.8% 89.2%; /* #EFE7D8 */
+    --primary-foreground: 180.0 23.5% 6.7%; /* #0D1515 */
+    --accent: 23.8 100.0% 62.0%; /* #FF8A3D */
+    --accent-foreground: 27.0 62.5% 6.3%; /* #1A0F06 */
+    --accent-ledge: 22.0 63.8% 36.9%; /* #9A4E22 */
+    --accent-text: 25.3 100.0% 73.9%; /* #FFB27A */
+    --success: 147.6 51.6% 57.8%; /* #5CCB8F */
+    --warning: 42.1 86.3% 62.7%; /* #F2C14E */
+    --danger: 5.9 100.0% 67.8%; /* #FF6B5B */
+    --danger-foreground: 27.0 62.5% 6.3%; /* #1A0F06 */
+    --brand-text: 39.5 86.5% 62.2%; /* #F2B94B */
+    --age-0: 168.8 7.8% 40.0%; /* #5E6E6B */
+    --age-1: 31.7 43.1% 51.8%; /* #B9874F */
+    --age-2: 24.9 74.2% 52.9%; /* #E0782E */
+    --age-3: 23.8 100.0% 62.0%; /* #FF8A3D */
+
+    --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 8px 24px rgb(0 0 0 / 0.28);
+    --shadow-raised: 0 24px 48px rgb(0 0 0 / 0.45);
   }
 
   * {
@@ -58,7 +132,6 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    -webkit-font-smoothing: antialiased;
     user-select: text;
   }
 
@@ -66,6 +139,27 @@
   button,
   select {
     user-select: none;
+  }
+
+  /* Amounts, dates and counters never jitter */
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.3);
+  }
+
+  /* No colour smear while the theme swaps (useTheme adds this class for one frame) */
+  .theme-switching,
+  .theme-switching * {
+    transition: none !important;
   }
 
   /* Thermal receipt printing: while body has .printing-thermal, print only the
@@ -83,6 +177,18 @@
       left: 0;
       top: 0;
       box-shadow: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+      transition-delay: 0ms !important;
+      scroll-behavior: auto !important;
     }
   }
 

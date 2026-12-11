@@ -9,5 +9,5 @@
     "strict": true,
     "noEmit": true
   },
-  "include": ["vite.config.mts", "vitest.config.mts"]
+  "include": ["vite.config.mts", "vitest.config.mts", "vite.demo.config.mts"]
 }

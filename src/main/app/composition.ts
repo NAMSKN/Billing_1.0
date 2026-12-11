@@ -208,7 +208,13 @@ export function buildApplicationFromDb(
   // Dashboard reporting derives everything from persisted invoices + products.
   // Low-stock uses LIVE stock (movement-derived) via the stock service so it
   // agrees with the Manage Stock screen.
-  const reportService = new ReportService(invoiceRepo, productService, stockService, clock);
+  const reportService = new ReportService(
+    invoiceRepo,
+    productService,
+    stockService,
+    paymentRepo,
+    clock,
+  );
 
   return {
     db,

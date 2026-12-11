@@ -1,0 +1,349 @@
+/*
+  Collection controller: device chrome (body, keys, lamp, printer slot).
+  The device is dark in both themes, like a physical unit on the desk, so these
+  values do not follow .dark. Colours that exist as tokens (lcd, led-*, paper-*,
+  sidebar-foreground, shadow-raised) come from index.css; only the metal and
+  plastic that appear nowhere else live here.
+*/
+.q-ctl {
+  --ctl-top: #283434;
+  --ctl-bottom: #1a2323;
+  --ctl-edge: #33403f;
+  --ctl-label: #9aa39c;
+  --ctl-readout: #8c9690;
+  --key-top: #2a3636;
+  --key-bottom: #1e2828;
+  --key-hover-top: #323f3f;
+  --key-hover-bottom: #243030;
+  --key-ledge: #0a0f0f;
+  --lamp-off: #2b3330;
+  border-radius: 14px;
+  padding: 16px;
+  background: linear-gradient(160deg, var(--ctl-top), var(--ctl-bottom));
+  border: 1px solid var(--ctl-edge);
+  box-shadow:
+    0 24px 48px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: hsl(var(--sidebar-foreground));
+}
+.q-lcd {
+  background: hsl(var(--lcd));
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: inset 0 2px 10px #000;
+}
+.q-led {
+  font-family: var(--font-led);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.q-key {
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ctl-edge);
+  background: linear-gradient(var(--key-top), var(--key-bottom));
+  color: hsl(var(--sidebar-foreground));
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--key-ledge);
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    box-shadow var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) var(--ease-out);
+}
+.q-key:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+  box-shadow: 0 1px 0 var(--key-ledge);
+}
+.q-key:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (hover: hover) and (pointer: fine) {
+  .q-key:hover:not(:disabled) {
+    background: linear-gradient(var(--key-hover-top), var(--key-hover-bottom));
+  }
+}
+.q-lamp {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--lamp-off);
+  transition:
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+.q-lamp[data-state='over'] {
+  background: hsl(var(--led-red));
+  box-shadow: 0 0 10px hsl(var(--led-red));
+}
+.q-lamp[data-state='ok'] {
+  background: hsl(var(--led-green));
+  box-shadow: 0 0 10px hsl(var(--led-green));
+}
+/* Printer slot: the slip is revealed top to bottom as if it were being fed out. */
+.q-slip {
+  position: absolute;
+  z-index: 6;
+  inset-inline: 16px;
+  top: calc(100% - 8px);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path var(--duration-fast) var(--ease-out),
+    visibility 0s var(--duration-fast);
+}
+.q-slip[data-out='true'] {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition: clip-path 900ms var(--ease-in-out);
+}
+.q-paper {
+  background: hsl(var(--paper));
+  color: hsl(var(--paper-foreground));
+  border-radius: 2px 2px 6px 6px;
+  padding: 16px 18px 12px;
+  box-shadow: 0 18px 36px rgb(0 0 0 / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.q-paper hr {
+  border: 0;
+  border-top: 1px dashed hsl(var(--paper-muted));
+  margin: 4px 0;
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-slip,
+  .q-slip[data-out='true'] {
+    clip-path: none;
+    transition: opacity var(--duration-fast) ease;
+  }
+  .q-slip {
+    opacity: 0;
+  }
+  .q-slip[data-out='true'] {
+    opacity: 1;
+  }
+}
+
+/* Hero panel behind the controller: a warm glow where the device sits. */
+.q-hero {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: center;
+  padding: 28px;
+  border-radius: var(--radius-xl);
+  border: 1px solid hsl(var(--border));
+  background:
+    radial-gradient(ellipse 60% 80% at 85% 40%, rgb(224 106 38 / 0.16), transparent 60%),
+    hsl(var(--surface));
+}
+html:not(.dark) .q-hero {
+  background:
+    radial-gradient(ellipse 55% 90% at 88% 30%, rgb(255 138 61 / 0.28), transparent 62%),
+    linear-gradient(120deg, #fbfcfb, #eef2f0);
+  border-color: #c3ceca;
+}
+
+/* Hero sentence: Unbounded, the one place the wide display face is used. */
+.q-hero-title {
+  margin: 0;
+  font-family: 'Unbounded Variable', 'Unbounded', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-size: clamp(26px, 3vw, 40px);
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+html:not(.dark) .q-hero-title {
+  color: #142020;
+}
+
+/* ---------- Who owes you ---------- */
+.q-card {
+  position: relative;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface));
+  box-shadow: var(--shadow-soft);
+}
+.q-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color var(--duration-press) var(--ease-out),
+    background-color var(--duration-press) var(--ease-out),
+    border-color var(--duration-press) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+.q-btn:active {
+  transform: scale(0.96);
+}
+.q-btn[aria-pressed='true'] {
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  border-color: hsl(var(--foreground));
+}
+@media (hover: hover) and (pointer: fine) {
+  .q-btn:hover {
+    border-color: hsl(var(--input));
+  }
+}
+.q-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 4px 0 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+.q-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.q-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+}
+.q-owe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.q-owe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid hsl(var(--border));
+  animation: row-in var(--duration-base) var(--ease-out) both;
+  animation-delay: var(--row-d, 0ms);
+}
+.q-owe-row .q-beads {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+@media (min-width: 640px) {
+  .q-owe-row {
+    grid-template-columns: minmax(170px, 1.2fr) minmax(120px, 1.3fr) 112px auto;
+    gap: 16px;
+  }
+  .q-owe-row .q-beads {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+/* The wire the beads are strung on. */
+.q-beads {
+  position: relative;
+  height: 22px;
+}
+.q-beads::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: hsl(var(--border));
+}
+.dark .q-beads::before {
+  background: #33403f;
+}
+.q-bead {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 45%), var(--c);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+  animation: q-bead-in 560ms var(--ease-in-out) both;
+  animation-delay: calc(120ms + var(--row-d, 0ms) + var(--i, 0) * 55ms);
+}
+@keyframes q-bead-in {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--from, 0px));
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* ---------- Light mode floor: brushed steel with an ember glow, whole app ---------- */
+html:not(.dark) .app-floor {
+  background-color: #dce3e0;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.18) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 70% 45% at 100% 0%, rgb(224 106 38 / 0.14), transparent 70%);
+}
+
+/* ---------- Quick GST ---------- */
+.q-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid hsl(var(--input));
+  border-radius: 10px;
+  background: hsl(var(--background));
+}
+.q-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  outline-offset: 6px;
+}
+.q-total {
+  font-family: 'Unbounded Variable', 'Unbounded', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 32px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--accent));
+}

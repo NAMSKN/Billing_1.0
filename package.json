@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:native": "node scripts/check-native-electron.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.renderer.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "tsc --noEmit -p tsconfig.renderer.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.demo.json",
+    "build:demo": "node scripts/build-demo.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -71,6 +72,11 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/noto-sans-kannada": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "@fontsource/doto": "^5.3.1",
     "better-sqlite3": "^13.2.0",
     "decimal.js": "^10.4.3",
     "pdfkit": "^0.15.1",

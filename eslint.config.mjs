@@ -12,6 +12,7 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'dist-electron/**',
+      'dist-demo/**',
       'release/**',
       'build/**',
       'node_modules/**',
@@ -73,6 +74,16 @@ export default tseslint.config(
     languageOptions: {
       globals: { ...globals.browser },
       parserOptions: { project: './tsconfig.renderer.json' },
+    },
+  },
+
+  // Browser demo (in-memory window.api and its bootstrap): browser globals.
+  {
+    files: ['src/demo/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
+    languageOptions: {
+      globals: { ...globals.browser },
+      parserOptions: { project: './tsconfig.demo.json' },
     },
   },
 

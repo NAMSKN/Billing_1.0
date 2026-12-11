@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Moulder Billing - UI Demo</title>
+<style>
+:root{--background:210 40% 98%;--foreground:222 47% 11%;--surface:0 0% 100%;--muted:210 40% 96%;--mf:215 16% 47%;--border:214 32% 91%;--input:214 32% 88%;--accent:239 84% 67%;--primary:222 47% 17%;--success:142 71% 38%;--warning:38 92% 45%;--danger:0 72% 51%;--r:12px;--side:222 47% 11%}
+.dark{--background:222 47% 8%;--foreground:210 40% 96%;--surface:222 44% 12%;--muted:217 33% 17%;--mf:215 20% 65%;--border:217 33% 20%;--input:217 33% 24%;--primary:210 40% 96%;--success:142 69% 48%;--warning:38 92% 55%;--danger:0 72% 58%;--side:222 47% 6%}
+*{box-sizing:border-box;border-color:hsl(var(--border))}
+html,body{height:100%;margin:0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:hsl(var(--background));color:hsl(var(--foreground));font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.app{display:flex;height:100vh}
+aside{width:248px;flex:none;background:hsl(var(--side));color:#cbd5e1;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 20px;color:#fff;font-weight:700;font-size:16px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;font-weight:800}
+.brand small{display:block;font-weight:400;font-size:11px;color:#94a3b8}
+nav{flex:1;overflow:auto;padding:6px 12px;display:flex;flex-direction:column;gap:2px}
+nav .grp{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;padding:14px 10px 6px}
+nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#cbd5e1;text-decoration:none;cursor:pointer;font-weight:500}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:hsl(var(--accent));color:#fff;box-shadow:0 4px 14px -4px rgba(99,102,241,.6)}
+.side-foot{padding:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px}
+.side-foot button{flex:1;background:rgba(255,255,255,.06);border:0;border-radius:8px;color:#cbd5e1;padding:8px;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
+.side-foot button:hover{background:rgba(255,255,255,.12)}
+main{flex:1;overflow:auto}
+.top{display:flex;align-items:center;gap:12px;padding:12px 32px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--surface));position:sticky;top:0;z-index:5}
+.top .fy{margin-left:auto;display:flex;gap:10px;align-items:center;color:hsl(var(--mf));font-size:12.5px}
+.ribbon{background:#eef2ff;color:#4338ca;padding:3px 10px;border-radius:99px;font-weight:600;font-size:12px}
+.dark .ribbon{background:#1e1b4b;color:#a5b4fc}
+.page{padding:28px 32px 48px;max-width:1400px;margin:0 auto;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ph{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px}
+.ph h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.ph p{margin:4px 0 0;color:hsl(var(--mf))}
+.ph .act{margin-left:auto;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid hsl(var(--input));background:hsl(var(--surface));border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.btn:hover{background:hsl(var(--muted))}
+.btn.pri{background:hsl(var(--accent));border-color:hsl(var(--accent));color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
+.card{background:hsl(var(--surface));border:1px solid hsl(var(--border));border-radius:var(--r);box-shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06)}
+.card .hd{padding:14px 18px;border-bottom:1px solid hsl(var(--border));display:flex;align-items:center;gap:10px;font-weight:700}
+.card .hd small{font-weight:400;color:hsl(var(--mf))}
+.card .bd{padding:18px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}.g21{grid-template-columns:2fr 1fr}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g21{grid-template-columns:1fr}}
+.stat{padding:16px 18px;position:relative;overflow:hidden}
+.stat .l{color:hsl(var(--mf));font-size:12.5px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:12px;margin-top:4px;color:hsl(var(--mf))}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.i-ind{background:#eef2ff;color:#4f46e5}.i-grn{background:#ecfdf5;color:#059669}.i-amb{background:#fffbeb;color:#d97706}.i-red{background:#fef2f2;color:#dc2626}
+.dark .i-ind{background:#1e1b4b}.dark .i-grn{background:#052e22}.dark .i-amb{background:#3a2a05}.dark .i-red{background:#3b1010}
+.up{color:hsl(var(--success))}.dn{color:hsl(var(--danger))}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tools{display:flex;gap:10px;padding:12px 18px;border-bottom:1px solid hsl(var(--border));align-items:center;flex-wrap:wrap}
+.search{display:flex;align-items:center;gap:8px;border:1px solid hsl(var(--input));border-radius:9px;padding:7px 11px;background:hsl(var(--surface));min-width:260px}
+.search input{border:0;outline:0;background:transparent;flex:1}
+.search:focus-within,.in:focus{border-color:hsl(var(--accent));box-shadow:0 0 0 3px hsl(var(--accent)/.18)}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid hsl(var(--input));background:hsl(var(--surface));border-radius:99px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-weight:500;color:hsl(var(--mf))}
+.chip.on{background:hsl(var(--primary));color:hsl(var(--background));border-color:hsl(var(--primary))}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--mf));font-weight:600;padding:10px 18px;background:hsl(var(--muted)/.6);white-space:nowrap}
+td{padding:11px 18px;border-top:1px solid hsl(var(--border));vertical-align:middle}
+tbody tr:hover{background:hsl(var(--muted)/.5)}
+tr[data-go]{cursor:pointer}
+.r{text-align:right;font-variant-numeric:tabular-nums}.c{text-align:center}
+.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px}
+.muted{color:hsl(var(--mf))}.b{font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600}
+.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-green{background:#ecfdf5;color:#047857}.b-amber{background:#fffbeb;color:#b45309}.b-red{background:#fef2f2;color:#b91c1c}.b-gray{background:#f1f5f9;color:#475569}.b-blue{background:#eff6ff;color:#1d4ed8}.b-ind{background:#eef2ff;color:#4338ca}
+.dark .b-green{background:#052e22;color:#6ee7b7}.dark .b-amber{background:#3a2a05;color:#fcd34d}.dark .b-red{background:#3b1010;color:#fca5a5}.dark .b-gray{background:#1e293b;color:#cbd5e1}.dark .b-blue{background:#0c2340;color:#93c5fd}.dark .b-ind{background:#1e1b4b;color:#a5b4fc}
+.foot{display:flex;align-items:center;padding:12px 18px;border-top:1px solid hsl(var(--border));color:hsl(var(--mf));font-size:12.5px}
+.foot .pg{margin-left:auto;display:flex;gap:6px}
+.in{width:100%;border:1px solid hsl(var(--input));border-radius:9px;padding:8px 11px;background:hsl(var(--surface));outline:0}
+label.f{display:block;font-size:12px;font-weight:600;color:hsl(var(--mf));margin-bottom:5px}
+.form{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}.form .full{grid-column:1/-1}
+.bar{height:8px;border-radius:99px;background:hsl(var(--muted));overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:hsl(var(--accent))}
+.tabs{display:flex;gap:4px;border-bottom:1px solid hsl(var(--border));margin-bottom:18px}
+.tab{padding:9px 14px;cursor:pointer;color:hsl(var(--mf));font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:hsl(var(--accent));border-color:hsl(var(--accent))}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-top:1px dashed hsl(var(--border))}.kv:first-child{border:0}
+.tot .kv.g{font-size:17px;font-weight:700;border-top:2px solid hsl(var(--foreground));margin-top:6px;padding-top:10px}
+.toast{position:fixed;right:24px;bottom:24px;background:hsl(var(--primary));color:hsl(var(--background));padding:12px 18px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50;animation:fade .2s}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:40;backdrop-filter:blur(2px)}
+.modal{width:560px;max-width:92vw}
+.demo-tag{position:fixed;left:260px;bottom:12px;font-size:11px;color:hsl(var(--mf));background:hsl(var(--surface));border:1px solid hsl(var(--border));padding:3px 10px;border-radius:99px;z-index:4}
+.rowact{display:flex;gap:4px;justify-content:flex-end}
+.heat{text-align:right;font-variant-numeric:tabular-nums}
+.sheet{background:#fff;color:#111827;width:794px;max-width:100%;margin:0 auto;padding:34px 38px;box-shadow:0 10px 40px -10px rgba(15,23,42,.35);font-size:12px;min-height:1000px}
+.sheet table th{background:#1e293b;color:#fff;padding:7px 8px;font-size:10.5px}
+.sheet td{padding:7px 8px;border-top:1px solid #e5e7eb}
+.sheet tbody tr:hover{background:transparent}
+.sheet h2{margin:0;font-size:20px;color:#1e293b}
+.sheet .box{border:1px solid #cbd5e1;border-radius:6px;padding:10px 12px}
+@media print{aside,.top,.ph,.demo-tag,.noprint{display:none!important}main{overflow:visible}.page{padding:0}.sheet{box-shadow:none;margin:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">M</div><div>Moulder Billing<small>GST tax invoicing</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><button id="theme"></button><button id="lock"></button></div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="search" style="min-width:340px"><span id="gsi"></span><input placeholder="Search invoices, parties, products...  (demo)" /></div>
+      <div class="fy"><span class="ribbon">FY 2025-26</span><span>Moulder Precision Tools Pvt Ltd</span></div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="demo-tag">UI demo &middot; dummy data &middot; nothing is saved</div>
+<div id="layer"></div>
+<script>
+/* ---------- helpers ---------- */
+const IC={
+dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+sheet:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h2M14 13h2M8 17h2M14 17h2"/>',
+clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>',
+truck:'<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+down:'<path d="M12 5v14M19 12l-7 7-7-7"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+pkg:'<path d="m7.5 4.27 9 5.15M21 8v8a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>',
+factory:'<path d="M2 20V8l6 4V8l6 4V4h4v16zM2 20h20"/>',
+wallet:'<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+layers:'<path d="m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+back:'<path d="m15 18-6-6 6-6"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+check:'<path d="M20 6 9 17l-5-5"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${IC[n]||''}</svg>`;
+const $=s=>document.querySelector(s);
+let seed=20250611;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ri=(a,b)=>Math.floor(rnd()*(b-a+1))+a;const pick=a=>a[Math.floor(rnd()*a.length)];
+const fmt=n=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const inr=n=>'&#8377;'+fmt(n);
+const inrS=n=>n>=1e7?'&#8377;'+(n/1e7).toFixed(2)+' Cr':n>=1e5?'&#8377;'+(n/1e5).toFixed(2)+' L':inr(n);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dstr=d=>`${String(d.getDate()).padStart(2,'0')} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+const ago=n=>{const d=new Date(2025,10,28);d.setDate(d.getDate()-n);return d};
+const B=(t,c)=>`<span class="badge b-${c}">${t}</span>`;
+const stat={Paid:'green',Partial:'amber',Unpaid:'red',Finalized:'ind',Draft:'gray',Cancelled:'red',Open:'blue',Confirmed:'ind',Completed:'green',Delivered:'green','In transit':'amber',Received:'green',Filed:'green',Pending:'amber','Due soon':'amber',Overdue:'red'};
+const SB=s=>B(s,stat[s]||'gray');
+function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const b=x=>x<20?a[x]:t[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');const h=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?b(x%100):'');
+let r=Math.round(n),o='';const cr=Math.floor(r/1e7);r%=1e7;const l=Math.floor(r/1e5);r%=1e5;const th=Math.floor(r/1e3);r%=1e3;
+if(cr)o+=h(cr)+' Crore ';if(l)o+=h(l)+' Lakh ';if(th)o+=h(th)+' Thousand ';if(r)o+=h(r);return (o.trim()||'Zero')+' Rupees Only'}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
+
+/* ---------- sample data (seeded, stable across reloads) ---------- */
+const CO={name:'Moulder Precision Tools Pvt Ltd',addr:'Plot 42, MIDC Bhosari, Pune, Maharashtra 411026',gstin:'27AABCM4821K1Z5',state:'Maharashtra',stc:'27',phone:'+91 20 2712 4400',bank:'HDFC Bank, A/c 50200012345678, IFSC HDFC0001234'};
+const STATES=[['Maharashtra','27'],['Gujarat','24'],['Karnataka','29'],['Tamil Nadu','33'],['Haryana','06'],['Rajasthan','08']];
+const CN=['Sundaram Auto Components','Bharat Polymers Ltd','Kaveri Plastics','Shree Ganesh Industries','Orbit Appliances Pvt Ltd','Vikram Castings','Nilgiri Packaging','Apex Toys & Moulds','Tata Precision Dies','Jai Hind Engineering','Siddhi Electricals','Prism Auto Parts'];
+const CITY=['Pune','Ahmedabad','Bengaluru','Chennai','Gurugram','Jaipur','Nashik','Surat','Coimbatore','Faridabad','Mumbai','Hosur'];
+const PARTIES=CN.map((n,i)=>{const s=[0,1,2,3,4,5,0,1,3,4,0,2][i];const st=STATES[s];const out=i%3==0?0:ri(8,420)*100;
+return{id:i,name:n,type:i%5==4?'Vendor':'Customer',city:CITY[i],state:st[0],sc:st[1],gstin:st[1]+'AA'+String.fromCharCode(65+i)+'CP'+ri(1000,9999)+'K1Z'+ri(1,9),phone:'+91 9'+ri(100000000,999999999),out}});
+const PROD=[['Injection Mould - 4 Cavity','Mould','847730',18,185000,'Nos',6,2],['Die Casting Mould','Mould','847730',18,242000,'Nos',3,1],['Core Pin (H13)','Spare','732690',18,1450,'Nos',240,100],['Ejector Sleeve','Spare','732690',18,980,'Nos',180,120],['Guide Pillar Set','Spare','848180',18,6200,'Set',34,20],['CNC Machining','Service','998898',18,1800,'Hr',0,0],['EDM Wire Cut','Service','998898',18,1200,'Hr',0,0],['Mould Polishing','Service','998898',18,950,'Hr',0,0],['P20 Steel Block 300x200','Raw material','72284090',18,14800,'Nos',12,15],['H13 Steel Round 80mm','Raw material','72284090',18,9600,'Kg',420,200],['Cooling Nipple 1/4"','Spare','848180',12,85,'Nos',900,400],['Hot Runner Nozzle','Spare','848180',18,5400,'Nos',9,10],['Mould Repair Job Work','Service','998898',18,22000,'Job',0,0],['Sprue Bush','Spare','732690',18,640,'Nos',75,50]].map((p,i)=>({id:i,name:p[0],grp:p[1],hsn:p[2],gst:p[3],rate:p[4],unit:p[5],stock:p[6],reorder:p[7]}));
+const num=(p,y,n)=>`${p}/${y}/${String(n).padStart(4,'0')}`;
+const INV=[];for(let i=0;i<34;i++){const pa=PARTIES[[0,1,2,3,5,6,7,8,9,10,11,0,1,3][i%14]];const n=ri(1,4);const items=[];
+for(let k=0;k<n;k++){const p=pick(PROD);const q=p.rate>50000?ri(1,2):ri(2,60);const disc=pick([0,0,5,10]);items.push({p,q,disc,amt:Math.round(q*p.rate*(100-disc))/100})}
+const tx=items.reduce((a,x)=>a+x.amt,0);const tax=items.reduce((a,x)=>a+x.amt*x.p.gst/100,0);const raw=tx+tax,tot=Math.round(raw);
+const sold=i<2?'Draft':i==6?'Cancelled':'Finalized';const pay=sold!='Finalized'?'-':pick(['Paid','Paid','Paid','Unpaid','Partial']);
+INV.push({no:sold=='Draft'?'DRAFT-'+(i+1):num('MB','25-26',i-1),date:ago(i*5+ri(0,3)),pa,items,tx,tax,raw,tot,ro:tot-raw,intra:pa.sc==CO.stc,status:sold,pay})}
+INV.sort((a,b)=>b.date-a.date);
+const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
+const FIN=INV.filter(i=>i.status=='Finalized');
+
+/* ---------- reusable UI ---------- */
+const ph=(t,s,act='')=>`<div class="ph"><div><h1>${t}</h1><p>${s}</p></div><div class="act">${act}</div></div>`;
+const NEW=(l,go)=>`<button class="btn pri" data-go="${go||''}" data-toast="${go?'':l+' - demo only'}">${ic('plus')}${l}</button>`;
+const LISTS={};
+function list(id,{cols,rows,statusKey,statuses,placeholder,go,actions}){
+LISTS[id]={cols,rows,statusKey,q:'',f:'All',go,actions};
+return `<div class="card"><div class="tools"><div class="search">${ic('search')}<input data-list="${id}" placeholder="${placeholder||'Search...'}"/></div>${statuses?`<div class="chips" data-chips="${id}">${['All',...statuses].map((s,i)=>`<span class="chip${i?'':' on'}" data-chip="${s}">${s}</span>`).join('')}</div>`:''}<span class="muted" style="margin-left:auto" id="${id}-n"></span></div>
+<div style="overflow:auto"><table><thead><tr>${cols.map(c=>`<th class="${c.a||''}">${c.h}</th>`).join('')}</tr></thead><tbody id="${id}-b"></tbody></table></div>
+<div class="foot"><span id="${id}-t"></span><div class="pg"><button class="btn sm">Previous</button><button class="btn sm">Next</button></div></div></div>`}
+function paint(id){const L=LISTS[id];if(!L)return;const q=L.q.toLowerCase();
+const rows=L.rows.filter(r=>(L.f=='All'||r[L.statusKey]==L.f)&&(!q||JSON.stringify(Object.values(r).filter(v=>typeof v!='object')).toLowerCase().includes(q)));
+$('#'+id+'-b').innerHTML=rows.map((r,i)=>`<tr ${L.go?`data-go="${L.go(r)}"`:''}>${L.cols.map(c=>`<td class="${c.a||''}">${c.f(r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${L.cols.length}" class="c muted" style="padding:40px">No matching records</td></tr>`;
+$('#'+id+'-n').textContent=rows.length+' records';$('#'+id+'-t').textContent=`Showing 1-${Math.min(rows.length,25)} of ${rows.length}`}
+function bars(data,labels,h=190){const w=620,m=Math.max(...data)*1.1,bw=w/data.length;
+return `<svg viewBox="0 0 ${w} ${h+26}" style="width:100%">${[0,.25,.5,.75,1].map(t=>`<line x1="0" x2="${w}" y1="${h-t*h}" y2="${h-t*h}" stroke="hsl(var(--border))"/>`).join('')}${data.map((v,i)=>{const bh=v/m*h;return `<rect x="${i*bw+8}" y="${h-bh}" width="${bw-16}" height="${bh}" rx="5" fill="hsl(var(--accent))" opacity="${i==data.length-1?1:.55}"><title>${labels[i]}: ${inrS(v).replace('&#8377;','Rs ')}</title></rect><text x="${i*bw+bw/2}" y="${h+16}" text-anchor="middle" font-size="11" fill="hsl(var(--mf))">${labels[i]}</text>`}).join('')}</svg>`}
+function modal(title,body,ok='Save',cb){$('#layer').innerHTML=`<div class="ov"><div class="card modal"><div class="hd">${title}<button class="btn ghost sm" style="margin-left:auto" id="mx">&#10005;</button></div><div class="bd">${body}</div><div class="foot" style="justify-content:flex-end;gap:8px"><button class="btn" id="mc">Cancel</button><button class="btn pri" id="mo">${ok}</button></div></div></div>`;
+const close=()=>$('#layer').innerHTML='';$('#mx').onclick=$('#mc').onclick=close;$('#mo').onclick=()=>{close();cb&&cb()}}
+const field=(l,v='',t='text',cls='')=>`<div class="${cls}"><label class="f">${l}</label><input class="in" type="${t}" value="${v}"/></div>`;
+const sel=(l,opts,cls='')=>`<div class="${cls}"><label class="f">${l}</label><select class="in">${opts.map(o=>`<option>${o}</option>`).join('')}</select></div>`;
+
+/* ---------- screens ---------- */
+const S={};
+S.dashboard=()=>{const mo=[];const lb=['Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];lb.forEach((_,i)=>mo.push(ri(18,52)*10000+i*60000));
+const sales=sum(FIN,i=>i.tx),gst=sum(FIN,i=>i.tax),out=sum(PARTIES,p=>p.out);
+const top=PARTIES.filter(p=>p.type=='Customer').map(p=>({n:p.name,v:sum(FIN.filter(i=>i.pa==p),i=>i.tot)})).sort((a,b)=>b.v-a.v).slice(0,5);
+const low=PROD.filter(p=>p.stock&&p.stock<=p.reorder);
+return ph('Dashboard','Business overview for FY 2025-26',NEW('New Invoice','invoice-new'))+
+`<div class="grid g4"><div class="card stat"><div class="l">Sales (taxable)<div class="ico i-ind">${ic('file',18)}</div></div><div class="v">${inrS(sales)}</div><div class="d"><span class="up">&#9650; 12.4%</span> vs last month</div></div>
+<div class="card stat"><div class="l">GST collected<div class="ico i-grn">${ic('sheet',18)}</div></div><div class="v">${inrS(gst)}</div><div class="d">CGST + SGST + IGST</div></div>
+<div class="card stat"><div class="l">Outstanding receivable<div class="ico i-amb">${ic('wallet',18)}</div></div><div class="v">${inrS(out)}</div><div class="d"><span class="dn">${PARTIES.filter(p=>p.out).length}</span> parties pending</div></div>
+<div class="card stat"><div class="l">Invoices this month<div class="ico i-red">${ic('clip',18)}</div></div><div class="v">${FIN.filter(i=>i.date>ago(30)).length}</div><div class="d">${INV.filter(i=>i.status=='Draft').length} drafts waiting</div></div></div>
+<div class="grid g21" style="margin-top:16px"><div class="card"><div class="hd">Monthly sales <small>last 12 months</small></div><div class="bd">${bars(mo,lb)}</div></div>
+<div class="card"><div class="hd">Top customers</div><div class="bd">${top.map(t=>`<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between"><span class="b">${t.n}</span><span class="muted">${inrS(t.v)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${t.v/top[0].v*100}%"></i></div></div>`).join('')}</div></div></div>
+<div class="grid g21" style="margin-top:16px"><div class="card"><div class="hd">Recent invoices<a class="btn sm" style="margin-left:auto" data-go="invoices">View all</a></div><table><tbody>${INV.slice(0,6).map(i=>`<tr data-go="invoice/${INV.indexOf(i)}"><td class="mono b">${i.no}</td><td>${i.pa.name}</td><td class="muted">${dstr(i.date)}</td><td class="r b">${inr(i.tot)}</td><td>${SB(i.pay=='-'?i.status:i.pay)}</td></tr>`).join('')}</tbody></table></div>
+<div class="card"><div class="hd">Low stock alerts</div><div class="bd">${low.map(p=>`<div class="kv"><span>${p.name}</span>${B(p.stock+' / '+p.reorder+' '+p.unit,'red')}</div>`).join('')}</div></div></div>`};
+
+S.invoices=()=>ph('Invoices','All tax invoices, drafts and cancellations',NEW('New Invoice','invoice-new'))+list('inv',{rows:INV.map((i,k)=>({...i,k,party:i.pa.name,st:i.pay=='-'?i.status:i.pay})),statusKey:'status',statuses:['Draft','Finalized','Cancelled'],placeholder:'Search invoice no. or customer',go:r=>'invoice/'+r.k,
+cols:[{h:'Invoice no.',f:r=>`<span class="mono b">${r.no}</span>`},{h:'Date',f:r=>`<span class="muted">${dstr(r.date)}</span>`},{h:'Customer',f:r=>`<div class="b">${r.party}</div><div class="muted" style="font-size:12px">${r.pa.state}</div>`},{h:'Tax',f:r=>r.intra?B('CGST+SGST','blue'):B('IGST','ind')},{h:'Taxable',a:'r',f:r=>inr(r.tx)},{h:'Total',a:'r',f:r=>`<span class="b">${inr(r.tot)}</span>`},{h:'Status',f:r=>SB(r.status)},{h:'Payment',f:r=>r.pay=='-'?'<span class="muted">-</span>':SB(r.pay)}]});
+
+let ED=null;
+S['invoice-new']=()=>{ED=ED||{pa:PARTIES[0],lines:[{p:PROD[0],q:1,disc:0},{p:PROD[5],q:12,disc:5}]};
+return ph('New Invoice','Draft MB/25-26/0034 &middot; unsaved','<button class="btn" data-go="invoices">'+ic('back')+'Cancel</button><button class="btn" data-toast="Draft saved (demo)">Save draft</button><button class="btn pri" id="fin">'+ic('check')+'Finalize</button>')+
+`<div class="grid g21"><div><div class="card"><div class="hd">Bill to</div><div class="bd form">${`<div class="full"><label class="f">Customer</label><select class="in" id="ed-pa">${PARTIES.filter(p=>p.type=='Customer').map(p=>`<option value="${p.id}" ${p.id==ED.pa.id?'selected':''}>${p.name} - ${p.city}</option>`).join('')}</select></div>`}
+${field('Invoice date','28 Nov 2025')}${field('Due date','28 Dec 2025')}<div id="ed-pos" class="full"></div></div></div>
+<div class="card" style="margin-top:16px"><div class="hd">Line items<button class="btn sm" style="margin-left:auto" id="addl">${ic('plus')}Add line</button></div><div style="overflow:auto"><table><thead><tr><th>Item</th><th>HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Disc %</th><th class="r">GST %</th><th class="r">Amount</th><th></th></tr></thead><tbody id="ed-lines"></tbody></table></div></div></div>
+<div class="card" style="height:fit-content;position:sticky;top:70px"><div class="hd">Summary</div><div class="bd tot" id="ed-tot"></div></div></div>`};
+function edPaint(){if(!$('#ed-lines'))return;const intra=ED.pa.sc==CO.stc;
+$('#ed-pos').innerHTML=`<label class="f">Place of supply</label><div style="display:flex;gap:10px;align-items:center"><b>${ED.pa.state} (${ED.pa.sc})</b>${intra?B('Intra-state: CGST + SGST','blue'):B('Inter-state: IGST','ind')}<span class="muted mono">${ED.pa.gstin}</span></div>`;
+$('#ed-lines').innerHTML=ED.lines.map((l,i)=>`<tr><td style="min-width:230px"><select class="in" data-l="${i}" data-k="p">${PROD.map(p=>`<option value="${p.id}" ${p.id==l.p.id?'selected':''}>${p.name}</option>`).join('')}</select></td><td class="mono muted">${l.p.hsn}</td><td><input class="in r" style="width:70px" data-l="${i}" data-k="q" value="${l.q}"/></td><td class="r">${fmt(l.p.rate)}</td><td><input class="in r" style="width:60px" data-l="${i}" data-k="disc" value="${l.disc}"/></td><td class="r">${l.p.gst}</td><td class="r b">${fmt(l.q*l.p.rate*(100-l.disc)/100)}</td><td><button class="btn ghost sm" data-del="${i}">${ic('trash')}</button></td></tr>`).join('');
+const lines=ED.lines.map(l=>({a:Math.round(l.q*l.p.rate*(100-l.disc))/100,g:l.p.gst}));const tx=sum(lines,x=>x.a);const tax=sum(lines,x=>x.a*x.g/100);const raw=tx+tax,tot=Math.round(raw);
+$('#ed-tot').innerHTML=`<div class="kv"><span>Taxable value</span><b>${inr(tx)}</b></div>${intra?`<div class="kv"><span>CGST</span><span>${inr(tax/2)}</span></div><div class="kv"><span>SGST</span><span>${inr(tax/2)}</span></div>`:`<div class="kv"><span>IGST</span><span>${inr(tax)}</span></div>`}<div class="kv"><span>Round off</span><span>${(tot-raw>=0?'+':'-')+fmt(Math.abs(tot-raw))}</span></div><div class="kv g"><span>Grand total</span><span>${inr(tot)}</span></div><p class="muted" style="font-size:12px;margin:12px 0 0">${words(tot)}</p>`}
+
+S.invoice=k=>{const i=INV[k];if(!i)return S.invoices();const cg=i.intra;const hsn={};i.items.forEach(x=>{hsn[x.p.hsn]=hsn[x.p.hsn]||{t:0,r:x.p.gst};hsn[x.p.hsn].t+=x.amt});
+return ph('Invoice '+i.no,`${i.pa.name} &middot; ${dstr(i.date)}`,'<button class="btn" data-go="invoices">'+ic('back')+'Back</button><button class="btn" data-toast="Duplicated as new draft (demo)">'+ic('copy')+'Duplicate</button><button class="btn" data-toast="PDF exported (demo)">'+ic('dl')+'Export PDF</button><button class="btn pri" onclick="window.print()">'+ic('print')+'Print</button>')+
+`<div class="sheet"><div style="display:flex;justify-content:space-between;border-bottom:3px solid #4f46e5;padding-bottom:12px"><div><h2>${CO.name}</h2><div style="color:#475569;margin-top:4px">${CO.addr}<br>GSTIN: <b>${CO.gstin}</b> &middot; ${CO.phone}</div></div><div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#4f46e5;letter-spacing:.04em">TAX INVOICE</div><div style="margin-top:6px">No: <b>${i.no}</b><br>Date: <b>${dstr(i.date)}</b></div></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0"><div class="box"><div style="color:#64748b;font-size:10px;font-weight:700">BILL TO</div><b style="font-size:13px">${i.pa.name}</b><br>${i.pa.city}, ${i.pa.state}<br>GSTIN: ${i.pa.gstin}</div><div class="box"><div style="color:#64748b;font-size:10px;font-weight:700">PLACE OF SUPPLY</div><b style="font-size:13px">${i.pa.state} (${i.pa.sc})</b><br>${cg?'Intra-state supply - CGST + SGST':'Inter-state supply - IGST'}<br>Payment terms: 30 days</div></div>
+<table><thead><tr><th>#</th><th>Description</th><th>HSN/SAC</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Disc%</th><th style="text-align:right">GST%</th><th style="text-align:right">Amount</th></tr></thead><tbody>${i.items.map((x,n)=>`<tr><td>${n+1}</td><td><b>${x.p.name}</b></td><td>${x.p.hsn}</td><td style="text-align:right">${x.q} ${x.p.unit}</td><td style="text-align:right">${fmt(x.p.rate)}</td><td style="text-align:right">${x.disc}</td><td style="text-align:right">${x.p.gst}</td><td style="text-align:right"><b>${fmt(x.amt)}</b></td></tr>`).join('')}</tbody></table>
+<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:16px"><div><div style="color:#64748b;font-size:10px;font-weight:700">AMOUNT IN WORDS</div><b>${words(i.tot)}</b><div style="margin-top:14px;color:#64748b;font-size:10px;font-weight:700">BANK DETAILS</div>${CO.bank}<div style="margin-top:14px;color:#64748b;font-size:10px;font-weight:700">TAX SUMMARY</div>${Object.entries(hsn).map(([h,v])=>`<div>HSN ${h}: taxable ${fmt(v.t)} @ ${v.r}%</div>`).join('')}</div>
+<div><div class="kv" style="display:flex;justify-content:space-between"><span>Taxable value</span><b>${fmt(i.tx)}</b></div>${cg?`<div style="display:flex;justify-content:space-between;padding:4px 0"><span>CGST</span>${fmt(i.tax/2)}</div><div style="display:flex;justify-content:space-between;padding:4px 0"><span>SGST</span>${fmt(i.tax/2)}</div>`:`<div style="display:flex;justify-content:space-between;padding:4px 0"><span>IGST</span>${fmt(i.tax)}</div>`}<div style="display:flex;justify-content:space-between;padding:4px 0"><span>Round off</span>${(i.ro>=0?'+':'-')+fmt(Math.abs(i.ro))}</div><div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #1e293b;font-size:15px;font-weight:800;margin-top:4px"><span>Grand total</span>&#8377;${fmt(i.tot)}</div></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:60px;color:#475569"><div>Declaration: We declare that this invoice shows the actual price of the goods/services described.</div><div style="text-align:center"><div style="height:36px"></div>_____________________<br>Authorised signatory<br><b>${CO.name}</b></div></div></div>`};
+
+S.purchases=()=>{const rows=PARTIES.filter((p,i)=>i%2).concat(PARTIES.slice(0,4)).map((p,i)=>{const tx=ri(20,400)*1000;return{no:'SB-'+ri(1000,9999),ref:'PB/'+(i+1),date:ago(i*6+2),party:p.name,tx,tot:Math.round(tx*1.18),st:pick(['Paid','Unpaid','Partial'])}});
+return ph('Purchase Bills','Supplier bills and input tax credit',NEW('Record Bill')+'<button class="btn" data-toast="OCR scan opens here (demo)">Scan bill (OCR)</button>')+list('pb',{rows,statusKey:'st',statuses:['Paid','Partial','Unpaid'],placeholder:'Search supplier or bill no.',cols:[{h:'Bill no.',f:r=>`<span class="mono b">${r.no}</span>`},{h:'Date',f:r=>`<span class="muted">${dstr(r.date)}</span>`},{h:'Supplier',f:r=>`<b>${r.party}</b>`},{h:'Taxable',a:'r',f:r=>inr(r.tx)},{h:'ITC (GST)',a:'r',f:r=>inr(r.tot-r.tx)},{h:'Total',a:'r',f:r=>`<b>${inr(r.tot)}</b>`},{h:'Status',f:r=>SB(r.st)}]})};
+
+S.gst=()=>{const cg=sum(FIN.filter(i=>i.intra),i=>i.tax/2),ig=sum(FIN.filter(i=>!i.intra),i=>i.tax),tx=sum(FIN,i=>i.tx),itc=tx*.34*.18;const net=cg*2+ig-itc;
+const hs={};FIN.forEach(i=>i.items.forEach(x=>{hs[x.p.hsn]=hs[x.p.hsn]||{t:0,r:x.p.gst,q:0};hs[x.p.hsn].t+=x.amt;hs[x.p.hsn].q+=x.q}));
+return ph('GST Returns','Auto-prepared from finalized invoices and purchase bills','<button class="btn">'+ic('dl')+'Export GSTR-1 JSON</button><button class="btn">'+ic('dl')+'Export Excel</button>')+
+`<div class="tabs"><div class="tab on">Nov 2025</div><div class="tab">Oct 2025</div><div class="tab">Sep 2025</div></div>
+<div class="grid g4"><div class="card stat"><div class="l">Outward taxable</div><div class="v">${inrS(tx)}</div></div><div class="card stat"><div class="l">Output tax</div><div class="v">${inrS(cg*2+ig)}</div></div><div class="card stat"><div class="l">Input tax credit</div><div class="v">${inrS(itc)}</div></div><div class="card stat"><div class="l">Net payable</div><div class="v" style="color:hsl(var(--danger))">${inrS(net)}</div><div class="d">Due 20 Dec 2025</div></div></div>
+<div class="grid g2" style="margin-top:16px"><div class="card"><div class="hd">GSTR-3B summary</div><table><thead><tr><th>Head</th><th class="r">Output</th><th class="r">ITC</th><th class="r">Payable</th></tr></thead><tbody>${[['CGST',cg,itc/2],['SGST',cg,itc/2],['IGST',ig,0]].map(r=>`<tr><td class="b">${r[0]}</td><td class="r">${inr(r[1])}</td><td class="r">${inr(r[2])}</td><td class="r b">${inr(Math.max(0,r[1]-r[2]))}</td></tr>`).join('')}</tbody></table></div>
+<div class="card"><div class="hd">Filing status</div><table><tbody>${[['GSTR-1 (Nov)','Pending','11 Dec'],['GSTR-3B (Nov)','Pending','20 Dec'],['GSTR-1 (Oct)','Filed','11 Nov'],['GSTR-3B (Oct)','Filed','20 Nov']].map(r=>`<tr><td class="b">${r[0]}</td><td>${SB(r[1])}</td><td class="muted r">Due ${r[2]}</td></tr>`).join('')}</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><div class="hd">HSN-wise summary</div><table><thead><tr><th>HSN/SAC</th><th class="r">Quantity</th><th class="r">Taxable value</th><th class="r">Rate</th><th class="r">Tax</th></tr></thead><tbody>${Object.entries(hs).map(([h,v])=>`<tr><td class="mono b">${h}</td><td class="r">${v.q}</td><td class="r">${inr(v.t)}</td><td class="r">${v.r}%</td><td class="r">${inr(v.t*v.r/100)}</td></tr>`).join('')}</tbody></table></div>`};
+
+S.orders=()=>{const T=['Sales Order','Purchase Order','Service Request'];const rows=PARTIES.map((p,i)=>({no:['SO','PO','SR'][i%3]+'-'+(100+i),type:T[i%3],party:p.name,date:ago(i*4+1),val:ri(15,300)*1000,st:pick(['Draft','Confirmed','Confirmed','Completed','Cancelled'])}));
+return ph('Orders','Sales orders, purchase orders and service requests',NEW('New Order'))+list('ord',{rows,statusKey:'st',statuses:['Draft','Confirmed','Completed','Cancelled'],placeholder:'Search order or party',cols:[{h:'Order no.',f:r=>`<span class="mono b">${r.no}</span>`},{h:'Type',f:r=>B(r.type,r.type=='Sales Order'?'blue':r.type=='Purchase Order'?'amber':'ind')},{h:'Party',f:r=>`<b>${r.party}</b>`},{h:'Date',f:r=>`<span class="muted">${dstr(r.date)}</span>`},{h:'Value',a:'r',f:r=>inr(r.val)},{h:'Status',f:r=>SB(r.st)},{h:'',a:'r',f:r=>r.st=='Confirmed'?`<button class="btn sm" data-toast="Converted to invoice draft (demo)">Convert to invoice</button>`:''}]})};
+
+S.challans=()=>{const rows=PARTIES.slice(0,10).map((p,i)=>({no:'DC/25-26/'+String(i+1).padStart(4,'0'),party:p.name,date:ago(i*5),items:ri(1,5),veh:'MH12 '+String.fromCharCode(65+i)+'B '+ri(1000,9999),st:pick(['Draft','Delivered','Delivered','In transit'])}));
+return ph('Delivery Challans','Goods movement without invoice',NEW('New Challan'))+list('ch',{rows,statusKey:'st',statuses:['Draft','In transit','Delivered'],cols:[{h:'Challan no.',f:r=>`<span class="mono b">${r.no}</span>`},{h:'Consignee',f:r=>`<b>${r.party}</b>`},{h:'Date',f:r=>`<span class="muted">${dstr(r.date)}</span>`},{h:'Items',a:'r',f:r=>r.items},{h:'Vehicle',f:r=>`<span class="mono">${r.veh}</span>`},{h:'Status',f:r=>SB(r.st)}]})};
+
+const vouchers=(kind,pre,col)=>{const rows=PARTIES.slice(0,11).map((p,i)=>({no:pre+'-'+String(i+1).padStart(4,'0'),party:p.name,date:ago(i*4),mode:pick(['UPI','NEFT','Cheque','Cash']),ref:'TXN'+ri(100000,999999),amt:ri(10,250)*1000,st:i==0?'Draft':'Finalized'}));
+return ph(kind,kind=='Receipts'?'Money received from customers':'Money paid to vendors',NEW('New '+kind.slice(0,-1)))+list(pre,{rows,statusKey:'st',statuses:['Draft','Finalized'],cols:[{h:'Voucher',f:r=>`<span class="mono b">${r.no}</span>`},{h:'Party',f:r=>`<b>${r.party}</b>`},{h:'Date',f:r=>`<span class="muted">${dstr(r.date)}</span>`},{h:'Mode',f:r=>B(r.mode,'gray')},{h:'Reference',f:r=>`<span class="mono muted">${r.ref}</span>`},{h:'Amount',a:'r',f:r=>`<b style="color:hsl(var(--${col}))">${inr(r.amt)}</b>`},{h:'Status',f:r=>SB(r.st)}]})};
+S.receipts=()=>vouchers('Receipts','RC','success');S.payments=()=>vouchers('Payments','PY','danger');
+
+S.parties=()=>ph('Customers / Vendors','Unified party master',`<button class="btn" data-toast="Excel import wizard opens here (demo)">Import Excel</button><button class="btn" data-toast="Exported (demo)">Export</button><button class="btn pri" id="np">${ic('plus')}New Party</button>`)+list('pa',{rows:PARTIES,statusKey:'type',statuses:['Customer','Vendor'],placeholder:'Search name, city or GSTIN',cols:[{h:'Name',f:r=>`<div style="display:flex;gap:10px;align-items:center"><div class="ico i-ind b" style="width:30px;height:30px">${r.name[0]}</div><div><div class="b">${r.name}</div><div class="muted" style="font-size:12px">${r.city}, ${r.state}</div></div></div>`},{h:'Type',f:r=>B(r.type,r.type=='Customer'?'blue':'amber')},{h:'GSTIN',f:r=>`<span class="mono">${r.gstin}</span>`},{h:'Phone',f:r=>`<span class="muted">${r.phone}</span>`},{h:'Outstanding',a:'r',f:r=>r.out?`<b class="dn">${inr(r.out)}</b>`:'<span class="muted">Nil</span>'}]});
+
+S.products=()=>ph('Products / Services','Items, spares, raw material and job work',`<button class="btn" data-toast="Excel import wizard opens here (demo)">Import Excel</button><button class="btn pri" id="npr">${ic('plus')}New Item</button>`)+list('pr',{rows:PROD,statusKey:'grp',statuses:['Mould','Spare','Raw material','Service'],placeholder:'Search item or HSN',cols:[{h:'Item',f:r=>`<b>${r.name}</b>`},{h:'Group',f:r=>B(r.grp,'gray')},{h:'HSN/SAC',f:r=>`<span class="mono">${r.hsn}</span>`},{h:'GST',a:'r',f:r=>r.gst+'%'},{h:'Rate',a:'r',f:r=>`<b>${inr(r.rate)}</b> <span class="muted">/ ${r.unit}</span>`},{h:'Stock',a:'r',f:r=>r.grp=='Service'?'<span class="muted">n/a</span>':r.stock+' '+r.unit}]});
+
+S.manufacturing=()=>{const B_=[['Injection Mould - 4 Cavity',[['P20 Steel Block 300x200',2,14800],['Guide Pillar Set',1,6200],['Ejector Sleeve',16,980],['Core Pin (H13)',8,1450],['Cooling Nipple 1/4"',12,85]],[['CNC Machining',46,1800],['EDM Wire Cut',18,1200],['Mould Polishing',14,950]]],['Die Casting Mould',[['H13 Steel Round 80mm',60,160],['Hot Runner Nozzle',2,5400],['Sprue Bush',2,640]],[['CNC Machining',70,1800],['EDM Wire Cut',26,1200]]]];
+return ph('Manufacturing (BOM)','Bill of materials and cost roll-up',NEW('New BOM'))+`<div class="grid g2">${B_.map(b=>{const m=sum(b[1],x=>x[1]*x[2]),l=sum(b[2],x=>x[1]*x[2]),p=PROD.find(x=>x.name==b[0]).rate;return `<div class="card"><div class="hd">${b[0]}${B('Active','green')}</div><table><thead><tr><th>Component</th><th class="r">Qty</th><th class="r">Cost</th></tr></thead><tbody>${b[1].map(x=>`<tr><td>${x[0]}</td><td class="r">${x[1]}</td><td class="r">${inr(x[1]*x[2])}</td></tr>`).join('')}${b[2].map(x=>`<tr><td>${x[0]} <span class="badge b-ind">Process</span></td><td class="r">${x[1]} hr</td><td class="r">${inr(x[1]*x[2])}</td></tr>`).join('')}</tbody></table><div class="bd tot"><div class="kv"><span>Material</span><span>${inr(m)}</span></div><div class="kv"><span>Machining / labour</span><span>${inr(l)}</span></div><div class="kv"><span>Total cost</span><b>${inr(m+l)}</b></div><div class="kv"><span>Selling price</span><span>${inr(p)}</span></div><div class="kv g"><span>Margin</span><span class="up">${((p-m-l)/p*100).toFixed(1)}%</span></div></div></div>`}).join('')}</div>`};
+
+S.cashbook=()=>{let bal=125000;const rows=[];for(let i=0;i<14;i++){const inn=rnd()>.45;const a=ri(2,60)*500;bal+=inn?a:-a;rows.push({d:ago(14-i),nar:inn?pick(['Receipt from '+pick(CN),'Cash sale','Advance received']):pick(['Tea & refreshments','Freight paid','Tool purchase','Salary advance','Courier charges']),inn:inn?a:0,out:inn?0:a,bal})}
+return ph('Cash Book','Daily cash receipts and payments',NEW('New Entry'))+`<div class="grid g3" style="margin-bottom:16px"><div class="card stat"><div class="l">Opening balance</div><div class="v">${inr(125000)}</div></div><div class="card stat"><div class="l">Total in / out</div><div class="v"><span class="up">${inrS(sum(rows,r=>r.inn))}</span> <span class="muted">/</span> <span class="dn">${inrS(sum(rows,r=>r.out))}</span></div></div><div class="card stat"><div class="l">Closing balance</div><div class="v">${inr(bal)}</div></div></div>
+<div class="card"><table><thead><tr><th>Date</th><th>Narration</th><th class="r">Cash in</th><th class="r">Cash out</th><th class="r">Balance</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="muted">${dstr(r.d)}</td><td>${r.nar}</td><td class="r up">${r.inn?inr(r.inn):''}</td><td class="r dn">${r.out?inr(r.out):''}</td><td class="r b">${inr(r.bal)}</td></tr>`).join('')}</tbody></table></div>`};
+
+S.aging=()=>{const cs=PARTIES.filter(p=>p.out);const rows=cs.map(p=>{let r=p.out;const a=Math.round(r*rnd()*.6/100)*100;r-=a;const b=Math.round(r*rnd()*.7/100)*100;r-=b;const c=Math.round(r*rnd()/100)*100;return[p.name,a,b,c,p.out-a-b-c]});
+const heat=(v,i)=>v?`style="background:rgba(${i<2?'34,197,94':i==2?'245,158,11':'239,68,68'},${Math.min(.28,v/150000)})"`:'';
+return ph('Party Aging Matrix','Receivables by age of invoice','<button class="btn">'+ic('dl')+'Export</button>')+`<div class="card"><table><thead><tr><th>Party</th><th class="r">0-30 days</th><th class="r">31-60 days</th><th class="r">61-90 days</th><th class="r">90+ days</th><th class="r">Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="b">${r[0]}</td>${r.slice(1,5).map((v,i)=>`<td class="heat" ${heat(v,i)}>${v?inr(v):'-'}</td>`).join('')}<td class="r b">${inr(sum(r.slice(1),x=>x))}</td></tr>`).join('')}<tr style="background:hsl(var(--muted))"><td class="b">Total</td>${[1,2,3,4].map(i=>`<td class="r b">${inr(sum(rows,r=>r[i]))}</td>`).join('')}<td class="r b">${inr(sum(rows,r=>sum(r.slice(1),x=>x)))}</td></tr></tbody></table></div>`};
+
+S.costcentres=()=>{const C=['Mould Shop','CNC Division','Spares Trading','Job Work','Head Office'];return ph('Cost Centres','Income and expense by business unit',NEW('New Cost Centre'))+`<div class="grid g3">${C.map((c,i)=>{const inc=ri(20,90)*10000,ex=Math.round(inc*(.45+rnd()*.4));return `<div class="card"><div class="hd"><div class="ico i-ind">${ic('layers',16)}</div>${c}</div><div class="bd"><div class="kv"><span>Income</span><b class="up">${inr(inc)}</b></div><div class="kv"><span>Expense</span><b class="dn">${inr(ex)}</b></div><div class="kv"><span>Net</span><b>${inr(inc-ex)}</b></div><div class="bar" style="margin-top:12px"><i style="width:${ex/inc*100}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(ex/inc*100)}% of income spent</div></div></div>`}).join('')}</div>`};
+
+S.stock=()=>{const rows=PROD.filter(p=>p.grp!='Service');return ph('Manage Stock','Quantities, reorder levels and adjustments','<button class="btn">'+ic('dl')+'Export</button><button class="btn pri" data-toast="Bulk adjustment wizard opens here (demo)">Bulk adjust</button>')+list('st',{rows:rows.map(p=>({...p,s:p.stock<=p.reorder?'Low':'OK'})),statusKey:'s',statuses:['Low','OK'],cols:[{h:'Item',f:r=>`<b>${r.name}</b><div class="muted" style="font-size:12px">${r.grp}</div>`},{h:'In stock',a:'r',f:r=>`<b>${r.stock}</b> ${r.unit}`},{h:'Reorder level',a:'r',f:r=>r.reorder},{h:'Level',f:r=>`<div class="bar" style="width:140px"><i style="width:${Math.min(100,r.stock/(r.reorder*2)*100)}%;background:hsl(var(--${r.s=='Low'?'danger':'success'}))"></i></div>`},{h:'Status',f:r=>r.s=='Low'?B('Reorder','red'):B('Healthy','green')},{h:'',a:'r',f:r=>`<button class="btn sm" data-toast="Stock adjusted (demo)">Adjust</button>`}]})};
+
+S.settings=()=>ph('Settings','Company profile, numbering, taxes and security','<button class="btn pri" data-toast="Settings saved (demo)">Save changes</button>')+
+`<div class="grid g2"><div class="card"><div class="hd">Company profile</div><div class="bd form">${field('Legal name',CO.name,'text','full')}${field('GSTIN',CO.gstin)}${field('State',CO.state+' (27)')}${field('Address',CO.addr,'text','full')}${field('Phone',CO.phone)}${field('Email','accounts@moulderprecision.in')}${field('Bank details',CO.bank,'text','full')}</div></div>
+<div><div class="card"><div class="hd">Invoice numbering</div><div class="bd form">${field('Prefix','MB')}${field('Financial year','25-26')}${field('Next number','0034')}${sel('Reset','Every financial year,Never'.split(','))}<div class="full muted" style="font-size:12px">Preview: <b class="mono">MB/25-26/0034</b>. Numbers come from a dedicated sequence and are never reused.</div></div></div>
+<div class="card" style="margin-top:16px"><div class="hd">Tax rates</div><div class="bd" style="display:flex;gap:8px;flex-wrap:wrap">${[0,5,12,18,28].map(r=>B(r+'%',r==18?'ind':'gray')).join('')}<button class="btn sm">${ic('plus')}Add rate</button></div></div>
+<div class="card" style="margin-top:16px"><div class="hd">Security &amp; backup</div><div class="bd"><div class="kv"><span>App Lock (PIN)</span>${B('Enabled','green')}</div><div class="kv"><span>Last backup</span><span>27 Nov 2025, 18:40</span></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-toast="Backup created (demo)">Back up now</button><button class="btn" data-toast="Restore wizard opens here (demo)">Restore</button></div></div></div></div></div>`;
+
+/* ---------- router & chrome ---------- */
+const NAV=[['Overview',[['dashboard','Dashboard','dashboard']]],['Sales',[['invoices','Invoices','file'],['orders','Orders','clip'],['challans','Delivery Challans','truck'],['receipts','Receipts','down']]],['Purchases',[['purchases','Purchase Bills','bag'],['payments','Payments','up']]],['Masters',[['parties','Customers / Vendors','users'],['products','Products / Services','pkg'],['stock','Manage Stock','pkg'],['manufacturing','Manufacturing (BOM)','factory']]],['Accounts',[['gst','GST Returns','sheet'],['cashbook','Cash Book','wallet'],['aging','Party Aging Matrix','cal'],['costcentres','Cost Centres','layers']]],['System',[['settings','Settings','gear']]]];
+function route(){const h=(location.hash||'#dashboard').slice(1);const [name,arg]=h.split('/');const base=name=='invoice-new'?'invoices':name=='invoice'?'invoices':name;
+$('#nav').innerHTML=NAV.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(i=>`<a data-go="${i[0]}" class="${i[0]==base?'on':''}">${ic(i[2])}${i[1]}</a>`).join('')).join('');
+if(name!='invoice-new')ED=null;Object.keys(LISTS).forEach(k=>delete LISTS[k]);
+$('#view').innerHTML=`<div class="page">${(S[name]||S.dashboard)(arg)}</div>`;$('main').scrollTop=0;
+Object.keys(LISTS).forEach(paint);if(name=='invoice-new')edPaint();
+const t=$('#np');if(t)t.onclick=()=>modal('New party',`<div class="form">${field('Name','','text','full')}${sel('Type',['Customer','Vendor'])}${field('GSTIN')}${field('City')}${field('Phone')}</div>`,'Save party',()=>toast('Party saved (demo)'));
+const u=$('#npr');if(u)u.onclick=()=>modal('New item',`<div class="form">${field('Item name','','text','full')}${sel('Group',['Mould','Spare','Raw material','Service'])}${field('HSN/SAC')}${field('Rate (INR)','','number')}${sel('GST %',['18','12','5','28','0'])}</div>`,'Save item',()=>toast('Item saved (demo)'));
+const f=$('#fin');if(f)f.onclick=()=>modal('Finalize invoice?','<p style="margin:0">Finalizing allocates invoice number <b class="mono">MB/25-26/0034</b> and locks the invoice. Finalized invoices cannot be edited.</p>','Finalize',()=>{toast('Invoice finalized (demo)');location.hash='invoice/2'})}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&g.dataset.go){location.hash=g.dataset.go;return}
+const t=e.target.closest('[data-toast]');if(t&&t.dataset.toast){toast(t.dataset.toast);return}
+const c=e.target.closest('[data-chip]');if(c){const id=c.parentElement.dataset.chips;LISTS[id].f=c.dataset.chip;[...c.parentElement.children].forEach(x=>x.classList.toggle('on',x==c));paint(id);return}
+if(e.target.closest('#addl')){ED.lines.push({p:PROD[2],q:1,disc:0});edPaint();return}
+const d=e.target.closest('[data-del]');if(d){ED.lines.splice(+d.dataset.del,1);edPaint()}});
+document.addEventListener('input',e=>{const l=e.target.dataset.list;if(l){LISTS[l].q=e.target.value;paint(l);return}
+if(e.target.dataset.l!=null){const L=ED.lines[+e.target.dataset.l],k=e.target.dataset.k;if(k=='p')L.p=PROD[+e.target.value];else L[k]=Math.max(0,parseFloat(e.target.value)||0);if(k=='p')edPaint();else{const a=document.activeElement;const pos=a.selectionStart;edPaint();const n=document.querySelector(`[data-l="${e.target.dataset.l}"][data-k="${k}"]`);n&&(n.focus(),n.setSelectionRange(pos,pos))}}});
+document.addEventListener('change',e=>{if(e.target.id=='ed-pa'){ED.pa=PARTIES[+e.target.value];edPaint()}});
+function theme(d){document.documentElement.classList.toggle('dark',d);$('#theme').innerHTML=ic(d?'sun':'moon')+(d?'Light':'Dark')}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+$('#lock').innerHTML=ic('lock')+'Lock';$('#lock').onclick=()=>modal('App locked (demo)','<p style="margin:0 0 12px">Enter PIN to unlock. Any 4 digits work in this demo.</p><input class="in" type="password" maxlength="4" placeholder="PIN"/>','Unlock');
+$('#gsi').innerHTML=ic('search');theme(false);window.addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

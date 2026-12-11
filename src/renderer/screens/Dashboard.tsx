@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   FileText,
   IndianRupee,
@@ -20,13 +21,16 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import type { DashboardReport } from '@shared/reportDto';
+import type { CollectionReport, DashboardReport } from '@shared/reportDto';
 import { unwrap } from '../lib/api';
 import { useAsyncData } from '../lib/useAsyncData';
 import { LoadError } from '../components/LoadError';
 import { rupees, formatMoneyString } from '../lib/format';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Badge } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
+import { CollectionController, type Terms } from '../components/CollectionController';
+import { WhoOwesYou } from '../components/WhoOwesYou';
+import { QuickGst } from '../components/QuickGst';
 import type { Route } from '../App';
 
 const ACCENT = '#4f46e5';
@@ -38,6 +42,8 @@ const MUTED = '#94a3b8';
  * states render gracefully until real data exists.
  */
 export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
+  // Credit terms set on the controller; the hero, slip and the owe list all follow it.
+  const [terms, setTerms] = useState<Terms>(30);
   const {
     data,
     loading,
@@ -108,6 +114,22 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
         />
       ) : (
         <div className="space-y-6">
+          <section className="q-hero" aria-label="Collections">
+            <HeroCopy collection={report.collection} />
+            <div className="w-full max-w-[360px] flex-[0_1_360px]">
+              <CollectionController
+                report={report.collection}
+                terms={terms}
+                onTermsChange={setTerms}
+              />
+            </div>
+          </section>
+
+          <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+            <WhoOwesYou report={report.collection} terms={terms} />
+            <QuickGst />
+          </div>
+
           {/* KPI cards */}
           <div className="grid grid-cols-4 gap-4">
             <KpiCard
@@ -284,6 +306,39 @@ export function Dashboard({ onNavigate }: { onNavigate: (r: Route) => void }) {
           </Card>
         </div>
       )}
+    </div>
+  );
+}
+
+const plurals = new Intl.PluralRules('en-IN');
+const count = (n: number, one: string, many: string) =>
+  `${n} ${plurals.select(n) === 'one' ? one : many}`;
+
+/** Whole-rupee display of a backend decimal string, e.g. "1041787.00" -> "₹10,41,787". */
+const wholeRupees = (v: string) => rupees(v).replace(/\.\d+$/, '');
+
+/** Hero headline: today's date, what is outstanding, and who owes it. Backend figures only. */
+function HeroCopy({ collection }: { collection: CollectionReport }) {
+  const owed = Number(collection.outstanding_total) > 0; // display branch only
+  const date = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+  return (
+    <div className="min-w-0 flex-[1_1_360px]">
+      <p className="mb-2.5 text-body text-muted-foreground">{date}</p>
+      <h2 className="q-hero-title">
+        {owed
+          ? `${wholeRupees(collection.outstanding_total)} is still out in the yard`
+          : 'Every finalized invoice is paid'}
+      </h2>
+      <p className="mt-3 max-w-[48ch] text-lead text-muted-foreground">
+        {owed
+          ? `${count(collection.customers_owing, 'customer owes', 'customers owe')} it. Unpaid money is ${count(collection.avg_age_days, 'day', 'days')} old on average. Set your credit terms on the controller to see what’s past due.`
+          : 'Nothing is outstanding right now.'}
+      </p>
     </div>
   );
 }

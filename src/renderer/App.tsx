@@ -146,7 +146,7 @@ function Shell() {
     : BASE_NAV;
 
   return (
-    <div className="flex h-full bg-background">
+    <div className="app-floor flex h-full bg-background">
       {/* Sidebar */}
       <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface">
         <div className="flex items-center gap-2.5 px-5 py-5">

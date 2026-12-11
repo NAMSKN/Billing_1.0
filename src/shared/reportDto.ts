@@ -47,8 +47,39 @@ export interface NamedAmount {
   count: number;
 }
 
+/** Figures behind the dashboard hero: the collection controller and its day slip. */
+/** One open invoice behind a customer's balance. mount is what is still unpaid. */
+export interface OweInvoice {
+  invoice_number: string;
+  invoice_date: string;
+  age_days: number;
+  amount: string;
+}
+/** A customer and what they owe in one view; 	otal is the sum of invoices. */
+export interface OweCustomer {
+  name: string;
+  total: string;
+  invoices: OweInvoice[];
+}
+export interface CollectionReport {
+  /** PV: amount-weighted average age in days of unpaid sales invoices. */
+  avg_age_days: number;
+  outstanding_total: string;
+  customers_owing: number;
+  /** Unpaid amount older than each credit-terms setting (30, 60, 90 days). */
+  past_due: { terms_days: number; amount: string }[];
+  /** Who owes you, biggest first: every open invoice, or only those older than each terms setting. */
+  owing: {
+    all: OweCustomer[];
+    overdue: { terms_days: number; customers: OweCustomer[] }[];
+  };
+  invoiced_today: string;
+  finalized_today: number;
+  drafts_waiting: number;
+}
 export interface DashboardReport {
   kpi: KpiSummary;
+  collection: CollectionReport;
   months: MonthPoint[];
   best_selling: ProductRank[];
   least_selling: ProductRank[];

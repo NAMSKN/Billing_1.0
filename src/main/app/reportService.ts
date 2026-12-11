@@ -1,8 +1,9 @@
 import type Decimal from 'decimal.js';
 import { Money } from '@shared/domain/money';
-import { InvoiceStatus, PaymentStatus } from '@shared/domain/enums';
+import { InvoiceKind, InvoiceStatus, PaymentStatus } from '@shared/domain/enums';
 import type { Invoice } from '@shared/domain/models';
 import { tracksStock } from '@shared/domain/product';
+import { buildCollectionReport, type CollectionInvoiceFact } from '@shared/domain/collection';
 import type {
   DashboardReport,
   LowStockItem,
@@ -10,7 +11,7 @@ import type {
   NamedAmount,
   ProductRank,
 } from '@shared/reportDto';
-import type { InvoiceRepository } from '@shared/domain/repositories';
+import type { InvoiceRepository, PaymentRepository } from '@shared/domain/repositories';
 import type { ProductService } from './productService';
 import type { StockService } from './stockService';
 import type { Clock } from './clock';
@@ -54,9 +55,23 @@ export class ReportService {
     private readonly invoices: InvoiceRepository,
     private readonly products: ProductService,
     private readonly stock: StockService,
+    private readonly payments: Pick<PaymentRepository, 'confirmedAllocationsForInvoice'>,
     private readonly clock: Clock = systemClock,
     private readonly monthsBack = 6,
   ) {}
+
+  /**
+   * What is still unpaid on an UNPAID/PARTIAL finalized invoice: grand total minus
+   * CONFIRMED payment allocations, never below zero. A PARTIAL status with no
+   * allocations (set by hand) counts at the full total, as nothing says otherwise.
+   */
+  private openAmount(invoiceId: string, grandTotal: Decimal): string {
+    const paid = this.payments
+      .confirmedAllocationsForInvoice(invoiceId)
+      .reduce((sum, a) => sum.plus(a.amount), new Money(0));
+    const left = grandTotal.minus(paid);
+    return (left.isNegative() ? new Money(0) : left).toFixed(2);
+  }
 
   build(): DashboardReport {
     // Load full finalized invoices (need snapshot lines for product analytics).
@@ -197,6 +212,26 @@ export class ReportService {
       .slice(0, 5)
       .map((c) => ({ name: c.name, amount: c.amount.toFixed(2), count: c.count }));
 
+    // --- Collection controller (dashboard hero). Same basis as the receivables KPI above:
+    // an UNPAID or PARTIAL finalized invoice counts at its stored grand total. ---
+    const snapshotById = new Map(finalized.map((f) => [f.id, f.snapshot]));
+    const facts: CollectionInvoiceFact[] = summaries.map((s) => {
+      const snap = snapshotById.get(s.id) ?? null;
+      const unpaid =
+        s.payment_status === PaymentStatus.UNPAID || s.payment_status === PaymentStatus.PARTIAL;
+      return {
+        isSale: s.kind !== InvoiceKind.PURCHASE,
+        status: s.status,
+        invoiceDate: s.invoice_date,
+        grandTotal: snap ? snap.totals.grand_total.toFixed(2) : null,
+        openAmount: snap && unpaid ? this.openAmount(s.id, snap.totals.grand_total) : '0.00',
+        invoiceNumber: s.invoice_number ?? '',
+        partyName: snap?.customer.name ?? '',
+      };
+    });
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const collection = buildCollectionReport(facts, todayIso);
+
     return {
       kpi: {
         sales_this_month: salesThisMonth.toFixed(2),
@@ -209,6 +244,7 @@ export class ReportService {
         receivables_unpaid: receivablesUnpaid.toFixed(2),
         receivables_partial: receivablesPartial.toFixed(2),
       },
+      collection,
       months,
       best_selling: bestSelling,
       least_selling: leastSelling,
