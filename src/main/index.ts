@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, powerMonitor, session, shell } from 'electron';
 import { createFileLogger, nullLogger, type Logger } from './logger';
+import { contentSecurityPolicy } from './csp';
 import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
@@ -64,34 +65,6 @@ if (!hasInstanceLock) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   });
-}
-
-// A locked-down CSP. In dev we must allow the Vite HMR websocket + inline
-// styles injected by the dev server; production is stricter.
-function contentSecurityPolicy(): string {
-  // 'wasm-unsafe-eval' lets the bundled OCR engine (Tesseract, WebAssembly)
-  // compile; it does not allow JavaScript eval. worker-src 'self' allows its
-  // worker file from the app's own origin only.
-  if (isDev) {
-    return [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-      "worker-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "font-src 'self' data:",
-      "connect-src 'self' ws: http://localhost:*",
-    ].join('; ');
-  }
-  return [
-    "default-src 'self'",
-    "script-src 'self' 'wasm-unsafe-eval'",
-    "worker-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
-  ].join('; ');
 }
 
 /**
@@ -170,21 +143,19 @@ app
     if (!hasInstanceLock) return;
     const paths = getAppPaths();
     log = createFileLogger(paths.logsDir);
-    log.info(
-      `Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
-    );
+    log.info(`Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`);
 
     // Apply the CSP to every response served to the renderer.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       callback({
         responseHeaders: {
           ...details.responseHeaders,
-          'Content-Security-Policy': [contentSecurityPolicy()],
+          'Content-Security-Policy': [contentSecurityPolicy(isDev)],
         },
       });
     });
 
-    // Block permission requests (camera, geolocation, etc.) — offline billing
+    // Block permission requests (camera, geolocation, etc.) â€” offline billing
     // app needs none of them.
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
