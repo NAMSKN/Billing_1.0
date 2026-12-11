@@ -143,9 +143,7 @@ app
     if (!hasInstanceLock) return;
     const paths = getAppPaths();
     log = createFileLogger(paths.logsDir);
-    log.info(
-      `Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`,
-    );
+    log.info(`Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`);
 
     // Apply the CSP to every response served to the renderer.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
