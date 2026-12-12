@@ -19,14 +19,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:native": "node scripts/check-native-electron.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.renderer.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.demo.json",
+    "typecheck": "tsc --noEmit -p tsconfig.renderer.json && tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.demo.json && tsc --noEmit -p tsconfig.e2e.json",
     "build:demo": "node scripts/build-demo.mjs",
     "icons": "node scripts/make-icon.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win",
+    "e2e:build": "npm run build && electron-builder --win --dir",
+    "e2e": "playwright test"
   },
   "build": {
     "appId": "com.moulder.billing",
@@ -97,6 +99,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

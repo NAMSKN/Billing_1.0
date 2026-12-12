@@ -21,3 +21,6 @@ lint-result.json
 # Standalone demo pages (generated or hand-written HTML, not app source)
 demo/
 docs/lekka-app-demo.html
+# Playwright output
+test-results/
+playwright-report/

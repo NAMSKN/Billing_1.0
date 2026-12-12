@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, powerMonitor, session, shell } from 'electron';
 import { createFileLogger, nullLogger, type Logger } from './logger';
 import { contentSecurityPolicy } from './csp';
+import { dataDirFromArgv } from './dataDirSwitch';
 import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
@@ -56,6 +57,10 @@ const AUTO_LOCK_CHECK_MS = 15_000;
 // One running instance only: two instances would write the same SQLite file and
 // invoice sequence, and each would run its own startup backup. A second launch
 // focuses the existing window and exits.
+// --data-dir=<absolute path> (end-to-end tests): set before the lock, which is
+// keyed on the data folder, so a test run never collides with the real app.
+const dataDirOverride = dataDirFromArgv(process.argv);
+if (dataDirOverride) app.setPath('userData', dataDirOverride);
 const hasInstanceLock = app.requestSingleInstanceLock();
 if (!hasInstanceLock) {
   app.quit();
@@ -144,6 +149,7 @@ app
     const paths = getAppPaths();
     log = createFileLogger(paths.logsDir);
     log.info(`Lekka ${app.getVersion()} starting (${isDev ? 'development' : 'packaged'})`);
+    if (dataDirOverride) log.warn(`Data folder overridden by --data-dir: ${paths.dataDir}`);
 
     // Apply the CSP to every response served to the renderer.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {

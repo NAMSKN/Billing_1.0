@@ -87,6 +87,16 @@ export default tseslint.config(
     },
   },
 
+  // End-to-end tests (Playwright against the packaged app): Node + DOM types.
+  {
+    files: ['e2e/**/*.ts'],
+    extends: [...tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      globals: { ...globals.node },
+      parserOptions: { project: './tsconfig.e2e.json', tsconfigRootDir: import.meta.dirname },
+    },
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
   // Tests: allow the usual test-only looseness.
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
