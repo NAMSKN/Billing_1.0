@@ -55,7 +55,7 @@ export class ReportService {
     private readonly invoices: InvoiceRepository,
     private readonly products: ProductService,
     private readonly stock: StockService,
-    private readonly payments: Pick<PaymentRepository, 'confirmedAllocationsForInvoice'>,
+    private readonly payments: Pick<PaymentRepository, 'confirmedAllocations'>,
     private readonly clock: Clock = systemClock,
     private readonly monthsBack = 6,
   ) {}
@@ -65,23 +65,27 @@ export class ReportService {
    * CONFIRMED payment allocations, never below zero. A PARTIAL status with no
    * allocations (set by hand) counts at the full total, as nothing says otherwise.
    */
-  private openAmount(invoiceId: string, grandTotal: Decimal): string {
-    const paid = this.payments
-      .confirmedAllocationsForInvoice(invoiceId)
-      .reduce((sum, a) => sum.plus(a.amount), new Money(0));
-    const left = grandTotal.minus(paid);
+  private static openAmount(grandTotal: Decimal, paid: Decimal | undefined): string {
+    const left = grandTotal.minus(paid ?? new Money(0));
     return (left.isNegative() ? new Money(0) : left).toFixed(2);
   }
 
-  build(): DashboardReport {
-    // Load full finalized invoices (need snapshot lines for product analytics).
-    const summaries = this.invoices.listSummaries();
-    const finalized: Invoice[] = [];
-    for (const s of summaries) {
-      if (s.status !== InvoiceStatus.FINALIZED) continue;
-      const full = this.invoices.get(s.id);
-      if (full && full.snapshot) finalized.push(full);
+  /** Confirmed allocated amount per invoice id, from one query. */
+  private paidByInvoice(): Map<string, Decimal> {
+    const paid = new Map<string, Decimal>();
+    for (const a of this.payments.confirmedAllocations()) {
+      paid.set(a.invoice_id, (paid.get(a.invoice_id) ?? new Money(0)).plus(a.amount));
     }
+    return paid;
+  }
+
+  build(): DashboardReport {
+    // Headers carry the stored snapshot (with its lines), which is all the
+    // report reads, so one list query covers every invoice.
+    const summaries = this.invoices.listSummaries();
+    const finalized: Invoice[] = summaries.filter(
+      (s) => s.status === InvoiceStatus.FINALIZED && s.snapshot !== null,
+    );
 
     const now = this.clock.now();
     const thisMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -215,6 +219,7 @@ export class ReportService {
     // --- Collection controller (dashboard hero). Same basis as the receivables KPI above:
     // an UNPAID or PARTIAL finalized invoice counts at its stored grand total. ---
     const snapshotById = new Map(finalized.map((f) => [f.id, f.snapshot]));
+    const paidByInvoice = this.paidByInvoice();
     const facts: CollectionInvoiceFact[] = summaries.map((s) => {
       const snap = snapshotById.get(s.id) ?? null;
       const unpaid =
@@ -224,7 +229,10 @@ export class ReportService {
         status: s.status,
         invoiceDate: s.invoice_date,
         grandTotal: snap ? snap.totals.grand_total.toFixed(2) : null,
-        openAmount: snap && unpaid ? this.openAmount(s.id, snap.totals.grand_total) : '0.00',
+        openAmount:
+          snap && unpaid
+            ? ReportService.openAmount(snap.totals.grand_total, paidByInvoice.get(s.id))
+            : '0.00',
         invoiceNumber: s.invoice_number ?? '',
         partyName: snap?.customer.name ?? '',
       };

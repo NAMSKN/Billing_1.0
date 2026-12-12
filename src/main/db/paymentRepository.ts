@@ -136,6 +136,13 @@ export class SqlitePaymentRepository implements PaymentRepository {
     return rows.map(rowToAllocation);
   }
 
+  confirmedAllocations(): PaymentAllocation[] {
+    const rows = this.db
+      .prepare("SELECT * FROM payment_allocations WHERE status = 'CONFIRMED'")
+      .all() as AllocationRow[];
+    return rows.map(rowToAllocation);
+  }
+
   /**
    * Upsert the header then replace all allocation rows wholesale. Caller owns
    * the transaction (D-026); this method does not begin/commit.

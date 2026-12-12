@@ -9,6 +9,8 @@ import { connectMemory } from '../db/connection';
 import { buildApplicationFromDb, type Application } from './composition';
 import type { Clock } from './clock';
 import type { ProductInput } from './productService';
+import { ReportService } from './reportService';
+import { AllocationStatus, type PaymentAllocation } from '@shared/domain/payment';
 
 /**
  * Report tests: analytics computed from finalized invoices + products, nothing
@@ -215,5 +217,55 @@ describe('low stock', () => {
     expect(r.low_stock[0].available).toBe('5');
     expect(r.low_stock[0].threshold).toBe('10');
     expect(r.has_data).toBe(true);
+  });
+});
+
+describe('collection open amounts', () => {
+  function allocation(
+    invoiceId: string,
+    amount: string,
+    status = AllocationStatus.CONFIRMED,
+  ): PaymentAllocation {
+    return {
+      id: uuidv4(),
+      payment_id: uuidv4(),
+      invoice_id: invoiceId,
+      invoice_number: '',
+      amount: new Money(amount),
+      status,
+    };
+  }
+  function reportWith(allocations: PaymentAllocation[]) {
+    const payments = {
+      confirmedAllocations: () =>
+        allocations.filter((a) => a.status === AllocationStatus.CONFIRMED),
+    };
+    return new ReportService(
+      app.invoiceRepo,
+      app.productService,
+      app.stockService,
+      payments,
+      clock,
+    ).build();
+  }
+
+  it('subtracts every confirmed allocation of an invoice, from one lookup', () => {
+    const inv = finalize(customerA.id, [line('Part', '1', '1000')], new Date(2026, 5, 1));
+    const total = inv.snapshot!.totals.grand_total;
+    const r = reportWith([allocation(inv.id, '300'), allocation(inv.id, '200')]);
+    expect(r.collection.outstanding_total).toBe(total.minus(500).toFixed(2));
+  });
+
+  it('never counts an over-allocated invoice below zero', () => {
+    const inv = finalize(customerA.id, [line('Part', '1', '1000')], new Date(2026, 5, 1));
+    const r = reportWith([allocation(inv.id, '999999')]);
+    expect(r.collection.outstanding_total).toBe('0.00');
+  });
+
+  it('keeps allocations to one invoice off the others', () => {
+    const a = finalize(customerA.id, [line('Part', '1', '1000')], new Date(2026, 5, 1));
+    const b = finalize(customerB.id, [line('Part', '1', '500')], new Date(2026, 5, 2));
+    const r = reportWith([allocation(a.id, '1180')]);
+    expect(r.collection.outstanding_total).toBe(b.snapshot!.totals.grand_total.toFixed(2));
   });
 });

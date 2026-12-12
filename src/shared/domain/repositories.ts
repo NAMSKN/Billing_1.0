@@ -54,6 +54,8 @@ export interface PaymentRepository {
   listPage(filter: PageFilter, direction: string): HeaderPage<Payment>;
   /** Confirmed allocations against a given invoice (for outstanding derivation). */
   confirmedAllocationsForInvoice(invoiceId: string): PaymentAllocation[];
+  /** Every confirmed allocation, in one query (for reports over many invoices). */
+  confirmedAllocations(): PaymentAllocation[];
   save(payment: Payment): void;
   deleteDraft(id: string): void;
 }
