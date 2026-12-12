@@ -86,3 +86,19 @@ If nothing was numbered since the backup:
 Use **Settings → Apps → Lekka → Uninstall** in Windows. The data folder stays.
 Delete `%APPDATA%\moulder-billing` yourself only if the data is no longer needed
 and you have a backup.
+
+## 6. Portable build for testers
+
+A single `.exe` that runs without installing, for handing to testers.
+
+1. Build it: `npm run dist:portable`. The output is `release/Lekka-Portable-<version>.exe`.
+2. Record the checksum as in section 1, step 6, and send both.
+3. The tester double-clicks the file. SmartScreen asks for confirmation as in
+   section 2. The first start takes up to a minute while the file unpacks itself.
+4. It uses the same data folder as the installed app
+   (`%APPDATA%\moulder-billing\MoulderBilling\`). To keep test data separate,
+   start it from a shortcut or command line with a folder of its own:
+   `Lekka-Portable-<version>.exe --data-dir=C:\LekkaTest`
+   (an absolute path; Lekka creates `MoulderBilling` inside it).
+
+The portable build is Windows x64 only; macOS builds need a Mac to produce.

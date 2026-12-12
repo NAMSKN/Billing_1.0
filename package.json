@@ -27,6 +27,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dist": "npm run build && electron-builder --win",
+    "dist:portable": "npm run build && electron-builder --win portable",
     "e2e:build": "npm run build && electron-builder --win --dir",
     "e2e": "playwright test"
   },
@@ -73,6 +74,9 @@
       "createStartMenuShortcut": true,
       "installerIcon": "build/icons/app-icon.ico",
       "uninstallerIcon": "build/icons/app-icon.ico"
+    },
+    "portable": {
+      "artifactName": "Lekka-Portable-${version}.exe"
     }
   },
   "dependencies": {
