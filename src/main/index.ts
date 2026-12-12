@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, powerMonitor, session, shell } from 'electr
 import { createFileLogger, nullLogger, type Logger } from './logger';
 import { contentSecurityPolicy } from './csp';
 import { dataDirFromArgv } from './dataDirSwitch';
+import { DatabaseNewerThanAppError } from './db/migrations';
 import { IpcEvent } from '@shared/ipc';
 import { join } from 'node:path';
 import { getAppPaths } from './paths';
@@ -38,7 +39,9 @@ function exitAfterFatalError(what: string, err: unknown): void {
   log.error(what, err);
   dialog.showErrorBox(
     'Lekka has to close',
-    'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
+    err instanceof DatabaseNewerThanAppError
+      ? 'Your data was last opened by a newer version of Lekka. Install that version (or newer) to open it. Nothing was changed.'
+      : 'An unexpected error occurred. Your saved data is safe. Details were written to the log file (logs\\app.log in the app data folder).',
   );
   app.exit(1);
 }

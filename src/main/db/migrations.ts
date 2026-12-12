@@ -888,6 +888,26 @@ const MIGRATIONS: Migration[] = [
   MIGRATION_0018,
 ];
 
+/**
+ * The database was last opened by a newer version of the app (its schema has
+ * migrations this build does not know). Opening it would run old code on a
+ * newer layout, so start-up stops instead; nothing is changed.
+ */
+export class DatabaseNewerThanAppError extends Error {
+  constructor(
+    public readonly databaseVersion: number,
+    public readonly appVersion: number,
+  ) {
+    super(
+      `Database schema version ${databaseVersion} is newer than this app supports (${appVersion}).`,
+    );
+    this.name = 'DatabaseNewerThanAppError';
+  }
+}
+
+/** Highest schema version this build knows. */
+export const LATEST_SCHEMA_VERSION = Math.max(...MIGRATIONS.map((m) => m.version));
+
 export function applyPending(db: Database.Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -901,6 +921,9 @@ export function applyPending(db: Database.Database): void {
     .prepare('SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations')
     .get() as { v: number };
   const currentVersion = appliedRow.v;
+  if (currentVersion > LATEST_SCHEMA_VERSION) {
+    throw new DatabaseNewerThanAppError(currentVersion, LATEST_SCHEMA_VERSION);
+  }
 
   const record = db.prepare(
     'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',

@@ -266,3 +266,13 @@
 - **Decision:** The application is an Electron desktop app written in TypeScript (strict). The UI is React in a sandboxed renderer (Tailwind CSS); the main process owns SQLite (`better-sqlite3`), PDF generation (PDFKit), backups, and the file system. Money uses `decimal.js` in the domain and integer paise in SQLite. Tests use Vitest; quality uses ESLint and `tsc`; packaging uses electron-builder (NSIS, Windows x64). The earlier Python / PySide6 / ReportLab implementation has been removed; only `scripts/make_icon.py` (an icon build helper) remains.
 - **Rationale:** This is the codebase that exists and ships. The decisions and rules written for the Python version (D-004 money, D-006 single engine, D-010 immutability, D-011 renderer boundary, D-012 numbering, D-013 user-data paths, D-018/D-029 backup and restore, D-023 to D-028 identity and transactions) carry over unchanged in meaning.
 - **Consequences:** The renderer reaches data only through allow-listed IPC (`src/preload/index.ts`), and the main process validates every payload and enforces sender checks and App Lock (`src/main/ipcSecurity.ts`). Steering rules in `.kiro/steering/` and `docs/ARCHITECTURE.md` describe this stack. Documents that still name Python modules or files describe the earlier implementation and are marked as such.
+
+### D-039: English-only user interface; Kannada only in the brand
+
+- **Decision:** The app's screens, messages, PDFs and receipts are in English only. No translation layer (i18n) is built. Kannada appears only in the brand details (the Lekka name mark).
+- **Rationale:** Confirmed by the product owner (2026-12). This closes roadmap item P3-6.
+
+### D-040: Releases are distributed unsigned
+
+- **Decision:** Windows installers are not code-signed (no certificate). Each release ships with its SHA-256 checksum, and installation steps tell the user how to get past SmartScreen. Update and rollback follow `docs/RELEASE.md`. A newer database is never opened by an older build (`DatabaseNewerThanAppError` at start-up), and rollback is not allowed once the newer version has issued document numbers (D-016).
+- **Rationale:** No certificate is available (product owner, 2026-12). Signing can be added later in `package.json` (`build.win`) without other changes.
