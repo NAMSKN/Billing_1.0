@@ -150,8 +150,11 @@ export const PurchaseBillsScreen: React.FC<{
       {/* Filter Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-surface p-4 rounded-lg border border-border">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-muted-foreground">Status:</span>
+          <span id="purchase-status-label" className="text-sm font-medium text-muted-foreground">
+            Status:
+          </span>
           <Select
+            aria-labelledby="purchase-status-label"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-40"

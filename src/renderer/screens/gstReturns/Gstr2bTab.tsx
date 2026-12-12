@@ -35,9 +35,9 @@ export function Gstr2bTab({
     <div className="space-y-4">
       <Card className="p-5 border-dashed border-2 border-border text-center">
         <Upload className="h-8 w-8 text-accent mx-auto mb-2" />
-        <h4 className="text-sm font-semibold text-foreground">
+        <h2 className="text-sm font-semibold text-foreground">
           Drop GSTR-2B JSON file here or browse
-        </h4>
+        </h2>
         <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
           Download your monthly GSTR-2B JSON from the GST Portal (Returns &gt; GSTR-2B &gt; Download
           JSON) to auto-match your purchases.

@@ -200,7 +200,7 @@ export function CardHeader({ className, children }: { className?: string; childr
 }
 
 export function CardTitle({ className, children }: { className?: string; children: ReactNode }) {
-  return <h3 className={cn('text-sm font-semibold tracking-tight', className)}>{children}</h3>;
+  return <h2 className={cn('text-sm font-semibold tracking-tight', className)}>{children}</h2>;
 }
 
 export function CardBody({ className, children }: { className?: string; children: ReactNode }) {

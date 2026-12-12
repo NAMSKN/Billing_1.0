@@ -121,9 +121,9 @@ export function ProductView({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 border-b border-border pb-1 text-xs font-semibold uppercase tracking-wide text-accent">
+      <h2 className="mb-2 border-b border-border pb-1 text-xs font-semibold uppercase tracking-wide text-accent">
         {title}
-      </h3>
+      </h2>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2">{children}</dl>
     </div>
   );

@@ -302,9 +302,9 @@ export const BillOcrModal: React.FC<BillOcrModalProps> = ({ onClose, onApply, ca
                     {/* Extracted items */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-[11px] font-semibold text-muted-foreground uppercase">
+                        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase">
                           Detected Line Items ({parsed.items.length})
-                        </h4>
+                        </h3>
                       </div>
                       <div className="border border-border rounded-lg max-h-48 overflow-y-auto divide-y divide-border text-xs">
                         {parsed.items.length === 0 ? (

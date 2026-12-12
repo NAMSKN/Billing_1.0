@@ -6,7 +6,7 @@ export function GuideTab() {
     <Card className="p-6 space-y-4 text-xs">
       <div className="flex items-center gap-2 text-base font-semibold text-foreground">
         <HelpCircle className="h-5 w-5 text-accent" />
-        <h3>Monthly GST Return Filing Checklist & Deadlines</h3>
+        <h2>Monthly GST Return Filing Checklist & Deadlines</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

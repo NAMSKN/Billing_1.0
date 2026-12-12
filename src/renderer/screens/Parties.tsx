@@ -81,7 +81,13 @@ function partyCell(p: PartyDto, key: string, onEdit: () => void, onArchive: () =
             <Pencil className="h-3.5 w-3.5" /> Edit
           </Button>
           {p.is_active && (
-            <Button variant="ghost" size="sm" onClick={onArchive}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Archive"
+              title="Archive"
+              onClick={onArchive}
+            >
               <Archive className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -183,6 +189,7 @@ export function Parties() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Select
           className="w-40"
+          aria-label="Party type"
           value={role}
           onChange={(e) => setRole(e.target.value as RoleFilter)}
         >

@@ -121,7 +121,13 @@ function productCell(
             <Pencil className="h-3.5 w-3.5" /> Edit
           </Button>
           {p.is_active && (
-            <Button variant="ghost" size="sm" onClick={onArchive}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Archive"
+              title="Archive"
+              onClick={onArchive}
+            >
               <Archive className="h-3.5 w-3.5" />
             </Button>
           )}
@@ -270,6 +276,7 @@ export function Products() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Select
           className="w-40"
+          aria-label="Item type"
           value={itemFilter}
           onChange={(e) => setItemFilter(e.target.value as ItemFilter)}
         >
@@ -282,6 +289,7 @@ export function Products() {
         </Select>
         <Select
           className="w-44"
+          aria-label="Product group"
           value={groupFilter}
           onChange={(e) => setGroupFilter(e.target.value)}
         >
@@ -522,7 +530,13 @@ function ManageGroupsModal({ onClose }: { onClose: () => void }) {
           {groups.map((g) => (
             <li key={g.id} className="flex items-center justify-between px-3 py-2 text-sm">
               <span>{g.name}</span>
-              <Button variant="ghost" size="sm" onClick={() => void archive(g)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Archive group ${g.name}`}
+                title="Archive group"
+                onClick={() => void archive(g)}
+              >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </li>

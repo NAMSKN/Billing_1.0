@@ -254,6 +254,7 @@ export function GSTReturns() {
           <div className="flex items-center gap-2">
             <Select
               className="w-36 text-xs h-9"
+              aria-label="Return month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
             >
@@ -265,6 +266,7 @@ export function GSTReturns() {
             </Select>
             <Select
               className="w-28 text-xs h-9"
+              aria-label="Return year"
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
             >
@@ -409,9 +411,9 @@ export function GSTReturns() {
           {/* Invoice Table */}
           <Card className="overflow-hidden">
             <div className="p-3 border-b border-border flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
+              <h2 className="text-sm font-semibold">
                 Outward Invoices — B2B {gstr1Data.b2bCount} · B2CS {gstr1Data.b2csCount}
-              </h3>
+              </h2>
               <span className="text-xs text-muted-foreground">{periodInvoices.length} entries</span>
             </div>
             <div className="overflow-x-auto">
@@ -486,7 +488,7 @@ export function GSTReturns() {
 
           <Card className="overflow-hidden">
             <div className="p-3 border-b border-border">
-              <h3 className="text-sm font-semibold">Table 3.1: Details of Outward Supplies</h3>
+              <h2 className="text-sm font-semibold">Table 3.1: Details of Outward Supplies</h2>
             </div>
             <table className="w-full text-xs text-left">
               <thead className="bg-muted text-muted-foreground font-medium border-b border-border">

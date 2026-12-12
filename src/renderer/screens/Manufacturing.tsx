@@ -359,7 +359,7 @@ export function Manufacturing() {
       {activeTab === 'batches' && (
         <Card className="overflow-hidden">
           <div className="p-3 border-b border-border flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Machining & Assembly History</h3>
+            <h2 className="text-sm font-semibold">Machining & Assembly History</h2>
             <span className="text-xs text-muted-foreground">{batches.length} recorded runs</span>
           </div>
           <div className="overflow-x-auto">
@@ -411,6 +411,8 @@ export function Manufacturing() {
                           variant="ghost"
                           size="sm"
                           className="h-7 text-xs text-danger hover:text-danger hover:bg-danger/10"
+                          aria-label="Delete batch"
+                          title="Delete batch"
                           onClick={() => handleDeleteBatch(b)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -430,10 +432,10 @@ export function Manufacturing() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Product selector */}
           <Card className="p-4 space-y-3">
-            <h4 className="text-sm font-semibold flex items-center gap-1.5">
+            <h3 className="text-sm font-semibold flex items-center gap-1.5">
               <Package className="h-4 w-4 text-accent" />
               <span>Select Product to Edit Recipe</span>
-            </h4>
+            </h3>
             <div className="space-y-1">
               {products.map((p) => (
                 <button
@@ -456,10 +458,10 @@ export function Manufacturing() {
           <Card className="p-5 md:col-span-2 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <div>
-                <h3 className="text-base font-semibold">
+                <h2 className="text-base font-semibold">
                   Recipe for:{' '}
                   {products.find((p) => p.id === selectedProductId)?.name || 'Select Product'}
-                </h3>
+                </h2>
                 <div className="text-xs text-muted-foreground mt-0.5">
                   Estimated 1-Unit Material Cost:{' '}
                   <span className="font-semibold text-accent">

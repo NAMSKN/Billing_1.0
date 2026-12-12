@@ -56,9 +56,9 @@ export function emptyProduct(): ProductDto {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-border p-4">
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {title}
-      </h3>
+      </h2>
       {children}
     </div>
   );
