@@ -284,6 +284,23 @@ describe('buildGstr1', () => {
     expect(r.summary.taxable).toBe('12280.00');
   });
 
+  it('treats a walk-in (CUSTOM) sales invoice as an outward supply, not an unsupported kind', () => {
+    const r = buildGstr1(
+      [golden043(), golden043({ kind: 'CUSTOM', invoice_number: 'SE/0002' })],
+      opts,
+    );
+    expect(r.blocked).toEqual([]);
+    expect(r.summary.invoiceCount).toBe(2);
+    expect(r.summary.taxable).toBe('24560.00');
+  });
+  it('still blocks a kind that is neither outward nor a purchase', () => {
+    const r = buildGstr1(
+      [golden043(), golden043({ kind: 'MYSTERY', invoice_number: 'X/1' })],
+      opts,
+    );
+    expect(r.payload).toBeNull();
+    expect(r.blocked.join(' ')).toMatch(/kind MYSTERY/);
+  });
   it('reports no data instead of an empty return', () => {
     const r = buildGstr1([], opts);
     expect(r.payload).toBeNull();

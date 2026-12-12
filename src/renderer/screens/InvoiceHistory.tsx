@@ -1,21 +1,29 @@
 import { useState } from 'react';
-import { FileText, Search, Copy, Ban, Eye, Trash2, Plus, Share2 } from 'lucide-react';
+import { FileText, Copy, Ban, Trash2, Plus, Share2 } from 'lucide-react';
 import type { InvoiceDto } from '@shared/dto';
 import { InvoiceStatus, InvoiceKind } from '@shared/domain/enums';
 import { unwrap, ApiError, errorMessage } from '../lib/api';
 import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
-import { Pager } from '../components/Pager';
-import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
 import { shareInvoiceOnWhatsApp } from '../lib/invoiceShare';
 import { useOnlineMode } from '../lib/onlineMode';
-import { Button, Card, Input, Select, EmptyState } from '../components/ui';
-import { PageHeader } from '../components/PageHeader';
+import { Button } from '../components/ui';
 import { StatusBadge, PaymentBadge } from '../components/badges';
-import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
-import { CopyButton } from '../components/CopyButton';
+import { CancelDocumentModal } from '../components/CancelDocumentModal';
+import {
+  DocumentHistory,
+  DocumentNumber,
+  RowAction,
+  statusOptions,
+} from '../components/DocumentHistory';
+
+const STATUSES = [
+  { value: InvoiceStatus.DRAFT, label: 'Draft' },
+  { value: InvoiceStatus.FINALIZED, label: 'Finalized' },
+  { value: InvoiceStatus.CANCELLED, label: 'Cancelled' },
+];
 
 export function InvoiceHistory({
   onOpen,
@@ -40,8 +48,6 @@ export function InvoiceHistory({
     [search, status],
     'Invoices could not be loaded.',
   );
-  const { error: loadError, reload: load } = list;
-  const filtered = list.rows;
 
   const duplicate = async (inv: InvoiceDto) => {
     try {
@@ -64,224 +70,116 @@ export function InvoiceHistory({
     try {
       await unwrap(window.api.invoices.deleteDraft(inv.id));
       toast.info('Draft deleted');
-      void load();
+      void list.reload();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to delete draft');
     }
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Invoices"
-        description="Search, filter, view, duplicate, or cancel invoices."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => onNew(InvoiceKind.SALES)}>
-              <Plus className="h-4 w-4" /> Sales Invoice
-            </Button>
-            <Button variant="outline" onClick={() => onNew(InvoiceKind.PURCHASE)}>
-              <Plus className="h-4 w-4" /> Purchase Invoice
-            </Button>
-            <Button variant="outline" onClick={() => onNew(InvoiceKind.JOB_WORK)}>
-              <Plus className="h-4 w-4" /> Job Work Invoice
-            </Button>
-          </div>
-        }
-      />
-
-      <div className="mb-4 flex items-center gap-3">
-        <div className="relative max-w-sm flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Search by number or company…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+    <DocumentHistory<InvoiceDto>
+      title="Invoices"
+      description="Search, filter, view, duplicate, or cancel invoices."
+      headerActions={
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => onNew(InvoiceKind.SALES)}>
+            <Plus className="h-4 w-4" /> Sales Invoice
+          </Button>
+          <Button variant="outline" onClick={() => onNew(InvoiceKind.PURCHASE)}>
+            <Plus className="h-4 w-4" /> Purchase Invoice
+          </Button>
+          <Button variant="outline" onClick={() => onNew(InvoiceKind.JOB_WORK)}>
+            <Plus className="h-4 w-4" /> Job Work Invoice
+          </Button>
         </div>
-        <Select
-          className="w-44"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All statuses</option>
-          <option value={InvoiceStatus.DRAFT}>Draft</option>
-          <option value={InvoiceStatus.FINALIZED}>Finalized</option>
-          <option value={InvoiceStatus.CANCELLED}>Cancelled</option>
-        </Select>
-      </div>
-
-      {loadError ? (
-        <LoadError message={loadError} onRetry={() => void load()} />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={<FileText className="h-8 w-8" />}
-          title="No invoices found"
-          description="Adjust your search or create a new invoice."
-        />
-      ) : (
-        <Card>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="px-5 py-3 font-medium">Number</th>
-                <th className="px-5 py-3 font-medium">Company</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Payment</th>
-                <th className="px-5 py-3 text-right font-medium">Total</th>
-                <th className="px-5 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((inv) => (
-                <tr key={inv.id} className="transition-colors hover:bg-muted/40">
-                  <td className="px-5 py-3 font-medium">
-                    <div className="flex items-center gap-1.5">
-                      <span>{inv.invoice_number ?? 'Draft'}</span>
-                      {inv.invoice_number && <CopyButton text={inv.invoice_number} size={13} />}
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 text-muted-foreground">{inv.party_name || '—'}</td>
-                  <td className="px-5 py-3 text-muted-foreground">
-                    {formatDate(inv.invoice_date)}
-                  </td>
-                  <td className="px-5 py-3">
-                    <StatusBadge status={inv.status} />
-                  </td>
-                  <td className="px-5 py-3">
-                    {inv.status === InvoiceStatus.DRAFT ? (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    ) : (
-                      <PaymentBadge status={inv.payment_status} />
-                    )}
-                  </td>
-                  <td className="px-5 py-3 text-right tabular-nums">
-                    {inv.totals ? rupees(inv.totals.grand_total) : '—'}
-                  </td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => onOpen(inv.id)}>
-                        <Eye className="h-3.5 w-3.5" /> Open
-                      </Button>
-                      {inv.invoice_number && online.enabled && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Share via WhatsApp"
-                          title={online.internet ? 'Share via WhatsApp' : 'No internet connection'}
-                          disabled={!online.internet}
-                          onClick={() => {
-                            void shareInvoiceOnWhatsApp({
-                              invoice_number: inv.invoice_number,
-                              invoice_date: inv.invoice_date,
-                              party_name: inv.party_name ?? '',
-                              grand_total: inv.totals?.grand_total,
-                            }).catch((err: unknown) =>
-                              toast.error(errorMessage(err, 'Could not share on WhatsApp')),
-                            );
-                          }}
-                        >
-                          <Share2 className="h-3.5 w-3.5 text-emerald-600" />
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => void duplicate(inv)}>
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                      {inv.status === InvoiceStatus.DRAFT && (
-                        <Button variant="ghost" size="sm" onClick={() => void deleteDraft(inv)}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                      {inv.status === InvoiceStatus.FINALIZED && (
-                        <Button variant="ghost" size="sm" onClick={() => setCancelling(inv)}>
-                          <Ban className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pager
-            offset={list.offset}
-            limit={list.limit}
-            total={list.total}
-            onChange={list.setOffset}
-          />
-        </Card>
+      }
+      search={{ value: query, onChange: setQuery, placeholder: 'Search by number or company…' }}
+      filters={[
+        {
+          label: 'Status',
+          value: statusFilter,
+          onChange: setStatusFilter,
+          options: statusOptions(STATUSES),
+        },
+      ]}
+      list={list}
+      rowKey={(inv) => inv.id}
+      onOpen={(inv) => onOpen(inv.id)}
+      columns={[
+        {
+          header: 'Number',
+          cellClassName: 'font-medium',
+          cell: (inv) => <DocumentNumber number={inv.invoice_number} />,
+        },
+        { header: 'Company', cell: (inv) => inv.party_name || '—' },
+        { header: 'Date', cell: (inv) => formatDate(inv.invoice_date) },
+        { header: 'Status', cellClassName: '', cell: (inv) => <StatusBadge status={inv.status} /> },
+        {
+          header: 'Payment',
+          cellClassName: '',
+          cell: (inv) =>
+            inv.status === InvoiceStatus.DRAFT ? (
+              <span className="text-xs text-muted-foreground">—</span>
+            ) : (
+              <PaymentBadge status={inv.payment_status} />
+            ),
+        },
+        {
+          header: 'Total',
+          align: 'right',
+          cellClassName: '',
+          cell: (inv) => (inv.totals ? rupees(inv.totals.grand_total) : '—'),
+        },
+      ]}
+      renderActions={(inv) => (
+        <>
+          {inv.invoice_number && online.enabled && (
+            <RowAction
+              label="Share via WhatsApp"
+              title={online.internet ? 'Share via WhatsApp' : 'No internet connection'}
+              icon={Share2}
+              iconClassName="text-emerald-600"
+              disabled={!online.internet}
+              onClick={() => {
+                void shareInvoiceOnWhatsApp({
+                  invoice_number: inv.invoice_number,
+                  invoice_date: inv.invoice_date,
+                  party_name: inv.party_name ?? '',
+                  grand_total: inv.totals?.grand_total,
+                }).catch((err: unknown) =>
+                  toast.error(errorMessage(err, 'Could not share on WhatsApp')),
+                );
+              }}
+            />
+          )}
+          <RowAction label="Duplicate" icon={Copy} onClick={() => void duplicate(inv)} />
+          {inv.status === InvoiceStatus.DRAFT && (
+            <RowAction label="Delete draft" icon={Trash2} onClick={() => void deleteDraft(inv)} />
+          )}
+          {inv.status === InvoiceStatus.FINALIZED && (
+            <RowAction label="Cancel invoice" icon={Ban} onClick={() => setCancelling(inv)} />
+          )}
+        </>
       )}
-
+      empty={{
+        icon: <FileText className="h-8 w-8" />,
+        title: 'No invoices found',
+        description: 'Adjust your search or create a new invoice.',
+      }}
+    >
       {cancelling && (
-        <CancelModal
-          invoice={cancelling}
+        <CancelDocumentModal
+          noun="invoice"
+          number={cancelling.invoice_number}
+          cancel={(reason) => unwrap(window.api.invoices.cancel({ id: cancelling.id, reason }))}
           onClose={() => setCancelling(null)}
           onCancelled={() => {
             setCancelling(null);
-            void load();
+            void list.reload();
             toast.info('Invoice cancelled');
           }}
         />
       )}
-    </div>
-  );
-}
-
-function CancelModal({
-  invoice,
-  onClose,
-  onCancelled,
-}: {
-  invoice: InvoiceDto;
-  onClose: () => void;
-  onCancelled: () => void;
-}) {
-  const toast = useToast();
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const confirm = async () => {
-    if (!reason.trim()) {
-      toast.error('A cancellation reason is required');
-      return;
-    }
-    setBusy(true);
-    try {
-      await unwrap(window.api.invoices.cancel({ id: invoice.id, reason }));
-      onCancelled();
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Failed to cancel');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={`Cancel ${invoice.invoice_number ?? 'invoice'}`}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Keep invoice
-          </Button>
-          <Button variant="danger" onClick={() => void confirm()} disabled={busy}>
-            {busy ? 'Cancelling…' : 'Cancel Invoice'}
-          </Button>
-        </>
-      }
-    >
-      <p className="mb-4 text-sm text-muted-foreground">
-        Cancelling preserves the record and its number — it is never reused. This cannot be undone.
-      </p>
-      <Input
-        placeholder="Reason for cancellation"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-    </Modal>
+    </DocumentHistory>
   );
 }

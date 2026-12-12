@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Wallet, Search, Ban, Eye, Trash2, Plus, Printer, Copy } from 'lucide-react';
+import { Wallet, Ban, Trash2, Plus, Printer, Copy } from 'lucide-react';
 import type { PaymentDto } from '@shared/paymentDto';
 import {
   VoucherDirection,
@@ -9,14 +9,16 @@ import {
 import { InvoiceStatus } from '@shared/domain/enums';
 import { unwrap, ApiError } from '../lib/api';
 import { useDebouncedValue, usePagedList } from '../lib/usePagedList';
-import { Pager } from '../components/Pager';
-import { LoadError } from '../components/LoadError';
 import { rupees, formatDate } from '../lib/format';
-import { Button, Card, Input, Select, EmptyState, Badge } from '../components/ui';
-import { PageHeader } from '../components/PageHeader';
+import { Button, Badge } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
-import { CopyButton } from '../components/CopyButton';
+import {
+  DocumentHistory,
+  DocumentNumber,
+  RowAction,
+  statusOptions,
+} from '../components/DocumentHistory';
 
 /** Voucher status badge (DRAFT/FINALIZED/CANCELLED). */
 export function VoucherStatusBadge({ status }: { status: InvoiceStatus }) {
@@ -24,6 +26,12 @@ export function VoucherStatusBadge({ status }: { status: InvoiceStatus }) {
   if (status === InvoiceStatus.CANCELLED) return <Badge tone="danger">Cancelled</Badge>;
   return <Badge tone="neutral">Draft</Badge>;
 }
+
+const STATUSES = [
+  { value: InvoiceStatus.DRAFT, label: 'Draft' },
+  { value: InvoiceStatus.FINALIZED, label: 'Finalized' },
+  { value: InvoiceStatus.CANCELLED, label: 'Cancelled' },
+];
 
 /**
  * Receipt / Payment voucher list. `direction` fixes which kind this screen
@@ -63,8 +71,6 @@ export function PaymentHistory({
     [direction, search, status],
     'Vouchers could not be loaded.',
   );
-  const { error: loadError, reload: load } = list;
-  const filtered = list.rows;
 
   const deleteDraft = async (v: PaymentDto) => {
     const ok = await askConfirm({
@@ -77,7 +83,7 @@ export function PaymentHistory({
     try {
       await unwrap(window.api.payments.deleteDraft(v.id));
       toast.info('Draft deleted');
-      void load();
+      void list.reload();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to delete draft');
     }
@@ -89,7 +95,7 @@ export function PaymentHistory({
     try {
       await unwrap(window.api.payments.cancel({ id: v.id, reason }));
       toast.info(`${noun} cancelled`);
-      void load();
+      void list.reload();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Failed to cancel');
     }
@@ -114,120 +120,72 @@ export function PaymentHistory({
   };
 
   return (
-    <div>
-      <PageHeader
-        title={`${noun}s`}
-        description={
-          direction === VoucherDirection.RECEIPT
-            ? 'Money received from customers. Allocate to sales / job work invoices, or record advances.'
-            : 'Money paid to vendors. Allocate across one or more purchase invoices.'
-        }
-        actions={
-          <Button onClick={() => onNew(direction)}>
-            <Plus className="h-4 w-4" /> New {noun}
-          </Button>
-        }
-      />
-
-      <div className="mb-4 flex items-center gap-3">
-        <div className="relative max-w-sm flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Search by number or party…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <Select
-          className="w-40"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="ALL">All statuses</option>
-          <option value={InvoiceStatus.DRAFT}>Draft</option>
-          <option value={InvoiceStatus.FINALIZED}>Finalized</option>
-          <option value={InvoiceStatus.CANCELLED}>Cancelled</option>
-        </Select>
-      </div>
-
-      {loadError ? (
-        <LoadError message={loadError} onRetry={() => void load()} />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={<Wallet className="h-8 w-8" />}
-          title={`No ${noun.toLowerCase()}s found`}
-          description={`Create a ${noun.toLowerCase()} to record money ${
-            direction === VoucherDirection.RECEIPT ? 'received' : 'paid'
-          }.`}
-        />
-      ) : (
-        <Card>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="px-5 py-3 font-medium">Number</th>
-                <th className="px-5 py-3 font-medium">Date</th>
-                <th className="px-5 py-3 font-medium">Party</th>
-                <th className="px-5 py-3 font-medium">Mode</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 text-right font-medium">Amount</th>
-                <th className="px-5 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((v) => (
-                <tr key={v.id} className="transition-colors hover:bg-muted/40">
-                  <td className="px-5 py-3 font-medium">
-                    <div className="flex items-center gap-1.5">
-                      <span>{v.payment_number ?? 'Draft'}</span>
-                      {v.payment_number && <CopyButton text={v.payment_number} size={13} />}
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 text-muted-foreground">{formatDate(v.payment_date)}</td>
-                  <td className="px-5 py-3 text-muted-foreground">{v.party.name || '—'}</td>
-                  <td className="px-5 py-3 text-muted-foreground">{PAYMENT_MODE_LABEL[v.mode]}</td>
-                  <td className="px-5 py-3">
-                    <VoucherStatusBadge status={v.status} />
-                  </td>
-                  <td className="px-5 py-3 text-right tabular-nums">{rupees(v.amount)}</td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => onOpen(v.id)}>
-                        <Eye className="h-3.5 w-3.5" /> Open
-                      </Button>
-                      {v.status === InvoiceStatus.FINALIZED && (
-                        <Button variant="ghost" size="sm" onClick={() => void printPdf(v)}>
-                          <Printer className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => void duplicate(v)}>
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                      {v.status === InvoiceStatus.DRAFT && (
-                        <Button variant="ghost" size="sm" onClick={() => void deleteDraft(v)}>
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                      {v.status !== InvoiceStatus.CANCELLED && (
-                        <Button variant="ghost" size="sm" onClick={() => void cancel(v)}>
-                          <Ban className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pager
-            offset={list.offset}
-            limit={list.limit}
-            total={list.total}
-            onChange={list.setOffset}
-          />
-        </Card>
+    <DocumentHistory<PaymentDto>
+      title={`${noun}s`}
+      description={
+        direction === VoucherDirection.RECEIPT
+          ? 'Money received from customers. Allocate to sales / job work invoices, or record advances.'
+          : 'Money paid to vendors. Allocate across one or more purchase invoices.'
+      }
+      headerActions={
+        <Button onClick={() => onNew(direction)}>
+          <Plus className="h-4 w-4" /> New {noun}
+        </Button>
+      }
+      search={{ value: query, onChange: setQuery, placeholder: 'Search by number or party…' }}
+      filters={[
+        {
+          label: 'Status',
+          value: statusFilter,
+          onChange: setStatusFilter,
+          options: statusOptions(STATUSES),
+          className: 'w-40',
+        },
+      ]}
+      list={list}
+      rowKey={(v) => v.id}
+      onOpen={(v) => onOpen(v.id)}
+      columns={[
+        {
+          header: 'Number',
+          cellClassName: 'font-medium',
+          cell: (v) => <DocumentNumber number={v.payment_number} />,
+        },
+        { header: 'Date', cell: (v) => formatDate(v.payment_date) },
+        { header: 'Party', cell: (v) => v.party.name || '—' },
+        { header: 'Mode', cell: (v) => PAYMENT_MODE_LABEL[v.mode] },
+        {
+          header: 'Status',
+          cellClassName: '',
+          cell: (v) => <VoucherStatusBadge status={v.status} />,
+        },
+        { header: 'Amount', align: 'right', cellClassName: '', cell: (v) => rupees(v.amount) },
+      ]}
+      renderActions={(v) => (
+        <>
+          {v.status === InvoiceStatus.FINALIZED && (
+            <RowAction label="Open PDF" icon={Printer} onClick={() => void printPdf(v)} />
+          )}
+          <RowAction label="Duplicate" icon={Copy} onClick={() => void duplicate(v)} />
+          {v.status === InvoiceStatus.DRAFT && (
+            <RowAction label="Delete draft" icon={Trash2} onClick={() => void deleteDraft(v)} />
+          )}
+          {v.status !== InvoiceStatus.CANCELLED && (
+            <RowAction
+              label={`Cancel ${noun.toLowerCase()}`}
+              icon={Ban}
+              onClick={() => void cancel(v)}
+            />
+          )}
+        </>
       )}
-    </div>
+      empty={{
+        icon: <Wallet className="h-8 w-8" />,
+        title: `No ${noun.toLowerCase()}s found`,
+        description: `Create a ${noun.toLowerCase()} to record money ${
+          direction === VoucherDirection.RECEIPT ? 'received' : 'paid'
+        }.`,
+      }}
+    />
   );
 }

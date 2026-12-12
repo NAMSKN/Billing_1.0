@@ -6,7 +6,8 @@
  * it records a blocking reason and returns no payload, so a wrong return can
  * not be exported.
  *
- * Scope (V1): outward taxable supplies only (SALES and JOB_WORK). Reverse
+ * Scope (V1): outward taxable supplies only (SALES, JOB_WORK and CUSTOM, a plain
+ * sales invoice with no source document, e.g. a walk-in sale). Reverse
  * charge, exempt, nil-rated, export and SEZ are out of scope (D-008), so
  * `rchrg` is always 'N' and `inv_typ` is always 'R'. B2CL, credit/debit notes
  * and cess are not produced; invoices that would need them are blocked.
@@ -116,7 +117,7 @@ export interface Gstr1BuildOptions {
   fp: string;
 }
 
-const OUTWARD_KINDS = new Set(['SALES', 'JOB_WORK']);
+const OUTWARD_KINDS = new Set(['SALES', 'JOB_WORK', 'CUSTOM']);
 
 /** UQC for the app's four units. mm and inch have no GST UQC, so they use OTH. */
 export function uqcForUnit(unit: string): string {
